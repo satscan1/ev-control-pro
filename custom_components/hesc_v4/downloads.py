@@ -1,4 +1,4 @@
-"""08-11 (opmaakchat, beta.1 nr 7): the charging-costs CSV as a download for the panel.
+"""08-11: the charging-costs CSV as a download for the panel.
 
 `GET /api/hesc_v4/costs/{car}/{kind}.csv` (`kind` = days or months) returns the file HESC's "Export charging
 costs (CSV)" wrote for that car. Only for a signed-in user (requires_auth): the costs are private, so they
@@ -13,7 +13,7 @@ from aiohttp import web
 from homeassistant.components.http import HomeAssistantView
 from homeassistant.core import HomeAssistant
 
-from . import cars, model
+from . import cars, export, model
 from .const import DOMAIN
 
 URL = "/api/hesc_v4/costs/{car}/{kind}.csv"
@@ -39,5 +39,31 @@ class CostsCsvView(HomeAssistantView):
                             headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
+class ReportView(HomeAssistantView):
+    """The report and the two shareable forms (anonymous, short) of the integration. Only for a signed-in user; the card
+    and the panel open it with a short-lived signed link. The files are made when the report or export is asked for."""
+
+    url = export.VIEW_URL
+    name = "api:hesc_v4:report"
+    requires_auth = True
+
+    async def get(self, request: web.Request, name: str) -> web.Response:
+        hass: HomeAssistant = request.app["hass"]
+        file = export.SERVED.get(name)
+        if file is None:
+            return web.Response(status=404)
+        entries = [e for e in hass.config_entries.async_entries(DOMAIN) if getattr(e, "runtime_data", None)]
+        base = entries[0].runtime_data.data_dir if entries else Path(hass.config.path(DOMAIN))
+        path = Path(base) / export.SERVED_DIR / file
+        if not await hass.async_add_executor_job(path.exists):
+            return web.Response(status=404, text="Not made yet")
+        body = await hass.async_add_executor_job(path.read_bytes)
+        if name == "report" and entries:
+            entries[0].runtime_data.report_viewed()  # opening it is what resets "report ready"
+        return web.Response(body=body, content_type="text/html", charset="utf-8",
+                            headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
+
+
 def async_register(hass: HomeAssistant) -> None:
     hass.http.register_view(CostsCsvView())
+    hass.http.register_view(ReportView())

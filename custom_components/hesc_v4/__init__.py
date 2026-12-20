@@ -22,9 +22,10 @@ from homeassistant.helpers.event import (
 )
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.typing import ConfigType
+from homeassistant.util import dt as dt_util
 
 from .config_flow import apply_charger_type
-from . import model
+from . import export, model
 from .const import CONF_CHARGER_START_STOP, CONF_CHARGER_TYPE, CONF_EV_SOC, DISPLAY_NAME, DOMAIN
 from .coordinator import REPORT_WEBHOOK, HescConfigEntry, HescCoordinator
 from .entity import ENGLISH_NAMES, load_english_names
@@ -57,6 +58,10 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     websocket_api.async_register_command(hass, ws_ids)  # the cards ask which of HESC's ids differ from the default ones
     setup_ws(hass)  # v4 (01-11): the first start in HESC's own panel (registered also before the websocket loads)
     async_setup_services(hass)  # since 3.0.0: set_charge_plan / charge_plan_off (phones, Siri, Watch)
+    # the report used to be kept in /config/www/hesc_v4; it now lives in the integration's own folder (see export.py)
+    await hass.async_add_executor_job(
+        export.move_old_public_folder, Path(hass.config.path("www", DOMAIN)), Path(hass.config.path(DOMAIN, "_weg")),
+        dt_util.now().strftime("%Y%m%d"))
     # frontend and http are after-dependencies: loaded first when present (always in a normal HA);
     # without them (e.g. in tests) HESC runs without the icon set.
     if getattr(hass, "http", None) is not None:
@@ -317,7 +322,7 @@ def _schedule(hass: HomeAssistant, entry: HescConfigEntry, c: HescCoordinator) -
         c.report_viewed()
 
     webhook.async_register(hass, DOMAIN, "EV-Control Pro report viewed", REPORT_WEBHOOK, _viewed,
-                           allowed_methods=["POST"], local_only=False)
+                           allowed_methods=["POST"], local_only=True)
     on(lambda: webhook.async_unregister(hass, REPORT_WEBHOOK))
 
 

@@ -21,6 +21,7 @@ import voluptuous as vol
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.service import async_register_admin_service
 from homeassistant.util import dt as dt_util
 
 from . import charge_now, model, plan, planning
@@ -243,9 +244,10 @@ def async_setup_services(hass: HomeAssistant) -> None:
     hass.services.async_register(DOMAIN, SERVICE_VACATION, _vacation, schema=VACATION_SCHEMA)
     hass.services.async_register(DOMAIN, SERVICE_VACATION_STOP, _vacation_stop, schema=CAR_SCHEMA)
     hass.services.async_register(DOMAIN, SERVICE_BATTERY_LEVEL, _battery_level, schema=LEVEL_SCHEMA)
-    hass.services.async_register(DOMAIN, SERVICE_EXPORT, _export, schema=EXPORT_SCHEMA,
+    # export and restore hold the settings of the installation: administrators only
+    async_register_admin_service(hass, DOMAIN, SERVICE_EXPORT, _export, schema=EXPORT_SCHEMA,
                                  supports_response=SupportsResponse.OPTIONAL)
-    hass.services.async_register(DOMAIN, SERVICE_RESTORE, _restore, schema=vol.Schema({}),
+    async_register_admin_service(hass, DOMAIN, SERVICE_RESTORE, _restore, schema=vol.Schema({}),
                                  supports_response=SupportsResponse.OPTIONAL)
     hass.services.async_register(DOMAIN, SERVICE_CHARGE_NOW, _charge_now, schema=CHARGE_NOW_SCHEMA)
     hass.services.async_register(DOMAIN, SERVICE_CHARGE_NOW_OFF, _charge_now_off, schema=CAR_SCHEMA)

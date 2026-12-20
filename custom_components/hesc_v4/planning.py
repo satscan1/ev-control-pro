@@ -175,7 +175,7 @@ def coming_week(p: dict[str, Any], get: Getter, now: datetime) -> list[dict[str,
         out.append({"date": day.isoformat(), "weekday": WDS[day.weekday()], "kind": kind,
                     "time": t.strftime("%H:%M") if t else None, "goal": int(goal.rstrip("%")) if goal else None,
                     "passed": bool(t and t <= now),
-                    # 07-11 (opmaakchat, "Komende week"): a rhythm day with its own time and/or goal
+                    # 07-11: a rhythm day with its own time and/or goal
                     "own": (kind == RHYTHM and _own_day(get, day)) or (kind == EXTRA and day.isoformat() in (p.get("own") or {}))})
     return out
 

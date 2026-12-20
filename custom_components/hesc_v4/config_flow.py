@@ -1,6 +1,6 @@
 """Setup screen (config flow) and options flow for HESC v4.
 
-v4 first start (opmaakchat 31-10-2026 21:45, decision 21:38 "Akkoord"): how many cars -> how many
+v4 first start: how many cars -> how many
 chargers (two cars) -> per charger its brand and entities -> per car its name, battery and battery-level
 sensor -> two cars on one charger: taking turns -> house connection and load balancer -> solar (yes: the
 sources and HPVC; no: only the grid meter) -> prices -> summary. HESC v3 installed: "take over" first.

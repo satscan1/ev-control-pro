@@ -223,6 +223,8 @@ def run(S: dict[str, Any], flow: dict[str, Any], context: dict[str, Any], now: i
     typical = recent[math.floor((len(recent) - 1) * 0.25)] if len(recent) >= 5 else None
     if soc is None and connected and main_id and typical is not None:
         soc, source, src_name, estimated = typical, "typical", "usual level at plug-in (last 14 days)", True
+        if sess and sess["kwh"] > 0:  # 19-12-2026: what was charged this session counts, as with "last_known"
+            soc = min(100, typical + sess["kwh"] * EFF / cap * 100)
 
     out1 = None
     if sess and not sess.get("logged"):

@@ -1,6 +1,6 @@
 """What the first start finds by itself (decisions 30-10-2026 nr 37 and 01-11-2026 10:17-10:42).
 
-The same searches as the first-start sketch on the proefbord (opmaakchat, `suFind`): the charger brand via
+The same searches as the first-start sketch on the proefbord: the charger brand via
 its integration, the solar power and grid power now, the solar forecast, the price sources and the number
 of phases of the grid meter. Only reading: nothing is changed. A search returns candidates, best first;
 the setup screen fills a field in only when there is exactly one (v2 rule), else it asks.
@@ -158,7 +158,7 @@ def meter_phases(hass: HomeAssistant) -> str | None:
 
 def chargers_found(hass: HomeAssistant) -> list[dict[str, Any]]:
     """Charger types whose integration is in this Home Assistant, per type the number of chargers
-    (devices) and their names: [{"brand", "count", "devices"}] (opmaakchat 02-11, nr 6)."""
+    (devices) and their names: [{"brand", "count", "devices"}]."""
     reg, devs = er.async_get(hass), dr.async_get(hass)
     devices: dict[str, str] = {}
     for ent in reg.entities.values():

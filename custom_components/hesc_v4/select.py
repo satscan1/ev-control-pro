@@ -35,7 +35,7 @@ class PlanSelect(PlanSettingEntity, SelectEntity):
         super().__init__(coordinator, spec, ev)
         self._attr_options = list(spec.options)
         self._attr_current_option = str(spec.default)
-        if spec.key == "colour":  # EV2 salmon by default (opmaakchat 02-11 nr 7)
+        if spec.key == "colour":  # EV2 salmon by default
             from .setup_wizard import COLOUR_DEFAULT
 
             self._attr_current_option = COLOUR_DEFAULT.get(ev, self._attr_current_option)

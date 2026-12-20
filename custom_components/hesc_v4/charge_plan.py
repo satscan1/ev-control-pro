@@ -205,6 +205,19 @@ def run(S: dict[str, Any], flow: dict[str, Any], now: int) -> Result:  # noqa: C
         below_goal = plan_active and need_kwh > 0
     else:
         below_goal = soc < eff_goal - (0.5 if _truthy(X.get("charging")) else MARGIN)
+    # 19-12-2026: the battery sensor is out of reach (the level is an estimate): this plug-in session charges at most
+    # the kWh that were needed at its start + 10 %, then it stops (the estimate cannot tell when the goal is reached)
+    est_a = ev_soc_ent.get("attributes") or {}
+    est_limit, est_done, est_need = False, None, None
+    if ev_conn and plan_active and goal is not None and est_a.get("estimated") is True:
+        est_base = _num(est_a.get("last_known")) if est_a.get("source") == "last_known" else _num(est_a.get("typical_at_plugin"))
+        est_cap = _num(st("input_number.hesc_ev_battery_kwh"))
+        est_done = _num(est_a.get("charged_since_kwh"))
+        if est_base is not None and est_cap is not None and est_cap > 10 and est_done is not None:
+            est_need = max(goal - est_base, 0) / 100 * est_cap
+            est_limit = est_done >= est_need * 1.1
+    if est_limit:
+        below_goal = False
 
     price = None
     rows = _as_list(attr(C["priceSensor"], "raw_today")) + _as_list(attr(C["priceSensor"], "raw_tomorrow"))
@@ -266,7 +279,9 @@ def run(S: dict[str, Any], flow: dict[str, Any], now: int) -> Result:  # noqa: C
     elif not ev_conn:
         why = "No EV connected"
     elif not below_goal:
-        if soc is None:
+        if est_limit:
+            why = "Estimated battery level: " + js_to_fixed(est_done, 1) + " kWh charged, " + js_to_fixed(est_need, 1) + " kWh needed, stopped"
+        elif soc is None:
             why = "Nothing to charge"
         elif not plan_active:
             why = "No active plan"
@@ -632,6 +647,16 @@ def run(S: dict[str, Any], flow: dict[str, Any], now: int) -> Result:  # noqa: C
             hist({"event": "charging_outside_plan", "ev_w": ev_pow, "soc": soc, "goal": goal, "notified": True})
     elif not ev_charging:
         X["outsideSince"], X["outsideWarned"] = None, False
+    # 19-12-2026: charged up to the limit on an estimated battery level: one push per plug-in session, the line above says why it stops
+    if est_limit and est_done is not None and est_done > 0 and not _truthy(X.get("estWarned")):
+        X["estWarned"] = True
+        notify("EV charges on an estimated battery level",
+               "EV-Control Pro charges on an estimated battery level and stops: " + js_to_fixed(est_done, 1) + " kWh charged, "
+               + js_to_fixed(est_need, 1) + " kWh needed.", 1, {"goal": goal})
+        hist({"event": "estimate_limit", "reason": "estimated battery level: charged up to the needed kWh + 10 %", "soc": soc, "goal": goal,
+              "charged_kwh": js_to_fixed(est_done, 1), "need_kwh": js_to_fixed(est_need, 1)})
+    if not ev_conn:
+        X["estWarned"] = False
     rs = X.get("resume")
     if _truthy(rs) and not C["shadow"] and now >= rs["nextCheck"]:
         if st(C["startStop"]) == "on":

@@ -133,7 +133,7 @@ class ReportReadyBinarySensor(HescEntity, RestoreEntity, BinarySensorEntity):
 
 
 class FirstStartDoneBinarySensor(HescEntity, BinarySensorEntity):
-    """v4: on once the first start in the panel is done (opmaakchat 02-11 11:35, round 2 nr 1): the
+    """v4: on once the first start in the panel is done: the
     dashboard shows its other sections only then, the first start card only while it is off."""
 
     def __init__(self, coordinator: HescCoordinator) -> None:

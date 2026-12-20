@@ -230,7 +230,7 @@ _R: list[tuple[str, str, str]] = [
     (r"Battery level unknown: plan waits", "Accustand onbekend: het plan wacht", "Akkustand unbekannt: der Plan wartet"),
     (r"Start threshold (.+) → (.+) \(from your history\)", "Startdrempel {1} → {2} (uit je geschiedenis)",
      "Startschwelle {1} → {2} (aus deinem Verlauf)"),
-    (r"(EV goal not confirmed|EV goal missed|Charger refuses to start|Charger fault|EV charges outside the plan): (.+)", "{t1}: {t2}", "{t1}: {t2}"),
+    (r"(EV goal not confirmed|EV goal missed|Charger refuses to start|Charger fault|EV charges outside the plan|EV charges on an estimated battery level): (.+)", "{t1}: {t2}", "{t1}: {t2}"),
     (r"(\S+ \S+): battery level unknown, (\S+)% not confirmed\. Check the car\.",
      "{1}: accustand onbekend, {2}% niet bevestigd. Kijk even bij de auto.",
      "{1}: Akkustand unbekannt, {2}% nicht bestätigt. Schau bitte nach dem Auto."),
@@ -246,7 +246,7 @@ _R: list[tuple[str, str, str]] = [
      "EV-Control Pro konnte die Wallbox nach 3 Versuchen nicht wieder einschalten ({1}). Das Auto lädt vielleicht nicht wie geplant. "
      "Schau bitte nach der Wallbox."),
     (r"EV-Control Pro P(\d) · (EV goal not confirmed|EV goal missed|Charger refuses to start|Charger fault|Charger does not pause|"
-     r"Charger does not resume|EV charges outside the plan|Charger solar mode does not switch)", "EV-Control Pro P{1} · {t2}", "EV-Control Pro P{1} · {t2}"),
+     r"Charger does not resume|EV charges outside the plan|EV charges on an estimated battery level|Charger solar mode does not switch)", "EV-Control Pro P{1} · {t2}", "EV-Control Pro P{1} · {t2}"),
     # 13-11-2026 (charger_guard.py): a pause or resume that does not work; the push goes out at once
     (r"Charger does not pause", "Laadpaal pauzeert niet", "Wallbox pausiert nicht"),
     (r"Charger does not resume", "Laadpaal hervat niet", "Wallbox setzt das Laden nicht fort"),
@@ -267,6 +267,13 @@ _R: list[tuple[str, str, str]] = [
     (r"Charger refuses to start", "Laadpaal weigert te starten", "Wallbox verweigert den Start"),
     # BUG-2026-11-24: the charger charges outside the plan
     (r"EV charges outside the plan", "Auto laadt buiten het plan", "Auto lädt außerhalb des Plans"),
+    # 19-12-2026: the battery sensor is out of reach: the session charges at most what was needed + 10 %
+    (r"EV charges on an estimated battery level", "Auto laadt op een geschat accuniveau", "Auto lädt mit einem geschätzten Akkustand"),
+    (r"EV-Control Pro charges on an estimated battery level and stops: (\S+) kWh charged, (\S+) kWh needed\.",
+     "EV-Control Pro laadt op een geschat accuniveau en stopt: {1} kWh geladen, {2} kWh nodig.",
+     "EV-Control Pro lädt mit einem geschätzten Akkustand und stoppt: {1} kWh geladen, {2} kWh nötig."),
+    (r"Estimated battery level: (\S+) kWh charged, (\S+) kWh needed, stopped",
+     "Geschat accuniveau: {1} kWh geladen, {2} kWh nodig, gestopt", "Geschätzter Akkustand: {1} kWh geladen, {2} kWh nötig, gestoppt"),
     (r"The charger charges (\S+) W from the grid outside the plan \(not by hand, not in solar mode\)\. EV-Control Pro tries to pause it\. "
      r"Check the charger and the car\.",
      "De laadpaal laadt {1} W van het net buiten het plan (niet met de hand, niet in zonnestand). EV-Control Pro probeert hem te pauzeren. "
@@ -287,7 +294,7 @@ _R: list[tuple[str, str, str]] = [
     (r"Don't forget to plug in (.+): there is a charge plan for (\d\d:\d\d) on (\d\d-\d\d)\.",
      "Vergeet de {1} niet aan te sluiten: er staat een laadplan voor {2} op {3}.",
      "Vergiss nicht, {1} anzuschließen: es gibt einen Ladeplan für {2} am {3}."),
-    # v4 08-11 (opmaakchat, beta.1 nr 9): the advice summary (Expert > Advice) and the costs export line
+    # v4 08-11: the advice summary (Expert > Advice) and the costs export line
     (r"Collecting data: (\d+) of (\d+) solar sessions, (\d+) of (\d+) days",
      "Gegevens verzamelen: {1} van {2} zonnesessies, {3} van {4} dagen",
      "Daten sammeln: {1} von {2} Solarsitzungen, {3} von {4} Tagen"),

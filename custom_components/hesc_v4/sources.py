@@ -1,4 +1,4 @@
-"""One source at a time, from the panel (opmaakchat 06-11-2026 13:45).
+"""One source at a time, from the panel.
 
 The settings window of the panel shows the sensors HESC reads (solar power, grid power, irradiance, the
 forecast, the car's battery level, the charger's sensors ...). Until now only the options flow could
@@ -319,7 +319,7 @@ def check(hass: HomeAssistant, key: str | None, entity_id: str) -> str | None:
     return None
 
 
-# 08-11 (opmaakchat 10:40): value lists of a charger, set with `hesc_v4/setup/value`
+# 08-11: value lists of a charger, set with `hesc_v4/setup/value`
 VALUE_KEYS: Final = (CONF_CHARGER_ECO_VALUES, CONF_EV_DISCONNECTED_VALUES)
 
 

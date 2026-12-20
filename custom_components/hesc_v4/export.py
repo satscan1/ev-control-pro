@@ -19,7 +19,9 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 from html import escape
+from pathlib import Path
 from typing import Any, Final
 
 FORMAT: Final = "hesc-v4-export"
@@ -27,6 +29,30 @@ SCHEMA: Final = 1
 VARIANTS: Final = ("full", "anonymous", "bug")
 SCRIPT_ID: Final = "hesc-data"
 FILE_NAMES: Final = {"full": "hesc_backup.html", "anonymous": "hesc_share.html", "bug": "hesc_bug.html"}
+# The report and the two shareable forms are kept in the integration's own folder (never in /config/www) and opened
+# through the address /api/hesc_v4/report/<name>, for a signed-in user.
+SERVED_DIR: Final = "served"
+SERVED: Final = {"report": "report.html", "share": FILE_NAMES["anonymous"], "bug": FILE_NAMES["bug"]}
+VIEW_OF: Final = {"anonymous": "share", "bug": "bug"}
+VIEW_URL: Final = "/api/hesc_v4/report/{name}"
+
+
+def move_old_public_folder(old: Path, park: Path, day: str) -> Path | None:
+    """Earlier versions kept the report in /config/www/hesc_v4. Move that folder, whole, to `park`/hesc_v4_<day> (never overwrite,
+    never delete); None when there is nothing to move."""
+    try:
+        if not old.is_dir() or not any(old.iterdir()):
+            return None
+        park.mkdir(parents=True, exist_ok=True)
+        target = park / f"hesc_v4_{day}"
+        n = 1
+        while target.exists():
+            target = park / f"hesc_v4_{day}_{n}"
+            n += 1
+        shutil.move(str(old), str(target))
+        return target
+    except OSError:
+        return None
 
 _ENTITY = re.compile(r"\b(?:sensor|binary_sensor|switch|select|number|input_[a-z]+|button|text|notify|device_tracker|"
                      r"person|zone|climate|light|cover|date|datetime)\.[a-z0-9_]+\b")

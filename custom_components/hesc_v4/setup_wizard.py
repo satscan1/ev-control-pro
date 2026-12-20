@@ -14,7 +14,7 @@ websocket (names in `async_setup_websocket`):
   `first_values`, set at the next start) and the integration is reloaded.
 
 The questions, order and texts are those of the postbus aanvulling 01-11 "besluiten eerste start" and
-"eerste start in eigen paneel"; the panel itself is built by the opmaakchat.
+"eerste start in eigen paneel".
 """
 from __future__ import annotations
 
@@ -54,10 +54,9 @@ AMPS: Final = {"1": (25, 35, 40, 50, 63), "3": (16, 20, 25, 35, 40, 63)}
 AMPS_MIN, AMPS_MAX = 6, 250
 PHASES: Final = ("Don't know", "1", "3")
 LOAD_BALANCER: Final = ("Yes", "No", "Don't know")
-# the user confirms being responsible that the installation is not overloaded (decision 31-10 09:59,
-# asked in the first start: opmaakchat 02-11 nr 3); stored as the time of the confirmation
+# the user confirms being responsible that the installation is not overloaded; stored as the time of the confirmation
 RESPONSIBILITY: Final = "responsibility_confirmed"
-# a colour per car for the cards (opmaakchat 02-11 nr 7); the panel shows the hex
+# a colour per car for the cards; the panel shows the hex
 COLOURS: Final = {"light_blue": "#3fc8f4", "salmon": "#ff8a65", "pink": "#f06292", "copper": "#b87333"}
 COLOUR_DEFAULT: Final = {"ev1": "light_blue", "ev2": "salmon"}
 FEATURES: Final = ("responsibility", "car_colour", "charger_count", "grid_combined", "grid_from_hpvc", "set_source",
@@ -106,7 +105,7 @@ def find(hass: HomeAssistant) -> dict[str, Any]:
         "pv": [_state(hass, e) for e in pv], "pv_suggested": pv_best, "pv_from_hpvc": hpvc_pv or None,
         "grid": [_grid_choice(hass, c) for c in grid], "grid_from_hpvc": hpvc_grid or None,
         "colours": dict(COLOURS),
-        # what save understands, so the panel only sends it then (opmaakchat 02-11 11:35)
+        # what save understands, so the panel only sends it then
         "features": list(FEATURES),
         # 06-11: suggestions per source for the settings window (sources.py, `hesc_v4/setup/source`)
         "sources": sources.suggestions(hass),
@@ -574,7 +573,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
                                       vol.Optional("car", default=model.EV1): vol.In(model.EVS)})
     @websocket_api.async_response
     async def ws_source(hass: HomeAssistant, connection: Any, msg: dict[str, Any]) -> None:
-        """Set one source (opmaakchat 06-11 13:45): {key, entity_id ("" or null = empty), car?}. Result
+        """Set one source: {key, entity_id ("" or null = empty), car?}. Result
         {"ok": true} or {"ok": false, "error": unknown_source | wrong_kind | not_found | installer_setting |
         unknown_car}. A car or charger source is set for `car` (its charger). HESC reloads."""
         e = entry()
@@ -589,7 +588,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
         if error is not None:
             connection.send_result(msg["id"], {"ok": False, "error": error})
             return
-        # 08-11 (opmaakchat 10:40): no reload - the logic reads its settings from the entry every round
+        # 08-11: no reload - the logic reads its settings from the entry every round
         await async_store_live(hass, e, model.apply(current, {key: eid}, msg["car"]))
         connection.send_result(msg["id"], {"ok": True, "key": key})
 
@@ -599,7 +598,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
                                       vol.Optional("car", default=model.EV1): vol.In(model.EVS)})
     @websocket_api.async_response
     async def ws_value(hass: HomeAssistant, connection: Any, msg: dict[str, Any]) -> None:
-        """08-11 (opmaakchat 10:40): a charger's value list: `charger_eco_value` (the modes that charge on
+        """08-11: a charger's value list: `charger_eco_value` (the modes that charge on
         the sun) or `ev_disconnected_values` (the states of the status sensor that mean "no car"). `value`:
         a list or a comma-separated text. Result {"ok": true, "key", "value"} or {"ok": false, "error":
         unknown_value | empty | unknown_car}. No reload."""
@@ -623,7 +622,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
                                       vol.Optional("days", default=14): vol.All(int, vol.Range(min=1, max=60))})
     @websocket_api.async_response
     async def ws_values_seen(hass: HomeAssistant, connection: Any, msg: dict[str, Any]) -> None:
-        """08-11 (opmaakchat 10:40): the states an entity had (the recorder, last `days` days, most recent
+        """08-11: the states an entity had (the recorder, last `days` days, most recent
         first) plus its `options` and the values the charger table knows, for the "no car" ticks."""
         connection.send_result(msg["id"], await sources.async_values_seen(hass, msg["entity_id"], msg["days"]))
 

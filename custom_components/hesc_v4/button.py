@@ -106,7 +106,7 @@ class NotifyTestButton(HescEntity, ButtonEntity):
 
 
 class GenerateReportButton(HescEntity, ButtonEntity):
-    """v2's input_button.hesc_generate_report: builds the report in /config/www/hesc_v4/."""
+    """v2's input_button.hesc_generate_report: builds the report in the integration's own folder."""
 
     def __init__(self, coordinator: HescCoordinator) -> None:
         super().__init__(coordinator, "generate_report")

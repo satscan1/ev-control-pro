@@ -110,7 +110,7 @@ SHARED: dict[str, dict[str, Any]] = {
                   "prijs_is_verwachting"],
     },
     # C-01 coordinator 23-11-2026. State = kWh HESC plans to charge from the grid in the coming 24 hours
-    # (Suitebrief; fix 23-11-2026, was the number of quarters, now in the attribute aantal_kwartieren).
+    # (fix 23-11-2026, was the number of quarters, now in the attribute aantal_kwartieren).
     "plan": {
         "ems": "ems.ev.plan",
         "unit": "kWh",

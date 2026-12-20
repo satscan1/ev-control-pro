@@ -129,7 +129,7 @@ SETTINGS: Final[tuple[Setting, ...]] = (
             minimum=0, maximum=44, step=0.5, unit="kW"),
     # v4 step 2 part D (decisions 31-10-2026 09:56-10:10), asked in the first start. Used for a
     # comfort guard only: the user stays responsible that the installation is not overloaded (09:59).
-    # 01-11 (decision, opmaakchat 10:21 + rekenchat 10:50): the house connection as two settings, the
+    # 01-11: the house connection as two settings, the
     # number of phases and the amps per phase; the amps from a list or typed in (e.g. 1x60 A)
     Setting("house_phases", "input_select.hesc_house_phases", "select", "Don't know", options=("Don't know", "1", "3")),
     Setting("house_amps", "input_number.hesc_house_amps", "number", 25, minimum=6, maximum=250, step=1, unit="A"),
@@ -146,13 +146,13 @@ SETTINGS: Final[tuple[Setting, ...]] = (
     # the car whose battery level rises), choosing it yourself is the reserve (per charger)
     Setting("charger_car", "input_select.hesc_charger_car", "select", "Automatic",
             options=("Automatic", "EV1", "EV2")),
-    # decision 32 + first start (opmaakchat 31-10 21:45 question 5, SatScan "Akkoord" 21:38): the cable swap
+    # decision 32 + first start: the cable swap
     # reminder can be switched off, per charger (default on)
     Setting("swap_reminder", "input_boolean.hesc_swap_reminder", "switch", True),
     # per car: HESC controls this car and its own charger (decision 08-11-2026 08:43). Off = HESC leaves the car and
     # its charger alone, like shadow mode for that car only: no pause/resume, no current, no mode
     Setting("car_controlled", "input_boolean.hesc_car_controlled", "switch", True),
-    # per car: its colour on the cards (opmaakchat 02-11 nr 7; EV1 light blue, EV2 salmon, set in the first
+    # per car: its colour on the cards (EV1 light blue, EV2 salmon, set in the first
     # start; the hex is in setup_wizard.COLOURS and the select's attribute "hex")
     Setting("colour", "input_select.hesc_colour", "select", "light_blue",
             options=("light_blue", "salmon", "pink", "copper")),

@@ -149,7 +149,6 @@ V2_PRICE_HISTORY = (PREV_DIR, "price_history.json")
 V2_SOC_PLUGINS = (PREV_DIR, "ev_soc_plugins.json")
 V2_COSTS = (PREV_DIR, "charging_costs.json")
 V2_HISTORY = (PREV_DIR, "history.jsonl")
-REPORT_DIR = ("www", DOMAIN)  # served as /local/hesc_v4/
 REPORT_WEBHOOK = DOMAIN + "_report_viewed"
 # v2 helpers the logic switches itself; v3 keeps them (live mode only)
 OWN_FLAGS = ("input_boolean.hesc_plan_owns_charging",)
@@ -1758,7 +1757,7 @@ class HescCoordinator(DataUpdateCoordinator[Inputs]):
         setup = {**setup, "grid_clock_sensors": found, "exports": dict(self.exports),
                  "setup_done": setup_done(entry.options or entry.data)}  # 01-11: the first start in the panel
         self.computed["sensor.hesc_setup"] = {"state": "ok", "attributes": setup}
-        # v4 08-11 (opmaakchat 10:08): per car the same names, read as that car (EV2's own charger)
+        # v4 08-11: per car the same names, read as that car (EV2's own charger)
         self.computed["sensor.hesc_car_setup"] = {"state": "ok", "attributes": dict(setup)}
         for ev in self.ev_ids():
             if ev != self._active:
@@ -2654,11 +2653,12 @@ class HescCoordinator(DataUpdateCoordinator[Inputs]):
 
     async def async_export(self, variant: str) -> dict[str, Any]:
         """Make the report in one of three forms. The full back-up (names, phones) goes to /config/hesc_backup
-        (not served, and kept when HESC is removed); the anonymous and short forms go to /config/www/hesc_v4 so they can be opened."""
+        (not served, and kept when HESC is removed); the anonymous and short forms go to the integration's own folder and are opened
+        through /api/hesc_v4/report/<name> for a signed-in user."""
         ex = export.build(variant, await self._export_data())
         html = export.page(ex, self.hass.config.language)
         name = export.FILE_NAMES[variant]
-        path = self.backup_path if variant == "full" else Path(self.hass.config.path("www", "hesc_v4", name))
+        path = self.backup_path if variant == "full" else self.data_dir / export.SERVED_DIR / name
 
         def write() -> bool:
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -2666,7 +2666,7 @@ class HescCoordinator(DataUpdateCoordinator[Inputs]):
 
         if not await self.hass.async_add_executor_job(write):
             raise HomeAssistantError(f"Could not write {path}")
-        url = None if variant == "full" else f"/local/hesc_v4/{name}?v={int(dt_util.utcnow().timestamp())}"
+        url = None if variant == "full" else export.VIEW_URL.format(name=export.VIEW_OF[variant])
         self.exports[variant] = {"created": ex["created"], "file": str(path), "url": url}
         self.async_update_listeners()
         out = {"file": str(path), "url": url}
@@ -3092,12 +3092,11 @@ class HescCoordinator(DataUpdateCoordinator[Inputs]):
             _LOGGER.exception("EV-Control Pro report failed")
             raise HomeAssistantError(f"EV-Control Pro could not build the report: {err}") from err
         self._apply_advisor(r)
-        folder = Path(self.hass.config.path(*REPORT_DIR))
-        for name, body, is_open in (("open.html", open_html, True), ("report.html", html, False)):
-            if not await self.hass.async_add_executor_job(self._write_file, folder / name, body):
-                raise HomeAssistantError(f"Could not write {folder / name}")
-            acts, self.report_flow, _ = report.mark_ready(self.report_flow, self._view(), self._now_ms(), is_open)
-            self._publish(acts)
+        folder = self.data_dir / export.SERVED_DIR
+        if not await self.hass.async_add_executor_job(self._write_file, folder / export.SERVED["report"], html):
+            raise HomeAssistantError(f"Could not write {folder / export.SERVED['report']}")
+        acts, self.report_flow, _ = report.mark_ready(self.report_flow, self._view(), self._now_ms(), False)
+        self._publish(acts)
 
     def report_viewed(self) -> None:
         """v2 automation "Reset report after viewing" (webhook)."""

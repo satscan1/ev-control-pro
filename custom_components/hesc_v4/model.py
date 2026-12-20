@@ -60,7 +60,7 @@ EV_KEYS: Final[frozenset[str]] = frozenset({
     "ev_battery_kwh",
     "car_setup",  # v4 08-11: sensor.hesc_v4_evN_setup, the sources of the car and its charger
     "car_controlled",  # v4 08-11: HESC controls this car (and its own charger) on/off
-    "colour",  # v4 first start: the car's colour on the cards (opmaakchat 02-11 nr 7)
+    "colour",  # v4 first start: the car's colour on the cards
     "car_plug_sensor",  # v4 step 3: the car's own "plugged in" sensor (decision 30)
     "min_charge_enabled", "min_charge_soc", "min_charge_hours",
     "plan_final_check_min",
@@ -86,7 +86,7 @@ EV_ENTITY_KEYS: Final[frozenset[str]] = frozenset({
     "ev_power", "ev_soc", "charger_mode", "missing_inputs", "summary",
     "inputs_valid", "ev_connected", "charger_solar_mode", "diag_ev_connected",
     "notify_pick",
-    # decision 31-10-2026 20:34 ("3 Akkoord"): phone buttons and the costs export per car too
+    # decision 31-10-2026 20:34: phone buttons and the costs export per car too
     "costs_export", "costs_export_info",
     "charge_now_plan_goal", "charge_now_stop", "skip_next_day", "undo_skip_day", "plan_off",
 })

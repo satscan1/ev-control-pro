@@ -331,7 +331,7 @@ class ContractStore:
             # Huisstijl: the contract stays in ONE place. While HESC follows Pro, a change made in
             # HESC goes to Pro's own setting (same key, _pro_ids); HESC then takes it over from Pro as always.
             ids = _pro_ids(self.hass)
-            ctx = Context()  # (Pro besluit G) HESC puts its name on the call, so Pro's action log says "andere app: HESC"
+            ctx = Context()  # HESC puts its name on the call, so Pro's action log says "andere app: HESC"
             self.hass.data.setdefault(f"{PRO_DOMAIN}_door", {}).setdefault("apps", {})[ctx.id] = "EV-Control Pro"
             for key, value in changes.items():
                 if key not in ids:
