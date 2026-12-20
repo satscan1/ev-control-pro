@@ -1,5 +1,18 @@
 # Changelog
 
+## EV-Control Pro 5.0.2 – "No Stress" · 20-12-2026
+
+*Smart EV Charging Management*
+
+### English
+- **Charging no longer runs on when the car's battery level cannot be read.** When the battery sensor of the car is out of reach, EV-Control Pro estimates the level. It now counts the kWh it has charged this session into that estimate, and it stops at the kWh that were needed plus at most 10 %. You get one message when it stops.
+
+### Nederlands
+- **Laden loopt niet meer door als het accuniveau van de auto niet te lezen is.** Als de accusensor van de auto onbereikbaar is, schat EV-Control Pro het niveau. De kWh die deze sessie zijn geladen telt het nu mee in die schatting, en het stopt bij de benodigde kWh plus hoogstens 10 %. Bij het stoppen krijg je één melding.
+
+### Deutsch
+- **Das Laden läuft nicht mehr weiter, wenn der Akkustand des Autos nicht lesbar ist.** Ist der Akkusensor des Autos nicht erreichbar, schätzt EV-Control Pro den Stand. Die in dieser Sitzung geladenen kWh zählt es jetzt in diese Schätzung mit, und es stoppt bei den benötigten kWh plus höchstens 10 %. Beim Stoppen erhältst du eine Meldung.
+
 ## EV-Control Pro 5.0.1 – "No Stress" · 18-12-2026
 
 *Smart EV Charging Management*
