@@ -144,7 +144,7 @@ function infoHtml(text) { text = hv4Tx(String(text)); // the (i) text in the pan
   }).join("");
 }
 
-/* Temporary proefbord switch (besluit 30-10, nr 29): "real" = only SatScan's own car (real v3 data, one EV),
+/* Temporary proefbord switch: "real" = only SatScan's own car (real v3 data, one EV),
  * "demo" = the example with two cars. Kept per browser; nothing is written to Home Assistant. Remove before the release. */
 const HV4_MODE_KEY = "hesc-v4-proefbord-mode";
 function hv4Mode() {
@@ -1930,7 +1930,7 @@ h4{margin:0 0 4px;font-size:15px;font-weight:500;display:flex;align-items:center
 .f.wide .txt,.f.wide .ed{width:100%}
 ${INFO_CSS}`;
 
-/* Opmaakronde (besluit 30-10 nr 38): v3's select options are English; show them in Dutch (display only, the value stays). */
+/* Opmaakronde: v3's select options are English; show them in Dutch (display only, the value stays). */
 const OPT_NL = {
   "Today": "Vandaag", "Tomorrow": "Morgen", "Mon": "ma", "Tue": "di", "Wed": "wo", "Thu": "do", "Fri": "vr", "Sat": "za", "Sun": "zo",
   "Price list in sensor": "Prijslijst in een sensor", "Nord Pool (official)": "Nord Pool (officieel)", "Automatic": "Automatisch",
@@ -1974,7 +1974,7 @@ class HescV4Fields extends HTMLElement {
   }
   _num(v, step) { const d = String(step).includes(".") ? String(step).split(".")[1].length : 0; return Number(v).toLocaleString(hv4Loc(), { minimumFractionDigits: d, maximumFractionDigits: d }); }
 
-  /* Example settings for two cars (besluit 4-7, 30-33): kept in memory only, nothing is written to HA. */
+  /* Example settings for two cars: kept in memory only, nothing is written to HA. */
   _demoRow(r, i) {
     const D = (window.__hv4Demo = window.__hv4Demo || {}), v = r.key in D ? D[r.key] : r.value;
     const sub = r.hint ? `<small>${r.hint}</small>` : "";
@@ -2005,8 +2005,12 @@ class HescV4Fields extends HTMLElement {
     if (r.type === "report") { // as in Marstek Capacity Monitor: the whole tile is the button; the report itself comes from the v4 integration
       const rr = this._repRes && this._repRes.i === i ? this._repRes : null;
       const res = !rr ? "" : rr.busy ? `<div class="rtxt sm">bezig…</div>` : rr.err ? `<div class="rtxt sm" style="color:#ef5350">${rr.err}</div>`
-        : `<div class="rtxt sm">✓ Klaar${rr.url ? ` · <a href="${rr.url}" target="_blank" rel="noopener">openen</a>` : rr.file ? ` · bewaard in EV-Control Pro (${rr.file})` : ""}${rr.text ? `<textarea readonly style="width:100%;height:110px;margin-top:6px;font:12px monospace">${rr.text.replace(/</g, "&lt;")}</textarea>` : ""}</div>`;
+        : `<div class="rtxt sm">✓ Klaar${rr.url ? ` · <a href="#" data-sign="${rr.url}">openen</a>` : rr.file ? ` · bewaard in EV-Control Pro (${rr.file})` : ""}${rr.text ? `<textarea readonly style="width:100%;height:110px;margin-top:6px;font:12px monospace">${rr.text.replace(/</g, "&lt;")}</textarea>` : ""}</div>`;
       return `<button class="rep" data-rep="${i}"${rr && rr.busy ? " disabled" : ""}><b>${r.name}</b><span>${r.hint || ""}</span></button>${res}`;
+    }
+    if (r.type === "reportopen") { // the report is opened through a short-lived signed address, for a signed-in user
+      const ps = this._hass.states[r.entity], on = (ps || {}).state === "on";
+      return on ? `<button class="rep" data-sign="/api/hesc_v4/report/report"><b>${r.name}</b><span>${r.hint || ""}</span></button>` : "";
     }
     if (r.type === "text") return `<div class="rtxt${r.small ? " sm" : ""}">${r.small && this._rep !== undefined ? "<b>Komt in v4: het rapport maakt de v4-integratie.</b> · " : ""}${r.name}</div>`;
     if (r.type === "demo") return this._demoRow(r, i);
@@ -2315,6 +2319,15 @@ class HescV4Fields extends HTMLElement {
       if (row.kind === "chips") D[row.key] = b.dataset.o;
       window.dispatchEvent(new CustomEvent("hesc-v4-demo")); // other example blocks that depend on this value redraw too
     }));
+    r.querySelectorAll("[data-sign]").forEach((el) => el.addEventListener("click", (e) => {
+      e.preventDefault();
+      const path = el.dataset.sign;
+      if (!/^\/api\/hesc_v4\/report\/[a-z]+$/.test(path)) return;
+      const w = window.open("about:blank", "_blank"); // opened within the click, so that no pop-up blocker stops it
+      this._hass.callWS({ type: "auth/sign_path", path, expires: 120 })
+        .then((x) => { if (w) w.location.href = x.path; else window.location.href = x.path; })
+        .catch(() => { if (w) w.close(); });
+    }));
     r.querySelectorAll("[data-rep]").forEach((b) => b.addEventListener("click", async () => {
       const i = +b.dataset.rep, row = rows[i]; this._repRes = { i, busy: true }; this._render();
       try {
@@ -2405,7 +2418,7 @@ ${INFO_CSS}`;
 const SU_CHARGERS = ["Wallbox", "Alfen Eve", "Peblar", "myenergi Zappi", "go-e Charger", "Fronius Wattpilot", "SMA EV Charger", "evcc", "Ohme", "Easee", "Anders"];
 const SU_PRICES = ["Nord Pool", "EnergyZero / ANWB", "EasyEnergy", "Tibber", "Grid Clock", "Prijslijst in een sensor"];
 
-/* ---------- first start: look for candidates in this Home Assistant (besluit 28-10 nr 17, 30-10 nr 37) ----------
+/* ---------- first start: look for candidates in this Home Assistant ----------
  * Only reads hass.states / hass.entities / hass.devices; nothing is saved. One candidate = found, several = a choice list
  * with today's value, none = what is needed. */
 const SU_CHARGER_PLATFORMS = {
@@ -2460,7 +2473,7 @@ function suFind(hass, kind) {
     list.forEach((e) => { const m = e.id.match(/^sensor\.grid_clock_(.+)_prices$/); const cur = m && hass.states[`sensor.grid_clock_${m[1]}_current_price`];
       if (m) e.val = cur ? `${cur.state} ct/kWh · zone ${m[1].toUpperCase()}` : `zone ${m[1].toUpperCase()}`; });
   }
-  // what HESC v3 already uses comes first (overstap van v3, besluit 9)
+  // what HESC v3 already uses comes first
   const used = suV3Refs(hass);
   list.forEach((e) => { if (used.has(e.id)) e.score += 5; });
   const top = list.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name)).slice(0, 8);
@@ -2545,7 +2558,7 @@ class HescV4Setup extends HTMLElement {
     return `<div class="found"><span class="no">!</span><div>${type}: integratie niet gevonden<small>installeer eerst de ${type}-integratie in Home Assistant</small></div></div>`;
   }
 
-  _steps() { // besluit 01-11 10:17-10:34: part 1 questions, then part 2 only what EV-Control Pro did not find
+  _steps() { // part 1 questions, then part 2 only what EV-Control Pro did not find
     const s = this._s, st = ["how", "house", "ctype", "car"];
     if (s.cars === 2 && s.chargers === 1) st.push("swap");
     st.push("found");

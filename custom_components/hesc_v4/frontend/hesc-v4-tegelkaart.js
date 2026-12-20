@@ -2616,7 +2616,7 @@
   var cmPas = function (self, cm, naam) {  // a profile sets every block of the model; the name is kept in the text of the supplier
     var h = self._h, p = cm.profielen.filter(function (q) { return q.naam === naam; })[0];
     uiSet(h, 'text', 'set_value', { entity_id: cm.lev, value: naam || '' });
-    if (!p) {  // (26-11-2026, besluit B) no profile: Pro fills in the VAT and the energy tax from its own table for the country and this year (only what the table knows)
+    if (!p) {  // no profile: Pro fills in the VAT and the energy tax from its own table for the country and this year (only what the table knows)
       var tabL = (cm.belasting || {})[cmLand(h)] || {}, js = Object.keys(tabL).sort(), tw = tabL[String(new Date().getFullYear())] || (js.length ? tabL[js[js.length - 1]] : {}) || {};  // this year, else the latest known year
       if (tw.btw !== undefined) uiSet(h, 'number', 'set_value', { entity_id: 'number.hesc_v4t_btw', value: tw.btw });
       if (tw.energiebelasting !== undefined) uiSet(h, 'number', 'set_value', { entity_id: 'number.hesc_v4t_energiebelasting', value: tw.energiebelasting });
@@ -2649,7 +2649,7 @@
         prHint = true;
       }
     }
-    if (cm && r && r.pro && !prHint && cm.belasting) {  // (26-11-2026, , besluit B) btw and energy tax: "door Pro ingevuld" when the value is the one of Pro's table for the country and this year, else "eigen waarde (Pro: x)"
+    if (cm && r && r.pro && !prHint && cm.belasting) {  // btw and energy tax: "door Pro ingevuld" when the value is the one of Pro's table for the country and this year, else "eigen waarde (Pro: x)"
       var Lp = uiL(taalVan(this._h, this._c)), landP = cmLand(this._h), tabP = cm.belasting[landP] || {}, nuJ = String(new Date().getFullYear());
       var jaren = Object.keys(tabP).filter(function (y) { return tabP[y][r.pro] !== undefined; }).sort(), val = cmSt(this._h, r.entity);
       if (jaren.length) {  // the same rule as the engine (energy_tax_years): the value of any known year is Pro's value; the year shown is this year when the table has it, else the latest known one
