@@ -161,19 +161,11 @@ views:
               - entity: binary_sensor.hesc_v4_report_ready
                 state: 'on'
               card:
-                type: tile
-                entity: binary_sensor.hesc_v4_report_ready
-                name: Laadrapport openen
-                icon: mdi:file-document-check-outline
-                color: green
-                state_content: []
-                hide_state: true
-                tap_action:
-                  action: url
-                  url_path: /local/hesc_v4/open.html
-                icon_tap_action:
-                  action: url
-                  url_path: /local/hesc_v4/open.html
+                type: custom:hesc-v4p-fields
+                rows:
+                - type: reportopen
+                  entity: binary_sensor.hesc_v4_report_ready
+                  name: Laadrapport openen
                 grid_options:
                   columns: 6
               grid_options:
