@@ -2,7 +2,7 @@
 
 <p align="center"><a href="https://github.com/satscan1/ev-control-pro/releases"><img src="https://img.shields.io/github/v/release/satscan1/ev-control-pro?include_prereleases" alt="Release"></a> <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=satscan1&repository=ev-control-pro&category=integration"><img src="https://img.shields.io/badge/Marketplace-Default-41BDF5.svg" alt="Marketplace"></a> <a href="https://github.com/satscan1/ev-control-pro"><img src="https://img.shields.io/github/stars/satscan1/ev-control-pro?style=flat&logo=github" alt="Stars"></a> <a href="https://ko-fi.com/satscan"><img src="https://img.shields.io/badge/Ko--fi-satscan-FF5E5B?logo=kofi&logoColor=white" alt="Support me on Ko-fi"></a></p>
 
-<p align="center"><a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=satscan1&repository=ev-control-pro&category=integration"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open EV-Control Pro in HACS"></a></p>
+<p align="center"><a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=satscan1&repository=ev-control-pro&category=integration"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open EV-Control Pro im Marketplace"></a></p>
 
 # EV-Control Pro — Smart EV Charging Management
 
@@ -14,9 +14,11 @@ EV-Control Pro lädt dein Elektroauto so viel wie möglich mit deinem eigenen So
 nicht reicht, aus dem Netz zu den günstigsten Zeiten. EV-Control Pro ist der Nachfolger von HESC: einfacher
 einzurichten, mit einem eigenen Panel in Home Assistant und mit **zwei Autos und zwei Wallboxen**.
 
+✨ **[Was macht EV-Control Pro so besonders?](docs/why-ev-control-pro.de.md)** Lies die sechs Merkmale →
+
 <p align="center"><img src="https://raw.githubusercontent.com/satscan1/ev-control-pro/main/docs/images/infographic-de.png" width="100%" alt="EV-Control Pro auf einen Blick"></p>
 
-> **Neu in 5.0.0 "No Stress": HESC heißt jetzt EV-Control Pro.** Dieselbe App unter neuem Namen. An deiner Installation ändert sich nichts: Einstellungen, Entitäten und Verlauf bleiben, wie sie sind. Es ist der Nachfolger von HESC 4.1.0.
+> **Neu in 5.1.0 "Station to Station": das Auto zuerst.** Ein neuer Hauptbildschirm, Einstellungen in neun Kacheln, eine neue Anleitung und ein Bericht, der bei deinem Auto beginnt. Wie deine Wallbox geschaltet wird, bleibt gleich, ebenso deine Einstellungen, Entitäten und dein Verlauf. Alles Neue steht im [CHANGELOG](CHANGELOG.md).
 
 Das Panel folgt der Sprache deines Home-Assistant-Profils: Niederländisch, Deutsch, und Englisch für alle anderen Sprachen.
 
@@ -24,17 +26,20 @@ Das Panel folgt der Sprache deines Home-Assistant-Profils: Niederländisch, Deut
 
 Die Beträge im Bild sind Beispielzahlen.
 
-1. **Steuern**: EV-Control Pro steuert die Wallbox, oder ist aus.
+1. **Steuern**: EV-Control Pro steuert die Wallbox oder schaut nur zu.
 2. **Mit EMS verbinden**: Verbindung mit deinen anderen Apps.
-3. **Schaltflächen**: Planung pro Auto, Kosten, Solarprognose, Einstellungen, Bericht, Anleitung, Melden und Discord.
+3. **Schaltflächen**: Planung pro Auto, Kosten, Solarprognose, Einstellungen, Bericht, Anleitung, Etwas melden und Discord.
 4. **Pro Auto**: wann es lädt, von wie viel auf wie viel Prozent, was es kostet und ob es eingesteckt ist.
-5. **Durchschnittlicher Ladepreis**: was du im Schnitt pro kWh für das geplante Laden zahlst, alles inklusive.
+5. **Preis jetzt**: der Preis dieser Viertelstunde oder Stunde, alles inklusive, darunter was das geplante Laden im Schnitt pro kWh kostet.
 6. **Erwartete Ladekosten zusammen**: was das geplante Laden kostet, darunter der Betrag pro Auto.
 7. **Akku jetzt → Ziel**: Ladestand jedes Autos jetzt und wohin es geht.
 8. **Diagramm**: Strompreis, Akku jedes Autos und die Solarprognose, von jetzt bis morgen.
-9. **Balken unter dem Diagramm**: pro Viertelstunde, wann jedes Auto lädt, aus dem Netz oder mit Sonne.
+9. **Balken unter dem Diagramm**: pro Viertelstunde, wann jedes Auto lädt und wann es genug Sonne gibt.
 10. **Kommende Woche**: pro Auto die Abfahrtszeit und der gewünschte Ladestand pro Tag.
-11. **Auto aus Heimspeicher** (Experiment, blauer Rand): was Batterijplan Pro heute Nacht aus dem Heimspeicher für das Auto freigibt und wann das Auto daraus lädt. Standardmäßig aus; einschalten unter Einstellungen › Experte › Experimente.
+
+Fehlt etwas? Dann steht über dem Diagramm eine Zeile, was es ist. Tippe darauf, um es zu beheben.
+
+Ist das Experiment **Auto aus der Hausbatterie** an, gibt es oben rechts eine weitere Schaltfläche: was Batterijplan Pro heute Nacht aus der Hausbatterie für das Auto freigibt und wann das Auto daraus lädt. Standardmäßig aus; einschalten unter *Einstellungen › Experimente*.
 
 ## Inhalt
 
@@ -53,7 +58,7 @@ Die Beträge im Bild sind Beispielzahlen.
 
 ## 1. Installieren
 
-1. Ab Home Assistant 2026.11: **Einstellungen → Marketplace**, suche nach **EV-Control Pro** und installiere es. (Nicht gefunden? **Add from link** → `satscan1/ev-control-pro`.) Noch auf 2026.10: dieselbe Suche in HACS. Starte Home Assistant neu.
+1. Ab Home Assistant 2026.11: **Einstellungen → Marketplace**, suche nach **EV-Control Pro** und installiere es. (Nicht gefunden? **Add from link** → `satscan1/ev-control-pro`.) Starte Home Assistant neu.
 2. *Einstellungen → Geräte & Dienste → Integration hinzufügen → EV-Control Pro*.
 3. Eine Frage: **EV-Control Pro installieren?** Ist HESC v3 installiert, kannst du auch die Einstellungen von v3 übernehmen.
 4. In der Seitenleiste erscheint **EV-Control Pro**. Dort beginnt der erste Start.
@@ -83,7 +88,7 @@ Mit einer Wallbox und einem Auto sind das etwa 9 Klicks.
 | Solarprognose | Solcast und andere Prognosen werden gefunden | — |
 | Preise | Grid Clock, EnergyZero/ANWB, EasyEnergy, Tibber, Nord Pool, EPEX Spot, ENTSO-e, Energi Data Service, Octopus Energy, Amber, Zonneplan, PVPC, OMIE | *Preisliste in einem Sensor*: wähle den Sensor |
 | Akkukapazität | wenn das Auto sie meldet | sonst tippst du sie ein |
-| Hausakku | EV-Control Pro macht einen Vorschlag | immer selbst wählen (pro Speicher oder ein Summensensor) |
+| Hausbatterie | EV-Control Pro macht einen Vorschlag | immer selbst wählen (pro Batterie oder ein Summensensor) |
 | Wetterstation | — | selbst einschalten und den Sensor wählen |
 
 Bei jeder Einstellung steht ein kleines **(i)** mit ein oder zwei Sätzen Erklärung.
@@ -93,10 +98,10 @@ Bei jeder Einstellung steht ein kleines **(i)** mit ein oder zwei Sätzen Erklä
 - **Ein Auto, eine Wallbox.** Der übliche Fall.
 - **Zwei Autos, eine Wallbox.** EV-Control Pro plant beide Autos: das erste vor der Uhrzeit, zu der du das Kabel
   umsteckst, das andere danach. Die Übersicht sagt, wann du wechselst; eine Erinnerung auf dem Handy ist möglich
-  (*Einstellungen › Standard › Kabel umstecken*).
+  (*Einstellungen › Auto und Wallbox › Kabel umstecken spätestens um*).
 - **Zwei Autos, zwei Wallboxen.** Jedes Auto hat seine eigene Wallbox; gleiche Marke oder verschieden.
 
-Hinzufügen und Entfernen geht unter *Einstellungen › Basis › Autos und Ladestationen*:
+Hinzufügen und Entfernen geht unter *Einstellungen › Auto und Wallbox › Autos und Wallboxen hinzufügen oder entfernen*:
 - **+ Auto hinzufügen** — ein zweites Auto, an derselben Wallbox oder mit einer eigenen.
 - **+ Wallbox hinzufügen** — wenn zwei Autos eine Wallbox teilen, bekommt Auto 2 eine eigene Wallbox.
 - **Entfernen** — nur Auto 2 und Wallbox 2. EV-Control Pro zeigt zuerst, was wegfällt, und fragt nach einer
@@ -104,8 +109,8 @@ Hinzufügen und Entfernen geht unter *Einstellungen › Basis › Autos und Lade
 
 ## 5. Das Panel
 
-Oben eine Reihe Knöpfe: **Steuern** (Schattenmodus), die Planung pro Auto, **Kosten**,
-**Solarprognose**, **Einstellungen**, **Bericht** und **Anleitung**.
+Oben eine Reihe Schaltflächen: **Steuern**, **Mit EMS verbinden**, die Planung pro Auto, **Kosten**,
+**Solarprognose**, **Einstellungen**, **Bericht**, **Anleitung**, **Etwas melden** und **Discord**. Jede öffnet ein Fenster auf dem Hauptbildschirm.
 
 **Heute und morgen** — links ein kurzer Brief pro Auto (wann es lädt, mit Sonne oder Netz, bis wie viel
 % und was es kostet), rechts die Grafik mit Solarprognose, Preis und den Ladezeiten pro Auto.
@@ -115,24 +120,34 @@ Oben eine Reihe Knöpfe: **Steuern** (Schattenmodus), die Planung pro Auto, **Ko
 
 ## 6. Planung
 
-![Planung BYD](docs/images/v4/de/de-02-planung-byd.png)
-![Planung BMW](docs/images/v4/de/de-02-planung-bmw.png)
+![Planung des blauen Autos](docs/images/v4/de/de-02-planung-auto-1.png)
+![Planung des roten Autos](docs/images/v4/de/de-02-planung-auto-2.png)
 
 - **Rhythmus** — eine Standard-Fertigzeit und Akku-%, pro Wochentag an oder aus, oder mit eigener Zeit oder %.
-- **Nur dieses Mal** — das nächste Mal überspringen, eine andere Zeit oder %, oder **jetzt laden**.
+- **Nur dieses Mal** — das nächste Mal überspringen, oder eine andere Zeit oder %.
 - **Kalender** — einzelne freie oder zusätzliche Tage, und Urlaub (vom ersten bis zum letzten Tag ziehen). Mit Doppeltipp bekommt ein zusätzlicher Tag eine eigene Zeit oder eigene Akku-%. Am Handy: **+ Urlaub**, dann den ersten und den letzten Tag antippen.
-- **Erinnerung: nicht angeschlossen** — eine Erinnerung, wenn das Auto abends nicht an der Wallbox hängt.
+- **Jetzt laden bis** — wähle einen Prozentwert und lade sofort, unabhängig von Sonne und Preis.
+- **Akkustand jetzt** — trage den Stand selbst ein, wenn das Auto ihn nicht weitergeben kann.
+- **Erinnerung: Auto anschließen** — eine Erinnerung, wenn das Auto abends nicht an der Wallbox hängt.
 
-**Jetzt laden ist geschützt.** Die Pfeile wählen nur das Ziel. Erst nach **Start** und der Bestätigung
-lädt EV-Control Pro aus dem Netz. Stoppen geht immer.
+**Jetzt laden ist geschützt.** Die Pfeile wählen nur das Ziel. EV-Control Pro lädt erst aus dem Netz, wenn du auf
+**Jetzt laden bis** tippst und es mit **Start** bestätigst. Stoppen geht immer.
 
 ## 7. Einstellungen
 
-Drei Reiter, alle mit Kacheln; tippe auf eine Kachel, um sie zu öffnen:
+Neun Kacheln; tippe auf eine Kachel, um sie zu öffnen:
 
-- **Basis** — Stromvertrag, Wallbox, Auto(s), Preise, EV-Control Pro an/aus und *Autos und Ladestationen*. Das Etikett **⏻** bei einem Auto schaltet EV-Control Pro für dieses Auto an oder aus.
-- **Standard** — Ladestation 1 (und 2), günstige Gelegenheiten, Kabel umstecken, Sonne und Netz, Hausspeicher, Meldungen und Sicherung.
-- **Experte** — die Feinabstimmung: Ladestation, Sonne: starten und weiterladen (mit der Wetterstation), Zeiten und Freigabe, HPVC, Empfehlung, Meldungen (auch: ersten Start wiederholen) und Vertragsmodell.
+- **Auto und Wallbox** — Name und Farbe, Akkugröße, Ladestand, Typ der Wallbox und ihre Sensoren. Hier fügst du auch ein Auto oder eine Wallbox hinzu oder entfernst sie.
+- **Laden** — EV-Control Pro an oder aus, Steuern oder Schatten, pro Auto, ob EV-Control Pro es steuert, Laden mit Sonne, günstige Momente, Mindestladung und Hausbatterie und Auto (Kickstart).
+- **Vertrag und Preise** — Lieferant, Art des Vertrags, Einspeisung, Preisquelle, MwSt. und Energiesteuer.
+- **Zähler und Solar** — Stromzähler, Solaranlage, Solarprognose, HPVC und deine eigene Wetterstation.
+- **Hausanschluss** — Hauptsicherung, Lastmanagement und wie viel die Wallbox höchstens ziehen darf.
+- **Hausbatterie** — Ladestand, Leistung und Größe.
+- **Benachrichtigungen** — welche Telefone, Erinnerungen, das tägliche Update und Warnungen je Art.
+- **System** — Mit EMS verbinden, Sicherung, den ersten Start erneut durchlaufen und die Farben.
+- **Experimente** — neue Funktionen zum Ausprobieren, standardmäßig aus.
+
+**Suchen** oben findet eine Einstellung nach ihrem Namen oder nach einem anderen Wort dafür. **Meine Installation prüfen** zeigt je Teil, was EV-Control Pro jetzt liest, mit einer Schaltfläche **Beheben**, wenn etwas fehlt. Was du selten brauchst, steht hinter *Mehr*. Eine Änderung wird sofort gespeichert und lässt sich rückgängig machen.
 
 **Sensoren wählen.** Tippe auf ein Sensorfeld: du bekommst eine kurze Liste, oben die aktuelle Wahl und
 der **Vorschlag** von EV-Control Pro. Nach OK speichert EV-Control Pro sofort. Die Modi deiner Wallbox für *Laden mit Sonne* und *kein Auto* hakst du an.
@@ -143,16 +158,17 @@ der **Vorschlag** von EV-Control Pro. Nach OK speichert EV-Control Pro sofort. D
 
 | Schalter | Was er tut |
 |---|---|
-| **EV-Control Pro ist an** (Basis) | Hauptschalter. Aus = EV-Control Pro tut nichts. |
-| **Schattenmodus** (Basis und *Steuern*) | EV-Control Pro rechnet und zeigt, was es tun würde, steuert aber nichts. |
-| **⏻ pro Auto** (Basis, beim Auto) | Aus = EV-Control Pro plant noch für dieses Auto, steuert aber dieses Auto und seine eigene Wallbox nicht. Ein anderes Auto macht einfach weiter. |
+| **EV-Control Pro an oder aus** (*Einstellungen › Laden*) | Hauptschalter. Aus = EV-Control Pro tut nichts. |
+| **Steuern oder Schatten** (*Einstellungen › Laden* und der Schalter *Steuern* oben) | Schatten = EV-Control Pro rechnet und zeigt, was es tun würde, steuert aber nichts. |
+| **Dieses Auto steuern** (*Einstellungen › Laden*, pro Auto) | Aus = EV-Control Pro plant noch für dieses Auto, steuert aber dieses Auto und seine eigene Wallbox nicht. Ein anderes Auto macht einfach weiter. |
 
 ## 9. Kosten, Solarprognose und Bericht
 
-- **Kosten** — was das Laden gekostet hat, pro Tag, Woche, Monat, Quartal und Jahr, aus Sonne und aus dem Netz; bei zwei Autos pro Auto. Der Monat erscheint als Kalender. Der Wert der Sonne ist der Einspeisepreis aus deinem Stromvertrag. Laden außerhalb des Plans steht getrennt. **In Tabelle exportieren (CSV)** lädt den angezeigten Zeitraum herunter.
+- **Kosten** — was das Laden gekostet hat, pro Tag, Woche, Monat, Quartal und Jahr, aus Sonne und aus dem Netz; bei zwei Autos pro Auto. Der Monat erscheint als Kalender. Der Wert der Sonne ist der Einspeisepreis aus deinem Stromvertrag. Laden außerhalb des Plans zählt mit. **In Tabelle exportieren (CSV)** lädt den angezeigten Zeitraum herunter.
 - **Solarprognose** — erwartete gegen tatsächliche Sonne, und wann das Auto mit Solarstrom laden kann.
-- **Bericht** — der **Ladebericht** (wie das Laden mit Sonne lief, pro Tag, mit Empfehlung), und **sichern oder
-  teilen**: vollständige Sicherung (in `/config/hesc_backup/`), anonym zum Teilen, oder kurz für eine Fehlermeldung.
+- **Bericht** — zuerst dein Auto: wie es ihm jetzt geht, der Ladeplan, die Ladevorgänge, die Kosten pro Tag und die Wallbox. Danach, wie das Laden mit Sonne lief, pro Tag, mit Empfehlung.
+- **Etwas melden** — ein Fehler, ein Wunsch oder ein neues Gerät. Du siehst vorher, was mitgeht, und du versendest es selbst.
+- **Sicherung aufbewahren oder teilen** (*Einstellungen › System*) — vollständig (in `/config/hesc_backup/`), anonym zum Teilen, oder kurz für eine Fehlermeldung.
 
 ![Kosten](docs/images/v4/de/de-15-kosten.png)
 ![Solarprognose](docs/images/v4/de/de-04-solarprognose.png)
@@ -162,9 +178,9 @@ der **Vorschlag** von EV-Control Pro. Nach OK speichert EV-Control Pro sofort. D
 
 **Wallbox-Steuerung.** Mit Start/Stopp-Schalter und Solarmodus schaltet EV-Control Pro beides in fester Reihenfolge: erst den Solarmodus, dann starten; Solarmodus aus, dann pausieren. Netzladen läuft mit ausgeschaltetem Solarmodus, nachts mit vollem Strom. Lädt EV-Control Pro nicht, ist die Wallbox pausiert. Einschalten von Hand wird respektiert, bis das Auto abgesteckt wird oder die nächste geplante Viertelstunde beginnt. Klappt Pausieren oder Fortsetzen nicht, versucht EV-Control Pro es erneut und meldet es aufs Handy.
 
-**Solarladen** gibt EV-Control Pro bei so einer Wallbox selbst frei; der Kickstart-Schalter ist dafür nicht nötig. Mit dem Schalter *Laden mit Sonne* (standardmäßig an) schaltest du es aus; der Plan rechnet dann keine Sonne ein. Mit Hausspeicher: wenn heute mehr Sonne übrig ist, als der Speicher noch braucht, und die Prognose für jetzt die *Prognoseleistung zum Starten* erreicht; höchstens *Kickstarts pro Tag (max.)* Freigaben pro Tag (Standard 1). Ohne Hausspeicher (keine Sensoren und keine Größe eingetragen): sobald diese Prognose die *Prognoseleistung zum Starten* erreicht, ohne Tagesgrenze. Zwischen zwei Freigaben liegen immer 30 Minuten. Ohne Solarprognose (alle Prognosefelder leer) und ohne Hausspeicher richtet sich EV-Control Pro nach der gemessenen Solarleistung oder nach der Einstrahlung deiner Wetterstation. Mit Hausspeicher ist die Prognose für heute nötig. Hast du eine Prognose für heute gewählt, wähle auch *Solarprognose jetzt*.
+**Solarladen** gibt EV-Control Pro bei so einer Wallbox selbst frei; der Kickstart-Schalter ist dafür nicht nötig. Mit dem Schalter *Laden mit Sonne* (standardmäßig an) schaltest du es aus; der Plan rechnet dann keine Sonne ein. Mit Hausbatterie: wenn heute mehr Sonne übrig ist, als die Hausbatterie noch braucht, und die Prognose für jetzt die Startschwelle erreicht (*Einstellungen › Laden › Startschwellen für Sonne*); höchstens so viele Freigaben pro Tag, wie du bei *Hausbatterie und Auto (Kickstart)* einstellst (Standard 1). Ohne Hausbatterie (keine Sensoren und keine Größe eingetragen): sobald diese Prognose die Startschwelle erreicht, ohne Tagesgrenze. Zwischen zwei Freigaben liegen immer 30 Minuten. Ohne Solarprognose (alle Prognosefelder leer) und ohne Hausbatterie richtet sich EV-Control Pro nach der gemessenen Solarleistung oder nach der Einstrahlung deiner Wetterstation. Mit Hausbatterie ist die Prognose für heute nötig. Hast du eine Prognose für heute gewählt, wähle auch *Erwartete Leistung jetzt* (*Einstellungen › Zähler und Solar*).
 
-**Stromvertrag** (*Basis › Vertrag*, Details unter *Experte › Vertragsmodell*): dynamisch oder fest, Anbieterprofile und Einspeiseregeln. Planung und Kosten rechnen mit dem, was du wirklich zahlst. Mit Batterijplan Pro und aktiver EMS-Verbindung in beiden gibst du den Vertrag nur einmal ein, in Pro.
+**Stromvertrag** (*Einstellungen › Vertrag und Preise*): dynamisch oder fest, Anbieterprofile und Einspeiseregeln. Planung und Kosten rechnen mit dem, was du wirklich zahlst. Mit Batterijplan Pro und aktiver EMS-Verbindung in beiden gibst du den Vertrag nur in Batterijplan Pro ein und änderst ihn auch nur dort; EV-Control Pro zeigt ihn.
 
 **Mit EMS verbinden** (standardmäßig aus) teilt Ladestatus, benötigte Energie, Wert des Ladens jetzt, Ladeplan, Preis pro Tag und Preisprognose mit anderen SatScan-Apps. Das funktioniert direkt zwischen den Apps; eine zusätzliche App ist nicht nötig. Der Schalter steht in der Knopfleiste neben *Steuern*. Der Punkt zeigt, ob das Teilen funktioniert (grau aus, grün alles in Ordnung, orange etwas blockiert oder keine andere SatScan-App gefunden, rot nichts geteilt); halte die Maus auf den Schalter oder tippe auf den Punkt für die Erklärung. Ausschalten fragt nach einer Bestätigung.
 
@@ -181,7 +197,7 @@ Bildschirmfotos: Testboard mit Demodaten (erfundene Autos, Preise und Ladeverlau
 
 Siehst du etwas Seltsames? Schau zuerst unter [Fehlerbehebung](docs/05-troubleshooting.de.md). 
 
-Erstelle ein Issue auf [GitHub Issues](https://github.com/satscan1/ev-control-pro/issues) oder frage auf [Discord](https://discord.gg/eASY4eu7rF). Im Dashboard führen dich der Button **Melden** (neues Gerät, Fehler oder Wunsch) und der Button **Discord** daneben dorthin.
+Erstelle ein Issue auf [GitHub Issues](https://github.com/satscan1/ev-control-pro/issues) oder frage auf [Discord](https://discord.gg/eASY4eu7rF). Im Dashboard führen dich der Button **Etwas melden** (Fehler, Wunsch oder neues Gerät) und der Button **Discord** daneben dorthin.
 
 ## Unterstütze dieses Projekt
 

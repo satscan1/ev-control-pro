@@ -2,7 +2,7 @@
 
 <p align="center"><a href="https://github.com/satscan1/ev-control-pro/releases"><img src="https://img.shields.io/github/v/release/satscan1/ev-control-pro?include_prereleases" alt="Release"></a> <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=satscan1&repository=ev-control-pro&category=integration"><img src="https://img.shields.io/badge/Marketplace-Default-41BDF5.svg" alt="Marketplace"></a> <a href="https://github.com/satscan1/ev-control-pro"><img src="https://img.shields.io/github/stars/satscan1/ev-control-pro?style=flat&logo=github" alt="Stars"></a> <a href="https://ko-fi.com/satscan"><img src="https://img.shields.io/badge/Ko--fi-satscan-FF5E5B?logo=kofi&logoColor=white" alt="Support me on Ko-fi"></a></p>
 
-<p align="center"><a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=satscan1&repository=ev-control-pro&category=integration"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open EV-Control Pro in HACS"></a></p>
+<p align="center"><a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=satscan1&repository=ev-control-pro&category=integration"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open EV-Control Pro in the Marketplace"></a></p>
 
 # EV-Control Pro — Smart EV Charging Management
 
@@ -14,9 +14,11 @@ EV-Control Pro charges your electric car with your own solar power as much as it
 the cheapest moments when the sun is not enough. EV-Control Pro is the successor of HESC: easier to set
 up, with its own panel in Home Assistant and with **two cars and two chargers**.
 
+✨ **[What makes EV-Control Pro so special?](docs/why-ev-control-pro.md)** Read the six features →
+
 <p align="center"><img src="https://raw.githubusercontent.com/satscan1/ev-control-pro/main/docs/images/infographic-en.png" width="100%" alt="EV-Control Pro at a glance"></p>
 
-> **New in 5.0.0 "No Stress": HESC is now EV-Control Pro.** The same app under a new name. Nothing changes for your installation: your settings, entities and history stay as they are. It follows HESC 4.1.0.
+> **New in 5.1.0 "Station to Station": the car first.** A new main screen, settings in nine tiles, a new guide and a report that starts with your car. How your charger is switched stays the same, and so do your settings, entities and history. Everything that is new is in the [CHANGELOG](CHANGELOG.md).
 
 The panel follows the language of your Home Assistant profile: Dutch, German, and English for every other language.
 
@@ -24,17 +26,20 @@ The panel follows the language of your Home Assistant profile: Dutch, German, an
 
 The amounts in the picture are sample figures.
 
-1. **Steer**: EV-Control Pro controls the charger, or is off.
+1. **Steer**: EV-Control Pro controls the charger, or only watches.
 2. **Connect to EMS**: link with your other apps.
-3. **Buttons**: planning per car, Costs, Solar forecast, Settings, Report, Guide, Feedback and Discord.
+3. **Buttons**: planning per car, Costs, Solar forecast, Settings, Report, Guide, Report something and Discord.
 4. **Per car**: when it charges, from what to what percentage, what it costs and whether it is plugged in.
-5. **Average charging price**: what you pay per kWh on average for the planned charging, all-in.
-6. **Expected charging cost together**: what the planned charging costs, with the amount per car below it.
+5. **Price now**: the price of this quarter or hour, all-in, and below it what the planned charging costs per kWh on average.
+6. **Expected charging costs together**: what the planned charging costs, with the amount per car below it.
 7. **Battery now → goal**: each car's charge level now and where it is going.
 8. **Chart**: electricity price, each car's battery and the solar forecast, from now until tomorrow.
-9. **Bar below the chart**: per quarter when each car charges, from the grid or on sun.
+9. **Bar below the chart**: per quarter when each car charges, and when there is enough sun.
 10. **Coming week**: per car the departure time and desired charge level per day.
-11. **Car from home battery** (experiment, blue border): what Batterijplan Pro releases from the home battery for the car tonight, and when the car charges from it. Off by default; switch it on in Settings › Expert › Experiments.
+
+Is something missing? Then a line appears above the chart with what it is. Tap it to solve it.
+
+With the experiment **Car from home battery** on, there is an extra button at the top right: what Batterijplan Pro releases from the home battery for the car tonight, and when the car charges from it. Off by default; switch it on in *Settings › Experiments*.
 
 ## Contents
 
@@ -53,7 +58,7 @@ The amounts in the picture are sample figures.
 
 ## 1. Install
 
-1. From Home Assistant 2026.11: **Settings → Marketplace**, search for **EV-Control Pro** and install it. (Not found? **Add from link** → `satscan1/ev-control-pro`.) Still on 2026.10: the same search in HACS. Restart Home Assistant.
+1. From Home Assistant 2026.11: **Settings → Marketplace**, search for **EV-Control Pro** and install it. (Not found? **Add from link** → `satscan1/ev-control-pro`.) Restart Home Assistant.
 2. *Settings → Devices & services → Add integration → EV-Control Pro*.
 3. One question: **Install EV-Control Pro?** With HESC v3 installed you can also take over v3's settings.
 4. **EV-Control Pro** appears in the sidebar. The first start begins there.
@@ -93,10 +98,10 @@ Every setting has a small **(i)** with one or two sentences of explanation.
 - **One car, one charger.** The usual case.
 - **Two cars, one charger.** EV-Control Pro plans both cars: the first before the time you move the cable,
   the other after. The overview says when to swap; a reminder on your phone is possible
-  (*Settings › Standard › Move the cable*).
+  (*Settings › Car and charger › Move the cable at the latest at*).
 - **Two cars, two chargers.** Each car has its own charger; same brand or different.
 
-Adding and removing is done in *Settings › Basic › Cars and chargers*:
+Adding and removing is done in *Settings › Car and charger › Add or take away cars and chargers*:
 - **+ Add car** — a second car, on the same charger or with its own.
 - **+ Add charger** — when two cars share one charger, car 2 gets its own charger.
 - **Remove** — only car 2 and charger 2. EV-Control Pro first shows what will go and asks for
@@ -104,8 +109,8 @@ Adding and removing is done in *Settings › Basic › Cars and chargers*:
 
 ## 5. The panel
 
-At the top a row of buttons: **Steer** (shadow mode), the planning per car, **Costs**,
-**Solar forecast**, **Settings**, **Report** and **Guide**.
+At the top a row of buttons: **Steer**, **Connect to EMS**, the planning per car, **Costs**,
+**Solar forecast**, **Settings**, **Report**, **Guide**, **Report something** and **Discord**. Every button opens a window on the main screen.
 
 **Today and tomorrow** — on the left a short letter per car (when it charges, from sun or grid, to what
 % and what it costs), on the right the chart with solar forecast, price and the charging moments per car.
@@ -115,24 +120,34 @@ At the top a row of buttons: **Steer** (shadow mode), the planning per car, **Co
 
 ## 6. Planning
 
-![Planning BYD](docs/images/v4/en/en-02-planning-byd.png)
-![Planning BMW](docs/images/v4/en/en-02-planning-bmw.png)
+![Planning of the blue car](docs/images/v4/en/en-02-planning-car-1.png)
+![Planning of the red car](docs/images/v4/en/en-02-planning-car-2.png)
 
 - **Rhythm** — a standard ready time and battery %, per weekday on or off, or with its own time or %.
-- **This time only** — skip the next time, another time or %, or **charge now**.
+- **This time only** — skip the next time, or another time or %.
 - **Calendar** — single days off or extra, and a vacation (drag from the first to the last day). Double tap a day to give an extra day its own time or battery %. On a phone: **+ Holiday**, then tap the first and the last day.
-- **Reminder: not plugged in** — a reminder when the car is not plugged in in the evening.
+- **Charge now to** — choose a percentage and charge at once, whatever the sun and the price.
+- **Battery level now** — fill in the level yourself when the car cannot pass it on.
+- **Reminder: plug in the car** — a reminder when the car is not plugged in in the evening.
 
 **Charge now is protected.** The arrows only choose the goal. EV-Control Pro charges from the grid only after
-**Start** and the confirmation. Stopping is always possible.
+you tap **Charge now to** and confirm it with **Start**. Stopping is always possible.
 
 ## 7. Settings
 
-Three tabs, all as tiles; tap a tile to open it:
+Nine tiles; tap a tile to open it:
 
-- **Basic** — energy contract, charger, car(s), prices, EV-Control Pro on/off and *Cars and chargers*. The **⏻** tag at a car switches EV-Control Pro on or off for that car.
-- **Standard** — Charger 1 (and 2), Cheap chances, Move the cable, Sun and grid, Home battery, Notifications and Back-up.
-- **Expert** — the finer tuning: Charger, Sun: start and keep charging (with the weather station), Times and release, HPVC, Advice, Notifications (also: run the first start again) and Contract model.
+- **Car and charger** — name and colour, battery size, charge level, type of charger and its sensors. Here you also add or take away a car or a charger.
+- **Charging** — EV-Control Pro on or off, Steer or Shadow, per car whether EV-Control Pro controls it, charge on solar, cheap moments, minimum charge and home battery and car (kickstart).
+- **Contract and prices** — supplier, kind of contract, feed-in, price source, VAT and energy tax.
+- **Meter and solar** — smart meter, solar panels, solar forecast, HPVC and your own weather station.
+- **House connection** — main fuse, load balancer and the most the charger may take.
+- **Home battery** — charge level, power and size.
+- **Notifications** — which phones, reminders, the daily update and warnings per kind.
+- **System** — Connect to EMS, back-up, go through the first start again and the colours.
+- **Experiments** — new features to try, off by default.
+
+**Search** at the top finds a setting by its name or by another word for it. **Check my installation** shows per part what EV-Control Pro reads now, with a button **Solve** when something is missing. What you rarely need is behind *More*. A change is saved at once and can be undone.
 
 **Picking sensors.** Tap a sensor field: you get a short list, with the current choice and EV-Control Pro's
 **suggestion** on top. After OK, EV-Control Pro saves it at once. The modes of your charger for *charging on sun* and *no car* are ticked.
@@ -143,16 +158,17 @@ Three tabs, all as tiles; tap a tile to open it:
 
 | Switch | What it does |
 |---|---|
-| **EV-Control Pro is on** (Basic) | Main switch. Off = EV-Control Pro does nothing. |
-| **Shadow mode** (Basic and *Steer*) | EV-Control Pro calculates and shows what it would do, but controls nothing. |
-| **⏻ per car** (Basic, at the car) | Off = EV-Control Pro still plans for that car, but does not control that car and its own charger. Another car carries on. |
+| **EV-Control Pro on or off** (*Settings › Charging*) | Main switch. Off = EV-Control Pro does nothing. |
+| **Steer or Shadow** (*Settings › Charging* and the switch *Steer* at the top) | Shadow = EV-Control Pro calculates and shows what it would do, but controls nothing. |
+| **Steer this car** (*Settings › Charging*, per car) | Off = EV-Control Pro still plans for that car, but does not control that car and its own charger. Another car carries on. |
 
 ## 9. Costs, solar forecast and report
 
-- **Costs** — what charging cost, per day, week, month, quarter and year, from sun and from the grid; with two cars per car. The month is shown as a calendar. The value of the sun is the feed-in price of your energy contract. Charging outside the plan is shown apart. **Export to spreadsheet (CSV)** downloads the period you see.
+- **Costs** — what charging cost, per day, week, month, quarter and year, from sun and from the grid; with two cars per car. The month is shown as a calendar. The value of the sun is the feed-in price of your energy contract. Charging outside the plan counts too. **Export to spreadsheet (CSV)** downloads the period you see.
 - **Solar forecast** — expected sun against actual, and when the car can charge on solar power.
-- **Report** — the **charging report** (how charging on sun went, per day, with advice), and **keep or
-  share**: full back-up (in `/config/hesc_backup/`), anonymous to share, or short for a bug report.
+- **Report** — first your car: how it is doing now, the charge plan, the charging sessions, the costs per day and the charger. Then how charging on sun went, per day, with advice.
+- **Report something** — a bug, a wish or a new device. You see beforehand what goes along, and you send it yourself.
+- **Keep or share a back-up** (*Settings › System*) — full (in `/config/hesc_backup/`), anonymous to share, or short for a bug report.
 
 ![Costs](docs/images/v4/en/en-15-costs.png)
 ![Solar forecast](docs/images/v4/en/en-04-solar-forecast.png)
@@ -162,9 +178,9 @@ Three tabs, all as tiles; tap a tile to open it:
 
 **Charger control.** With a start/stop switch and a solar mode, EV-Control Pro switches both in a fixed order: solar mode first, then start; solar mode off, then pause. Charging from the grid runs with the solar mode off, at night at full current. Outside charging by EV-Control Pro the charger is paused. Switching it on by hand is respected until the car is unplugged or the next planned quarter. A pause or resume that does not work is retried and reported on your phone.
 
-**Charging on sun** with such a charger is released by EV-Control Pro; the Kickstart switch is not needed for it. The switch *Charge on sun* (on by default) turns it off; the plan then counts no sun. With a home battery: when the sun left today is more than the home battery still needs and the forecast for now reaches *Forecast power to start*; at most *Kickstarts per day (max)* releases a day (default 1). Without a home battery (no sensors and no size set): as soon as that forecast reaches *Forecast power to start*, with no daily maximum. There are always 30 minutes between two releases. Without any solar forecast (all forecast fields empty) and without a home battery, EV-Control Pro goes by the measured solar power, or by the irradiance of your weather station. With a home battery the forecast for today is needed. If you chose a forecast for today, choose *Solar forecast now* too.
+**Charging on sun** with such a charger is released by EV-Control Pro; the Kickstart switch is not needed for it. The switch *Charge on solar* (on by default) turns it off; the plan then counts no sun. With a home battery: when the sun left today is more than the home battery still needs and the forecast for now reaches the start threshold (*Settings › Charging › Start thresholds for solar*); at most as many releases a day as you set at *Home battery and car (kickstart)* (default 1). Without a home battery (no sensors and no size set): as soon as that forecast reaches the start threshold, with no daily maximum. There are always 30 minutes between two releases. Without any solar forecast (all forecast fields empty) and without a home battery, EV-Control Pro goes by the measured solar power, or by the irradiance of your weather station. With a home battery the forecast for today is needed. If you chose a forecast for today, choose *Expected power now* too (*Settings › Meter and solar*).
 
-**Energy contract** (*Basic › Contract*, details in *Expert › Contract model*): dynamic or fixed, supplier profiles and feed-in rules. All prices in planning and costs are what you really pay. With Batterijplan Pro and the EMS connection on both, the contract is entered once, in Pro.
+**Energy contract** (*Settings › Contract and prices*): dynamic or fixed, supplier profiles and feed-in rules. All prices in planning and costs are what you really pay. With Batterijplan Pro and the EMS connection on both, you enter and change the contract in Batterijplan Pro only; EV-Control Pro shows it.
 
 **Connect to EMS** (off by default) shares the charge state, energy still needed, value of charging now, charge plan, price per day and price forecast with other SatScan apps. It works directly between the apps; no extra app is needed. The switch sits in the button row next to *Steer*. Its dot shows whether sharing works (grey off, green all fine, orange something blocked or no other SatScan app found, red nothing shared); hover over the switch or tap the dot for the explanation. Turning it off asks for confirmation.
 
@@ -181,7 +197,7 @@ Screenshots: test board with demo data (invented cars, prices and charging histo
 
 Seeing something odd? First look at [Troubleshooting](docs/05-troubleshooting.md). 
 
-Open an issue on [GitHub Issues](https://github.com/satscan1/ev-control-pro/issues), or ask on [Discord](https://discord.gg/eASY4eu7rF). In the dashboard the button **Feedback** (new device, bug or wish) and the button **Discord** next to it take you there.
+Open an issue on [GitHub Issues](https://github.com/satscan1/ev-control-pro/issues), or ask on [Discord](https://discord.gg/eASY4eu7rF). In the dashboard the button **Report something** (bug, wish or new device) and the button **Discord** next to it take you there.
 
 ## Support this project
 

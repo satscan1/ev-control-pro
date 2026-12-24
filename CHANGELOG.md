@@ -1,5 +1,75 @@
 # Changelog
 
+## EV-Control Pro 5.1.0 – "Station to Station" · 24-12-2026
+
+*Smart EV Charging Management*
+
+### English
+- **A new main screen, with the car first.** You see the price now, what the planned charging costs, the battery now and the goal, and a button for each car. If something is missing, one line says what, and a tap takes you to the right place.
+- **Settings in nine tiles.** Car and charger, Charging, Contract and prices, Meter and solar, House connection, Home battery, Notifications, System and Experiments. Every setting has one place, with an explanation. You can search by name, and a change can be undone. The tabs Basic, Standard and Expert are gone; the settings themselves are all still there.
+- **Check my installation.** One window shows per part what EV-Control Pro reads now, with a button Solve that takes you to the right setting.
+- **A new guide.** Planning, charging now, sun, prices, home battery, costs, phone and common situations, with examples, in three languages.
+- **The report starts with your car.** First how the car is doing now, the charge plan, the charging sessions, the costs per day and the charger. The advice, the days and the events follow. The state of the charger is in your own language.
+- **Report something.** A bug, a wish or a new device: you see beforehand what goes along, and you send it yourself. EV-Control Pro sends nothing. The time you leave is never in it.
+- **Warnings per kind.** You choose which warnings your phone gets. Everything is on by default.
+- **The contract of Batterijplan Pro is changed in Batterijplan Pro only.** With "Connect to EMS" on in both apps and Batterijplan Pro 1.2.0 or newer, EV-Control Pro takes over the contract and shows it. If Batterijplan Pro shares nothing, your own contract in EV-Control Pro counts.
+- **Ready for the rules of 2027.** The energy tax follows your country and the year by itself (Netherlands: € 0.09161 in 2026, € 0.08802 in 2027, without VAT). An amount you filled in yourself stays. The supplier list has the amounts from 1 January 2027, and Vattenfall is new. For Zonneplan the feed-in price follows the rules from 1 January 2027.
+- **The plan uses known prices.** If there is still enough time after tomorrow's prices come in, EV-Control Pro plans when they are there, and the main screen says until when. If there is not enough time, it plans at once.
+- **Two cars on one charger.** The main screen says between which times to move the cable. After moving it, the car that is plugged in now plans for itself at once, also when you were early, and the reminder stays away.
+- **New installation.** VAT starts with the rate of your country, and the first start asks whether your price source already includes the energy tax when EV-Control Pro is not sure. Existing installations keep what they have.
+- **German texts: one name for each thing.** The home battery is called "Hausbatterie" everywhere and the charger "Wallbox", also in the names of the entities. The entity ids stay as they are.
+- **Fixed: tomorrow's prices stay** when the price source gives no prices for today.
+- **Fixed: the solar forecast is no longer called missing** with Forecast.Solar, Open-Meteo or a light sensor.
+- **Fixed: the solar forecast chart in English and German** stayed empty when the name of your forecast sensor has a Dutch word in it.
+- **Fixed: choices on the contract screen are saved.** Supplier, kind of contract, bonus hours and the Belgian region did nothing when you tapped them.
+- **Fixed: "pause refused" only when it is true.** While the charger is still busy pausing, the text says so.
+- **Fixed: no "not chosen yet" while Home Assistant starts.**
+- **Fixed: "This time only" and "Skip" stand on their own day** in the coming week and the calendar.
+
+### Nederlands
+- **Een nieuw hoofdscherm, met de auto voorop.** Je ziet de prijs van nu, wat het geplande laden kost, de accu nu en het doel, en een knop per auto. Ontbreekt er iets, dan zegt één regel wat, en een tik brengt je naar de juiste plek.
+- **Instellingen in negen tegels.** Auto en laadpaal, Laden, Contract en prijzen, Meter en zon, Huisaansluiting, Thuisbatterij, Meldingen, Systeem en Experimenten. Elke instelling heeft één plek, met uitleg. Je kunt zoeken op naam, en een wijziging kun je ongedaan maken. De tabbladen Basis, Standaard en Expert zijn weg; de instellingen zelf zijn er allemaal nog.
+- **Controleer mijn installatie.** Eén venster toont per onderdeel wat EV-Control Pro nu leest, met een knop Oplossen naar de juiste instelling.
+- **Een nieuwe uitleg.** Plannen, nu laden, zon, prijzen, thuisbatterij, kosten, telefoon en veelvoorkomende situaties, met voorbeelden, in drie talen.
+- **Het rapport begint bij je auto.** Eerst hoe de auto er nu voor staat, het laadplan, de laadbeurten, de kosten per dag en de laadpaal. Daarna het advies, de dagen en de gebeurtenissen. De stand van de laadpaal staat er in je eigen taal.
+- **Iets melden.** Een bug, een wens of een nieuw apparaat: je ziet vooraf wat er meegaat en je verstuurt het zelf. EV-Control Pro verstuurt niets. Je vertrektijd staat er nooit in.
+- **Waarschuwingen per soort.** Je kiest welke waarschuwingen je op je telefoon krijgt. Standaard staat alles aan.
+- **Het contract van Batterijplan Pro wijzig je alleen in Batterijplan Pro.** Met "Aansluiten op EMS" aan in beide apps en Batterijplan Pro 1.2.0 of nieuwer neemt EV-Control Pro het contract over en laat het zien. Deelt Batterijplan Pro niets, dan telt je eigen contract in EV-Control Pro.
+- **Klaar voor de regels van 2027.** De energiebelasting volgt vanzelf je land en het jaar (Nederland: € 0,09161 in 2026 en € 0,08802 in 2027, zonder btw). Een bedrag dat je zelf invulde, blijft staan. De lijst met leveranciers heeft de bedragen vanaf 1 januari 2027, en Vattenfall is nieuw. Bij Zonneplan volgt de terugleverprijs de regels vanaf 1 januari 2027.
+- **Het plan gebruikt bekende prijzen.** Is er nog genoeg tijd nadat de prijzen van morgen binnen zijn, dan plant EV-Control Pro zodra ze er zijn. Op het hoofdscherm staat tot wanneer. Is die tijd er niet, dan plant het meteen.
+- **Twee auto's op één laadpaal.** Het hoofdscherm zegt tussen welke tijden je de kabel omzet. Daarna plant de auto die er nu aan zit meteen voor zichzelf, ook als je vroeg was, en de herinnering blijft weg.
+- **Nieuwe installatie.** De btw begint met het tarief van je land, en de eerste start vraagt of je prijsbron de energiebelasting al bevat als EV-Control Pro dat niet zeker weet. Bestaande installaties houden wat ze hebben.
+- **Duitse teksten: één naam voor elk ding.** De thuisbatterij heet overal "Hausbatterie" en de laadpaal "Wallbox", ook in de namen van de entiteiten. De entiteit-id's blijven zoals ze zijn.
+- **Opgelost: de prijzen van morgen blijven staan** als de prijsbron geen prijzen voor vandaag geeft.
+- **Opgelost: de zonverwachting ontbreekt niet meer ten onrechte** met Forecast.Solar, Open-Meteo of een lichtsensor.
+- **Opgelost: de grafiek van de zonverwachting in het Engels en Duits** bleef leeg als er een Nederlands woord in de naam van je sensor staat.
+- **Opgelost: keuzes op het contractscherm worden bewaard.** Leverancier, soort contract, uren van de bonus en de Belgische regio deden niets als je erop tikte.
+- **Opgelost: "pauzeren geweigerd" staat er alleen als het klopt.** Is de laadpaal nog bezig met pauzeren, dan staat dat er.
+- **Opgelost: geen "nog niet gekozen" terwijl Home Assistant opstart.**
+- **Opgelost: "Alleen deze keer" en "Overslaan" staan op hun eigen dag** in de komende week en de kalender.
+
+### Deutsch
+- **Ein neuer Hauptbildschirm, mit dem Auto zuerst.** Du siehst den Preis jetzt, was das geplante Laden kostet, den Akku jetzt und das Ziel, und eine Schaltfläche je Auto. Fehlt etwas, sagt eine Zeile, was, und ein Tippen bringt dich an die richtige Stelle.
+- **Einstellungen in neun Kacheln.** Auto und Wallbox, Laden, Vertrag und Preise, Zähler und Solar, Hausanschluss, Hausbatterie, Benachrichtigungen, System und Experimente. Jede Einstellung hat einen Platz, mit Erklärung. Du kannst nach Namen suchen, und eine Änderung lässt sich rückgängig machen. Die Reiter Basis, Standard und Experte sind weg; die Einstellungen selbst sind alle noch da.
+- **Meine Installation prüfen.** Ein Fenster zeigt je Teil, was EV-Control Pro jetzt liest, mit einer Schaltfläche Beheben zur richtigen Einstellung.
+- **Eine neue Anleitung.** Planen, jetzt laden, Sonne, Preise, Hausbatterie, Kosten, Telefon und häufige Situationen, mit Beispielen, in drei Sprachen.
+- **Der Bericht beginnt bei deinem Auto.** Zuerst, wie es dem Auto jetzt geht, der Ladeplan, die Ladevorgänge, die Kosten pro Tag und die Wallbox. Danach die Empfehlung, die Tage und die Ereignisse. Der Zustand der Wallbox steht in deiner eigenen Sprache.
+- **Etwas melden.** Ein Fehler, ein Wunsch oder ein neues Gerät: du siehst vorher, was mitgeht, und du versendest es selbst. EV-Control Pro versendet nichts. Deine Abfahrtszeit steht nie darin.
+- **Warnungen je Art.** Du wählst, welche Warnungen dein Telefon bekommt. Standardmäßig ist alles an.
+- **Den Vertrag von Batterijplan Pro änderst du nur in Batterijplan Pro.** Mit „Mit EMS verbinden“ an in beiden Apps und Batterijplan Pro 1.2.0 oder neuer übernimmt EV-Control Pro den Vertrag und zeigt ihn. Teilt Batterijplan Pro nichts, zählt dein eigener Vertrag in EV-Control Pro.
+- **Bereit für die Regeln von 2027.** Die Energiesteuer folgt von selbst deinem Land und dem Jahr (Niederlande: € 0,09161 in 2026 und € 0,08802 in 2027, ohne MwSt.). Ein Betrag, den du selbst eingetragen hast, bleibt. Die Liste der Lieferanten hat die Beträge ab 1. Januar 2027, und Vattenfall ist neu. Bei Zonneplan folgt der Einspeisepreis den Regeln ab 1. Januar 2027.
+- **Der Plan nutzt bekannte Preise.** Reicht die Zeit noch, nachdem die Preise für morgen da sind, plant EV-Control Pro, sobald sie da sind. Auf dem Hauptbildschirm steht, bis wann. Reicht die Zeit nicht, plant es sofort.
+- **Zwei Autos an einer Wallbox.** Der Hauptbildschirm sagt, zwischen welchen Zeiten du das Kabel umsteckst. Danach plant das Auto, das jetzt eingesteckt ist, sofort für sich selbst, auch wenn du früh dran warst, und die Erinnerung bleibt aus.
+- **Neue Installation.** Die MwSt. beginnt mit dem Satz deines Landes, und der erste Start fragt, ob deine Preisquelle die Energiesteuer schon enthält, wenn EV-Control Pro das nicht sicher weiß. Bestehende Installationen behalten, was sie haben.
+- **Deutsche Texte: ein Name für jede Sache.** Die Hausbatterie heißt überall „Hausbatterie“ und die Wallbox „Wallbox“, auch in den Namen der Entitäten. Die Entitäts-IDs bleiben, wie sie sind.
+- **Behoben: die Preise für morgen bleiben stehen**, wenn die Preisquelle keine Preise für heute liefert.
+- **Behoben: die Solarprognose fehlt nicht mehr zu Unrecht** mit Forecast.Solar, Open-Meteo oder einem Lichtsensor.
+- **Behoben: das Diagramm der Solarprognose auf Englisch und Deutsch** blieb leer, wenn im Namen deines Sensors ein niederländisches Wort steht.
+- **Behoben: Auswahlen im Vertragsbildschirm werden gespeichert.** Lieferant, Art des Vertrags, Bonusstunden und die belgische Region taten nichts, wenn du sie angetippt hast.
+- **Behoben: „Pause verweigert“ steht nur da, wenn es stimmt.** Ist die Wallbox noch dabei zu pausieren, steht das da.
+- **Behoben: kein „noch nicht gewählt“, während Home Assistant startet.**
+- **Behoben: „Nur dieses Mal“ und „Überspringen“ stehen an ihrem eigenen Tag** in der kommenden Woche und im Kalender.
+
 ## EV-Control Pro 5.0.2 – "No Stress" · 20-12-2026
 
 *Smart EV Charging Management*
