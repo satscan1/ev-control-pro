@@ -85,13 +85,48 @@ CONF_FEED_IN_MARKUP = "teruglever_opslag_pct"  # % on the market part of the fee
 CONF_CONTRACT_START = "contract_start"  # start date of the energy contract (YYYY-MM-DD, empty = unknown): the contract year of the totals
 CONF_FEED_IN_FIXED = "teruglever_vast"  # EUR/kWh fixed feed-in tariff, only used when Home Assistant's country is Germany
 CONF_COUNTRY = "prijs_land"  # the country the prices and the off-peak hours follow: "auto" = the country of Home Assistant
-CONF_SUPPLIER = "leverancier"  # the name of the energy supplier, free text, only shown (Pro calculates with the mark-up, not with the name)
+CONF_SUPPLIER = "leverancier"  # the name of the energy supplier, free text; one exception: with "Zonneplan" the feed-in rule of 2027 counts (prices.zonder_btw)
+CONF_PROFILE_DAY = "profiel_dag"  # hidden: the day (ISO, local) the supplier profile was chosen or applied again since the rules of 2027; "" = from before: those values stay as they are (leveranciers.VANAF_2027)
 COUNTRY_AUTO = "auto"
 COUNTRIES = ("nl", "be", "de", "at", "fr", "es", "fi")  # the countries with the euro, the only currency Pro prices in
-VAT_BY_COUNTRY: dict[str, float] = {"nl": 21.0, "be": 21.0, "de": 19.0, "at": 20.0, "fr": 20.0, "es": 21.0, "fi": 25.5}  # standard VAT rate in %, the start value of a NEW installation
+VAT_BY_COUNTRY: dict[str, float] = {"nl": 21.0, "be": 6.0, "de": 19.0, "at": 20.0, "fr": 20.0, "es": 21.0, "fi": 25.5}  # standard VAT rate in %, the start value of a NEW installation
 # Energy tax on electricity in EUR/kWh excl. VAT, the start value of a NEW installation (an existing installation keeps what it has; the tax changes every 1 January, so it can be changed).
 # Netherlands 2026: 0.0916 (first bracket). No source for the other countries: they start at 0.
 ENERGY_TAX_NEW: dict[str, float] = {"nl": 0.0916}
+# The energy tax per country and year (EUR/kWh excl. VAT), the same table as Batterijplan Pro 1.2.1. Add the amount of a new year here once it is published (one number).
+ENERGY_TAX: dict[str, dict[int, float]] = {
+    "nl": {2026: 0.09161, 2027: 0.08802},  # incl. 21 % VAT: 0.11085 and 0.1065
+    "be": {2026: 0.0422, 2027: 0.0392},
+    "de": {2026: 0.04996, 2027: 0.03721},  # the electricity tax plus the three levies
+    "at": {2026: 0.001, 2027: 0.015},
+}
+ENERGY_TAX_KEEP = ("be", "de", "at")  # an installation from before this table keeps the amount it calculated with in these countries
+
+
+def energy_tax_table(country: "str | None") -> dict[int, float]:
+    """year -> energy tax (EUR/kWh excl. VAT) that is known for this country."""
+    return dict(ENERGY_TAX.get(str(country or "").lower(), {}))
+
+
+def energy_tax_follows(value: object, country: "str | None", fixed: object = "") -> bool:
+    """Does the stored amount follow the table: empty, or the amount of a known year (in the Netherlands also the rounded 0.0916). Without a table for the country: no.
+    ``fixed``: the country in which the amount was kept as it was; there it never follows, also when it is empty (= 0) or equal to an amount of the table. In another country that kept amount says
+    nothing any more: a 0 or an amount of the old table then follows the table; an own amount stays an own amount."""
+    c = str(country or "").lower()
+    tab = energy_tax_table(c)
+    land = str(fixed or "").lower()
+    if not tab or (land and land == c):
+        return False
+    if value in (None, ""):
+        return True
+    try:
+        v = float(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return False
+    known = [*tab.values(), *([ENERGY_TAX_NEW[c]] if c in ENERGY_TAX_NEW else [])]
+    if land:
+        known += [0.0, *energy_tax_table(land).values()]
+    return any(abs(v - x) <= 1e-9 for x in known)
 
 
 def effective_country(settings: "dict[str, object]", ha_country: "str | None") -> str:
@@ -243,5 +278,5 @@ NORDPOOL_DOMAIN = "nordpool"  # the only live price source: its sensors carry ra
 PROFILE_ENTITY_2X = "sensor.batterijplan_verbruiksprofiel"  # one-time seed of the learned consumption profile
 SOLCAST_FALLBACK = ["sensor.solcast_pv_forecast_forecast_today", "sensor.solcast_pv_forecast_forecast_tomorrow"]
 CARD_VERSIONS_KEY = "batterijplan_pro_card_versions"  # hass.data: file name -> the version (hash) in the address of the file served since this start
-ISSUE_TRACKER = "https://github.com/satscan1/hesc-home-ev-solar-control/issues"  # where "Melden" sends a message (bug, wish, new device): the issue_tracker of manifest.json (a test checks they are equal)
+ISSUE_TRACKER = "https://github.com/satscan1/ev-control-pro/issues"  # where "Melden" sends a message (bug, wish, new device): the issue_tracker of manifest.json (a test checks they are equal)
 REPORT_URL = f"/api/{DOMAIN}/report"  # the report page: REPORT_URL/<entry id>/full

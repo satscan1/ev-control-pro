@@ -37,7 +37,7 @@ class Source:
 
 # Order = preference when more than one is found: Nord Pool first (the price source Pro was made for), then the other readable sources, then those Pro cannot read yet.
 SOURCES: tuple[Source, ...] = (
-    Source(NORDPOOL, "Nord Pool (HACS)", ("nordpool",), True, ("raw_today",)),
+    Source(NORDPOOL, "Nord Pool (Marketplace)", ("nordpool",), True, ("raw_today",)),
     Source("energidataservice", "Energi Data Service", ("energidataservice", "energi_data_service"), True, ("raw_today",)),
     Source("epex_spot", "EPEX Spot", ("epex_spot",), True, ("data",)),
     Source("entsoe", "ENTSO-e", ("entsoe", "entso_e"), True, ("prices_today", "prices")),

@@ -8,13 +8,16 @@ between the apps to see whether they calculate the same way.
 
 One exception, to be kept when copying again: FRONTEND_URL and CARD_FILE in const.py name HESC's own
 folder and card file (decision 30-11-2026). const.py is not part of the rules hash.
+
+23-12-2026: leveranciers.py, prices.py and tijd.py are the files of Batterijplan Pro 1.2.1 (the rules of 2027). The other files stay
+as copied on 24-11-2026: what changed in them since then has nothing to do with the price EV-Control Pro calculates.
 """
 
-SOURCE = "batterijplan_pro 1.0.0"
-SOURCE_COMMIT = "b1628a28"
-COPIED = "2026-11-24"
+SOURCE = "batterijplan_pro 1.2.1"
+SOURCE_COMMIT = "eaea0f09"
+COPIED = "2026-12-23"
 FILES = ("contractmodel", "leveranciers", "daluren", "prices", "pricesrc", "sunlight")
-CONTRACT_RULES_HASH = "1635fe1226e8"
+CONTRACT_RULES_HASH = "cc2e7a5b1832"
 # Setting definitions and constants of Pro, used for HESC's contract entities and contract screen
 # (shared codebase); not part of the rules hash.
 SCREEN_FILES = ("settings", "const")
