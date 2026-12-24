@@ -13,7 +13,7 @@ import json
 import math
 import re
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -275,7 +275,7 @@ def run(S: dict[str, Any], flow: dict[str, Any], now: int) -> Result:  # noqa: C
     prices_unsure = plan_active and P.get("prices_complete") is False and not _truthy(P.get("forecast_until"))
     want, why = False, ""
     if C["method"] == "Off":
-        why = "Grid charging not set up (Settings → Charge plan)"
+        why = "Grid charging not set up (Settings → Car and charger)"
     elif not ev_conn:
         why = "No EV connected"
     elif not below_goal:
@@ -301,6 +301,15 @@ def run(S: dict[str, Any], flow: dict[str, Any], now: int) -> Result:  # noqa: C
         why = "Cheap chance skipped: enough sun today (~" + js_to_fixed(sun_kwh, 1) + " kWh for " + js_to_fixed(need_chance, 1) + " kWh)"
     elif chance:
         want, why = True, "Cheap chance (" + js_to_fixed(price * 100, 1) + " " + minor + " ≤ " + js_to_fixed(C["oppPrice"] * 100, 1) + " " + minor + ")"
+    elif plan_active and P.get("waiting_for_prices") is True and deadline is not None:
+        # 21-12-2026: nothing is fixed on prices that are not there yet; the plan text says what it waits for
+        exp = _dparse(P.get("prices_expected"))
+        exp_d = datetime.fromtimestamp(exp / 1000, tz).date() if not math.isnan(exp) else None
+        today_d = datetime.fromtimestamp(now / 1000, tz).date()
+        awaited = exp_d + timedelta(days=1) if exp_d is not None else None
+        day_txt = "tomorrow" if awaited == today_d + timedelta(days=1) else (awaited.strftime("%a %d-%m") if awaited else "tomorrow")
+        why = ("Waiting for the prices of " + day_txt + " (around " + (("" if exp_d == today_d else datetime.fromtimestamp(exp / 1000, tz).strftime("%a ")) + hhmm(exp) if exp_d is not None else "14:00")
+               + "), then planning the charge for " + datetime.fromtimestamp(deadline / 1000, tz).strftime("%a %H:%M"))
     else:
         why = "Waiting for the next planned quarter" if plan_active else "No active plan"
 
@@ -456,7 +465,7 @@ def run(S: dict[str, Any], flow: dict[str, Any], now: int) -> Result:  # noqa: C
         last["planKey"] = plan_key
         X["refused"], X["refusedNotified"] = 0, False  # v2.0.1: a new plan gets new start attempts
 
-    def notify(title: str, message: str, prio: int, meta: dict[str, Any] | None = None) -> None:
+    def notify(kind: str, title: str, message: str, prio: int, meta: dict[str, Any] | None = None) -> None:  # kind: the switch of this warning (warn_<kind>), for the phone only
         p = prio or 1
         services = [x.strip() for x in txt("input_text.hesc_notify_services").split(",")]
         services = [x for x in services if x]
@@ -468,7 +477,7 @@ def run(S: dict[str, Any], flow: dict[str, Any], now: int) -> Result:  # noqa: C
         if p >= 3:
             return
         for sv in services:
-            msgs1.append({"payload": {"action": sv if sv.find(".") > 0 else "notify." + sv,
+            msgs1.append({"payload": {"soort": kind, "action": sv if sv.find(".") > 0 else "notify." + sv,
                                       "data": {"title": t, "message": message,
                                                "data": {"push": {"interruption-level": "time-sensitive"}, "ttl": 0, "priority": "high"} if p == 1 else {}}}})
 
@@ -486,9 +495,9 @@ def run(S: dict[str, Any], flow: dict[str, Any], now: int) -> Result:  # noqa: C
             hist({"event": "goal_unknown", "reason": "EV not connected" if not ev_conn else "no battery level", "soc": soc, "goal": g,
                   "deadline": iso(X["checkDl"])})
             if ev_conn and soc is None and g is not None:
-                notify("EV goal not confirmed", when + ": battery level unknown, " + _s(g) + "% not confirmed. Check the car.", 1, {"goal": g})
+                notify("goal", "EV goal not confirmed", when + ": battery level unknown, " + _s(g) + "% not confirmed. Check the car.", 1, {"goal": g})
         elif soc < g - MARGIN:
-            notify("EV goal missed", when + ": " + _s(js_round(soc)) + "% instead of " + _s(g) + "%. Check the car.", 1, {"goal": g})
+            notify("goal", "EV goal missed", when + ": " + _s(js_round(soc)) + "% instead of " + _s(g) + "%. Check the car.", 1, {"goal": g})
             hist({"event": "goal_missed", "soc": soc, "goal": g, "deadline": iso(X["checkDl"])})
         else:
             hist({"event": "goal_check", "soc": soc, "goal": g, "ok": True, "deadline": iso(X["checkDl"])})
@@ -498,7 +507,7 @@ def run(S: dict[str, Any], flow: dict[str, Any], now: int) -> Result:  # noqa: C
         want, why = False, "EV already charging, left alone"
     if _or0(X.get("refused")) >= 3 and not _truthy(X.get("refusedNotified")):
         X["refusedNotified"] = True
-        notify("Charger refuses to start",
+        notify("charger", "Charger refuses to start",
                "The charger did not start 3 times. EV-Control Pro stops trying for this plan. Check the car and the charger.",
                1, {"goal": goal})
         hist({"event": "start_refused", "rounds": X["refused"], "soc": soc, "goal": goal})
@@ -628,7 +637,13 @@ def run(S: dict[str, Any], flow: dict[str, Any], now: int) -> Result:  # noqa: C
         if _truthy(pk) and not _truthy(X.get("charging")) and _truthy(pk.get("solar")):
             why += " · charger back in its own solar mode (grid top-up below " + _s(park_goal - MARGIN) + "%)"
         elif _truthy(pk) and not _truthy(X.get("charging")):
-            why += (" · pause refused 3x (charger stays as it is)" if _truthy(pk.get("failed"))
+            # 24-12-2026 (text only, nothing here steers): the charger shows a pause only after ~90 s. The three tries above take about as long, so
+            # "refused" is said when the charger guard told it too (5 minutes, charger_guard.WINDOW_S), or when nobody tries any more and the car still charges.
+            guard = flow.get("hescGuard") if isinstance(flow.get("hescGuard"), dict) else {}
+            asking = guard.get("kind") == "pause" and (ev_charging or ev_pow is None)
+            refused = (guard.get("told") is not None) if asking else (_truthy(pk.get("failed")) and sw_state != "off" and (ev_charging or ev_pow is None))
+            why += (" · pause refused 3x (charger stays as it is)" if refused
+                    else " · pausing the charger (this can take a few minutes)" if asking
                     else " · charger paused by EV-Control Pro (on again with sun, below " + _s(park_goal - MARGIN) + "% or a plan)")
     # BUG-2026-11-24: the charger charges outside the plan (not HESC's grid charging, not a
     # planned quarter, not by hand, not in its own solar mode) = charging at full power from the grid. Status line at
@@ -640,7 +655,7 @@ def run(S: dict[str, Any], flow: dict[str, Any], now: int) -> Result:  # noqa: C
         why = "Charger charges outside the plan (from the grid) · " + why
         if now - X["outsideSince"] >= OUTSIDE_WARN_MIN * 60000 and not _truthy(X.get("outsideWarned")):
             X["outsideWarned"] = True
-            notify("EV charges outside the plan",
+            notify("outside", "EV charges outside the plan",
                    "The charger charges " + _s(js_round(ev_pow or 0)) + " W from the grid outside the plan (not by hand, "
                    "not in solar mode). " + ("EV-Control Pro tries to pause it." if (plan_holds or on("input_boolean.hesc_charger_mode_by_hesc")) else "No plan holds it: EV-Control Pro does not pause it.")
                    + " Check the charger and the car.", 1, {"goal": goal})
@@ -650,7 +665,7 @@ def run(S: dict[str, Any], flow: dict[str, Any], now: int) -> Result:  # noqa: C
     # 19-12-2026: charged up to the limit on an estimated battery level: one push per plug-in session, the line above says why it stops
     if est_limit and est_done is not None and est_done > 0 and not _truthy(X.get("estWarned")):
         X["estWarned"] = True
-        notify("EV charges on an estimated battery level",
+        notify("estimate", "EV charges on an estimated battery level",
                "EV-Control Pro charges on an estimated battery level and stops: " + js_to_fixed(est_done, 1) + " kWh charged, "
                + js_to_fixed(est_need, 1) + " kWh needed.", 1, {"goal": goal})
         hist({"event": "estimate_limit", "reason": "estimated battery level: charged up to the needed kWh + 10 %", "soc": soc, "goal": goal,
@@ -668,7 +683,7 @@ def run(S: dict[str, Any], flow: dict[str, Any], now: int) -> Result:  # noqa: C
             hist({"event": "resume_retry", "attempt": rs["tries"]})
         else:
             hist({"event": "resume_failed", "attempts": rs["tries"], "reason": rs.get("reason", UNDEFINED)})
-            notify("Charger fault", "EV-Control Pro could not switch the charger back on after 3 attempts (" + _s(rs.get("reason", UNDEFINED))
+            notify("charger", "Charger fault", "EV-Control Pro could not switch the charger back on after 3 attempts (" + _s(rs.get("reason", UNDEFINED))
                    + "). The EV may not charge as planned. Please check the charger.", 1)
             X["resume"] = None
 

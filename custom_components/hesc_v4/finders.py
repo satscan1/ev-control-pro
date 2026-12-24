@@ -233,7 +233,7 @@ def price_sources(hass: HomeAssistant) -> list[dict[str, Any]]:
             attrs = st.attributes if st else {}
             if any(k in attrs for k in ("raw_today", "prices_today", "prices")):
                 # 10-11-2026: show the integration's own name, not "Prijslijst in een sensor" (unclear for a Nord Pool user)
-                out.append({"source": LIST_IN_SENSOR, "label": "Nord Pool (HACS)" if ent.platform == "nordpool" else "ENTSO-e",
+                out.append({"source": LIST_IN_SENSOR, "label": "Nord Pool (Marketplace)" if ent.platform == "nordpool" else "ENTSO-e",
                             "sensor": ent.entity_id, "zone": attrs.get("region") or attrs.get("area"),
                             "now": st.state if st else None})
             elif ent.platform == "nordpool" and "Nord Pool (official)" not in seen:
@@ -241,6 +241,24 @@ def price_sources(hass: HomeAssistant) -> list[dict[str, Any]]:
                 sensor = action_source_sensor(hass, "Nord Pool (official)")
                 out.append({"source": "Nord Pool (official)", "sensor": sensor, "zone": None, "now": None})
     return out
+
+
+def tax_in_price(hass: HomeAssistant, source: str, sensor: str | None) -> str:
+    """Does the price of this source already include the energy tax: "ja", "nee", or "" when that is not certain (23-12-2026, only then ask).
+    Certain are the sources HESC asks for one kind of price itself (pricefetch.py): EnergyZero, EasyEnergy and the official Nord Pool give the
+    market price, Tibber the total price; Grid Clock gives the bare market price, Zonneplan the price you pay. In the other integrations and in
+    a sensor of your own you can add costs yourself, so there it can be both."""
+    if source == GRID_CLOCK or source in ("EnergyZero / ANWB Energie", "EasyEnergy", "Nord Pool (official)"):
+        return "nee"
+    if source == "Tibber":
+        return "ja"
+    ent = er.async_get(hass).async_get(str(sensor)) if source == LIST_IN_SENSOR and sensor else None
+    return "ja" if ent is not None and ent.platform == "zonneplan_one" else ""
+
+
+def price_without_vat(source: str) -> bool:
+    """Is the price of this source without VAT for sure (24-12-2026)? The official Nord Pool and Grid Clock give the bare market price; EnergyZero and EasyEnergy are asked for the price with VAT."""
+    return source in ("Nord Pool (official)", GRID_CLOCK)
 
 
 def forecast_found(values: dict[str, Any], hass: HomeAssistant, now_key: str) -> bool:

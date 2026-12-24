@@ -113,6 +113,10 @@ SETTINGS: Final[tuple[Setting, ...]] = (
     *(Setting(f"show_{k}", f"input_boolean.hesc_show_{k}", "switch", False)
       for k in ("advice", "charger_fields", "costs_settings", "kick_settings", "min_charge_settings", "optional",
                 "plan_settings", "thresholds", "timing", "weather_settings")),
+    # 23-12-2026: off = EV-Control Pro has its own dark blue in a dark theme; on = the colours of the theme (hesc-v4-basis.js)
+    Setting("follow_ha_colours", "input_boolean.hesc_follow_ha_colours", "switch", False),
+    # 23-12-2026: the warnings per kind; off = no message on the phone, the warning on the screen and in Home Assistant stays (coordinator._command)
+    *(Setting(f"warn_{k}", f"input_boolean.hesc_warn_{k}", "switch", True) for k in ("goal", "charger", "outside", "estimate", "again")),
     Setting("edit_sources", "input_boolean.hesc_edit_sources", "switch", False),
     Setting("costs_enabled", "input_boolean.hesc_costs_enabled", "switch", False),
     # Advice applied automatically / seasonal start threshold (helpers' default: off)

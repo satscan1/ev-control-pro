@@ -12,8 +12,17 @@ from typing import Final
 DOMAIN: Final = "hesc_v4"
 NAME: Final = "HESC v4"  # the device name: it gives the entity ids their hesc_v4_ part, so it stays (entity ids never change)
 DISPLAY_NAME: Final = "EV-Control Pro"  # 14-12-2026: the name shown to the user (the same app under its new name)
-VERSION: Final = "5.0.2"  # same as manifest.json (tests/test_manifest_version)
-BUILD_DATE: Final = "14-12-2026"  # date of this build, shown next to the version under the logo on Main; set to the release date when a release is made
+# An id HESC's own files name for an entity whose English name changed later: a fresh install gives it the id on the left.
+NAMED_AS: Final = {
+    "number.hesc_v4_charge_plan_opportunity_price_all_in": "number.hesc_v4_charge_plan_opportunity_price",
+    # 1.0.2 (15-12-2026): 1.0.1 renamed these English names (HESC -> EV-Control Pro) but the dashboard still names the old ids; a fresh
+    # install gets the new ids, so the table maps the old ids onto them. An install that has the old ids is skipped (see id_map).
+    "switch.hesc_v4_ev_control_pro_enabled": "switch.hesc_v4_hesc_enabled",
+    "switch.hesc_v4_ev1_ev_control_pro_controls_this_car": "switch.hesc_v4_ev1_hesc_controls_this_car",
+    "switch.hesc_v4_ev2_ev_control_pro_controls_this_car": "switch.hesc_v4_ev2_hesc_controls_this_car",
+}
+VERSION: Final = "5.1.0"  # same as manifest.json (tests/test_manifest_version)
+BUILD_DATE: Final = "24-12-2026"  # date of this build, shown next to the version under the logo on Main; set to the release date when a release is made
 
 # v2 runs its decision round every 30 s; v3 reads its inputs at the same pace.
 UPDATE_INTERVAL: Final = timedelta(seconds=30)

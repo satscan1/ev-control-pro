@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 import math
 from collections.abc import Callable
-from datetime import datetime, timedelta
+from datetime import datetime, time as dtime, timedelta
 from typing import Any
 
 from homeassistant.util import dt as dt_util
@@ -61,6 +61,35 @@ def _today_at(hhmm: str) -> datetime:
     if t is None:
         raise ValueError(f"could not convert str to datetime: '{hhmm}'")
     return datetime.combine(today, t, today.tzinfo)
+
+
+# 21-12-2026: no charging is fixed on prices that are not there yet. The day prices come around 14:00 (13:00-15:00);
+# when the ready-by time lies after the last known price and there is still enough time left after they have come, the plan waits.
+PRICES_EXPECTED_AT = dtime(14, 0)
+PRICES_LATE_AFTER = timedelta(hours=3)  # after this the prices are late: no more waiting, plan as before
+PRICES_TIME_MARGIN = timedelta(hours=3)  # the time left after the prices must be the charging time plus this
+
+
+def waiting_for_prices(now: datetime, dl: datetime, last: Any, n: int) -> datetime | None:
+    """When the plan waits for new prices: the moment they are expected (local), else None.
+
+    Waits when charging from the grid is needed (n quarters), the last known price ends before the ready-by time and
+    after the expected moment of the next day's prices there is time for the charging plus a margin. Prices that are
+    late by more than PRICES_LATE_AFTER: no waiting (the source may not give prices ahead)."""
+    if n <= 0 or last is None:
+        return None
+    end = dt_util.as_local(as_datetime(last))  # type: ignore[arg-type]
+    if end >= dl:
+        return None
+    # the first day without prices starts at `end` (or the day after it when the prices stop within a day)
+    day = end.date() if (end.hour, end.minute) == (0, 0) else end.date() + timedelta(days=1)
+    expected = datetime.combine(day - timedelta(days=1), PRICES_EXPECTED_AT, end.tzinfo)
+    if now > expected + PRICES_LATE_AFTER:
+        return None
+    avail = max(expected, now)
+    if dl - avail < timedelta(minutes=15 * n) + PRICES_TIME_MARGIN:
+        return None
+    return expected
 
 
 # since 3.0.0 (skip one day of the plan, e.g. a day off): one date on
@@ -244,6 +273,9 @@ def compute(get: Getter) -> dict[str, Any]:
             v = cp.allin_or_raw(p["value"], p["start"])  # 21-11-2026: the contract price
             items.append({"start": p["start"], "end": p["end"], "value": v, "sort": v + pen, "fc": True})
             fc_last = p["end"]
+    wait = waiting_for_prices(now, dl, last, n)
+    if wait is not None:  # 21-12-2026: nothing is fixed until the new prices are there (no slot, no reminder)
+        items, fc_last = [], None
     pick = sort_by(sort_by(items, "sort")[:n], "start")
     pf = [as_datetime(p["start"]).isoformat() for p in pick if p["fc"]]  # type: ignore[union-attr]
     pl = [as_datetime(p["start"]).isoformat() for p in pick]  # type: ignore[union-attr]
@@ -253,13 +285,15 @@ def compute(get: Getter) -> dict[str, Any]:
     return {
         "soc": jinja_round(soc, 1) if soc >= 0 else None, "goal": int(goal), "need_kwh": jinja_round(need_kwh, 1),
         "solar_kwh": jinja_round(solar_kwh, 1), "grid_kwh": jinja_round(fit_kwh, 1), "grid_kwh_needed": jinja_round(grid_kwh, 1),
-        "quarters": len(pick), "quarters_needed": n, "short_of_time": n > len(pick),
+        "quarters": len(pick), "quarters_needed": n, "short_of_time": n > len(pick) and wait is None,
         "charge_time": "%d:%02d" % (int(hrs), int(hrs * 60) % 60), "kw": kw, "avg_price_ct": avg,
         "planned": pl, "prices_complete": (last is not None and as_datetime(last) >= dl),  # type: ignore[operator]
         "prices_until": as_datetime(last).isoformat() if last is not None else None,  # type: ignore[union-attr]
         "planned_forecast": pf,
         "forecast_until": as_datetime(fc_last).isoformat() if fc_last is not None else None,  # type: ignore[union-attr]
         "deadline": dl.isoformat(), "source": src, "active": one_on or rep_on, "deadline_text": dl.strftime("%a %d-%m %H:%M"),
+        **({"waiting_for_prices": True, "prices_expected": wait.isoformat()} if wait is not None else {}),
+        **({"cable": fleet.cable(get)} if fleet.cable(get) else {}),  # two cars on one charger: whose turn it is
         **({"kw_car": kw_car} if (max_kw or g_kw) else {}),  # v4, sharing the grid or held by the guard: the car's own power
     }
 

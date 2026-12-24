@@ -28,6 +28,7 @@ from .const import (
     CHARGER_OTHER,
     CONF_CHARGER_CURRENT,
     CONF_CHARGER_ECO_VALUES,
+    CONF_CHARGER_MODE,
     CONF_CHARGER_TYPE,
     CONF_EV_SOC,
     CONF_FORECAST_30M,
@@ -77,8 +78,8 @@ def _state(hass: HomeAssistant, eid: str) -> dict[str, Any]:
 
 def find(hass: HomeAssistant) -> dict[str, Any]:
     """Everything the first start can fill in or offer, read-only (finders.py, config_flow helpers)."""
-    from .config_flow import PREV_DOMAIN, _helper_text, car_device, ev_soc_candidates, first_install_values
-    from .finders import car_capacity, chargers_found, grid_choices, meter_phases, price_sources, pv_candidates
+    from .config_flow import PREV_DOMAIN, _helper_text, car_device, ev_soc_candidates, first_install_values, phase_power_suggestions
+    from .finders import car_capacity, chargers_found, grid_choices, meter_phases, price_sources, pv_candidates, tax_in_price
 
     shared, _charger = _split(first_install_values(hass))
     from .sources import ranked
@@ -94,7 +95,7 @@ def find(hass: HomeAssistant) -> dict[str, Any]:
     hpvc_grid = _helper_text(hass, HPVC_GRID_HELPER) if shared.get(CONF_USE_HPVC_SOURCES) else ""
     fc = {k: shared.get(k) for k in (CONF_FORECAST_NOW, CONF_FORECAST_30M) if shared.get(k)}
     fc_found = bool(fc.get(CONF_FORECAST_NOW) and hass.states.get(str(fc[CONF_FORECAST_NOW])))
-    prices = price_sources(hass)
+    prices = [{**p, "tax": tax_in_price(hass, p["source"], p["sensor"])} for p in price_sources(hass)]
     cars = []
     for eid in ev_soc_candidates(hass, []):
         cars.append({**_state(hass, eid), "car_name": car_device(hass, eid)[0], "capacity": car_capacity(hass, eid)})
@@ -109,6 +110,8 @@ def find(hass: HomeAssistant) -> dict[str, Any]:
         "features": list(FEATURES),
         # 06-11: suggestions per source for the settings window (sources.py, `hesc_v4/setup/source`)
         "sources": sources.suggestions(hass),
+        # 23-12-2026: the power per phase, only when exactly one complete set of three was found (never a guess)
+        "phase_set": phase_power_suggestions(hass),
         "forecast": fc if fc_found else {},
         "solar": bool(pv or hpvc_pv or fc_found), "dynamic": bool(prices),
         "prices": prices, "cars": cars,
@@ -151,6 +154,28 @@ def charger(hass: HomeAssistant, brand: str, other: dict[str, Any] | None = None
     return {"brand": brand, "values": vals, "missing": missing, "candidates": cands,
             "max_a": installer_max(hass, vals.get(CONF_CHARGER_CURRENT)),
             "device": device, "devices": devices, "device_choice": len(devices) > 1}
+
+
+def charger_sources(hass: HomeAssistant, nested: Any) -> dict[str, dict[str, list[dict[str, Any]]]]:
+    """Per charger and source the entities that fit its make (24-12-2026): what the old page showed from `sensor.hesc_v4_charger_profile`, now for every charger.
+    Those on the device of the charger itself first. Never one of the other charger, one that cannot be chosen (sources.check), or a setting of the installer."""
+    from .config_flow import _KEY_FIELD
+    from .profile import charger_profile
+
+    chargers = (nested or {}).get("chargers") or {}
+    out: dict[str, dict[str, list[dict[str, Any]]]] = {}
+    for cid, vals in chargers.items():
+        brand = str((vals or {}).get(CONF_CHARGER_TYPE) or "")
+        rest = [v for c, v in chargers.items() if c != cid]
+        used = {e for v in rest for e in _entities_of(v)}
+        eigen = {d for e in _entities_of(vals) if (d := _device_of(hass, e))}
+        ander = {d for e in used if (d := _device_of(hass, e))} - eigen
+        device = _device_of_values(hass, vals) or _device_of(hass, str((vals or {}).get(CONF_CHARGER_MODE) or "").strip())
+        profs = [p for d in ([device] if device else []) + [None] if (p := charger_profile(hass, brand, d)).known]
+        out[cid] = {conf: [sources._st(hass, e) for e in dict.fromkeys(x for p in profs for x in getattr(p, key))
+                           if e not in used and _device_of(hass, e) not in ander and sources.check(hass, conf, e) is None]
+                    for key, conf in _KEY_FIELD.items()} if profs else {}
+    return out
 
 
 def charger_devices(hass: HomeAssistant, brand: str) -> list[dict[str, Any]]:
@@ -526,6 +551,10 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
         e = entry()
         out = find(hass)
         out["setup_done"] = setup_done(e.options or e.data) if e else False
+        from . import contract_store
+
+        out["tax_question"] = bool(e) and contract_store.belasting_vragen(hass, e.entry_id)
+        out["charger_sources"] = charger_sources(hass, model.ensure_nested(e.options or e.data)) if e else {}
         out["cars_set_up"] = model.ev_ids(model.ensure_nested(e.options or e.data)) if e else []
         connection.send_result(msg["id"], out)
 
@@ -562,6 +591,10 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
         if errors:
             connection.send_result(msg["id"], {"ok": False, "errors": errors})
             return
+        if not adding:
+            from . import contract_store
+
+            await contract_store.async_first_start(hass, e.entry_id, answers)
         await async_store(hass, e, nested)
         if msg["add_charger"]:
             await fleet_setup.async_clean_entities(hass, e)
@@ -651,7 +684,26 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
         connection.send_result(msg["id"], await fleet_setup.async_remove_charger(hass, e, msg["charger"],
                                                                                  msg["check_only"]))
 
-    for cmd in (ws_find, ws_charger, ws_save, ws_source, ws_remove_car, ws_remove_charger, ws_value, ws_values_seen):
+    @websocket_api.require_admin
+    @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/setup/choice", vol.Required("key"): str,
+                                      vol.Required("value"): vol.Any(bool, str), vol.Optional("restore"): dict})
+    @websocket_api.async_response
+    async def ws_choice(hass: HomeAssistant, connection: Any, msg: dict[str, Any]) -> None:
+        """1.2.0: a choice of the installation that is no sensor: `no_solar`, `grid_export_positive` or
+        `forecast_attribute` (sources.apply_choice). Result {"ok": true, "key", "was"} or {"ok": false, "error":
+        unknown_value}. `was`: what the choice took away; give it back as `restore` to undo it. No reload."""
+        e = entry()
+        if e is None:
+            connection.send_error(msg["id"], "not_set_up", "EV-Control Pro is not installed")
+            return
+        done = sources.apply_choice(model.ensure_nested(e.options or e.data), msg["key"], msg["value"], msg.get("restore"))
+        if done is None:
+            connection.send_result(msg["id"], {"ok": False, "error": "unknown_value"})
+            return
+        await async_store_live(hass, e, done[0])
+        connection.send_result(msg["id"], {"ok": True, "key": sources.choice_key_of(msg["key"]), "was": done[1]})
+
+    for cmd in (ws_find, ws_charger, ws_save, ws_source, ws_remove_car, ws_remove_charger, ws_value, ws_values_seen, ws_choice):
         websocket_api.async_register_command(hass, cmd)
 
 

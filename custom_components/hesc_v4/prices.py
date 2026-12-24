@@ -238,14 +238,15 @@ def _today_at(hhmm: str) -> datetime:
 def survives_template(p: dict[str, Any]) -> bool:
     """v2 passes `p` through `tojson` and back. JSON `null` (no price for now) or a
     non-finite number is not a Python literal, so `p` then stays a plain string and
-    every `p.<field>` in the sensor renders empty (v2.0.0 behaviour, kept)."""
-    if p["now"] is None:
+    every `p.<field>` in the sensor renders empty (v2.0.0 behaviour, kept).
+    23-12-2026: only when there are no prices for tomorrow either. A source that has tomorrow but not (all of) today keeps what it has."""
+    if p["now"] is None and not p["tomorrow"]:
         return False
 
     def finite(v: Any) -> bool:
         return not (isinstance(v, float) and (math.isnan(v) or math.isinf(v)))
 
-    if not finite(p["now"]):
+    if p["now"] is not None and not finite(p["now"]):
         return False
     return all(finite(r["value"]) for r in p["today"] + p["tomorrow"])
 
@@ -277,9 +278,10 @@ def sensor(get: Getter, p: dict[str, Any]) -> tuple[str, dict[str, Any]]:
         # number as the supplier shows). The raw lists above stay the input of the planner and the costs, so nothing is counted twice.
         "allin_today": _allin_rows(p["today"]) if ok else "",
         "allin_tomorrow": _allin_rows(p["tomorrow"]) if ok else "",
-        "raw_now": p["now"] if ok else "",
+        "raw_now": p["now"] if ok and p["now"] is not None else "",
         "all_in": cp.ready(),
         "tomorrow_valid": (len(p["tomorrow"]) > 0) if ok else False,
+        "today_missing": ok and not p["today"],  # 23-12-2026: the source has tomorrow, but nothing for today; the screens and the checks say so
         "source_interval_min": p["step_min"] if ok else "",
         "source": _states(get, "input_select.hesc_price_source"),
         "resolution": _states(get, "input_select.hesc_price_resolution"),
@@ -297,7 +299,7 @@ def sensor(get: Getter, p: dict[str, Any]) -> tuple[str, dict[str, Any]]:
         cs = _states(get, "input_select.hesc_currency")
         if cs in CURRENCIES and cs != "EUR":
             attrs["currency_note"] = f"Grid Clock gives prices in euro, not {cs}: EV-Control Pro shows them in euro."
-    if ok:
+    if ok and p["now"] is not None:
         state = jinja_str(_allin_now(p))
     else:
         state = ""

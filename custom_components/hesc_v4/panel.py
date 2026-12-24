@@ -50,7 +50,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.util.hass_dict import HassKey
 from homeassistant.util.yaml import parse_yaml
 
-from . import ids as hesc_ids, model
+from . import ids as hesc_ids, indeling, model
 from .const import (
     CONF_HPVC_LIMITED,
     CONF_SOLAR_TODAY,
@@ -99,11 +99,15 @@ def id_mapping(hass: HomeAssistant, entry_id: str | None, settings: dict[str, An
     return mapping
 
 
-def build_config(raw: str, mapping: dict[str, str]) -> dict[str, Any]:
-    """The dashboard as Home Assistant serves it: ids replaced, then parsed."""
+def build_config(raw: str, mapping: dict[str, str], lang: str = "en") -> dict[str, Any]:
+    """The dashboard as Home Assistant serves it: ids replaced, then parsed, with the settings in nine tiles (indeling.py)."""
     config = parse_yaml(replace_ids(raw, mapping))
     if not isinstance(config, dict) or not isinstance(config.get("views"), list):
         raise HomeAssistantError("EV-Control Pro dashboard file has no views")
+    try:
+        indeling.plaats(config, raw, lang)
+    except Exception:  # the window then shows the settings as before: better the old tiles than no settings
+        _LOGGER.exception("EV-Control Pro dashboard: the settings in nine tiles could not be made; showing the tiles as before")
     return config
 
 
@@ -172,10 +176,10 @@ class HescDashboard:
     async def _build(self, lang: str, mapping: dict[str, str]) -> dict[str, Any]:
         raw = self._source(lang)
         try:
-            return await self.hass.async_add_executor_job(build_config, raw, mapping)
+            return await self.hass.async_add_executor_job(build_config, raw, mapping, lang)
         except Exception:
             _LOGGER.exception("EV-Control Pro dashboard: filling in entity ids failed; serving the standard ids")
-            return await self.hass.async_add_executor_job(build_config, raw, {})
+            return await self.hass.async_add_executor_job(build_config, raw, {}, lang)
 
     async def async_config_for(self, lang: str | None) -> dict[str, Any]:
         """The dashboard config in a user's language (the one-click dashboard)."""

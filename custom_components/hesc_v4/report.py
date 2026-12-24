@@ -23,6 +23,7 @@ from decimal import Decimal
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from . import report_car
 from .jscompat import UNDEFINED, iso, js_to_fixed
 from .report_texts import TEXTS
 from .solar import LABELS as _STATE_LABELS
@@ -371,6 +372,32 @@ _CSS2 = (':root{color-scheme:dark;--bg:#0a121a;--card:#15222e;--tx:#f2f5f8;--mut
          '#settings td{padding:10px 14px}#settings td:first-child{color:var(--mut)}#settings td:last-child{text-align:right;font-weight:700}#settings code{font:inherit}'
          '@media (max-width:640px){.wrap{padding:16px}.top{flex-direction:column}}')
 
+_CAR_CSS = ('h3.car{font-size:15px;margin:16px 0 8px}h3.car:first-of-type{margin-top:0}#charges .sub{margin:8px 0}#charges details.compact{margin-top:10px}#plan .box,#plan .sub{margin-top:10px}'
+            'td .d{white-space:nowrap}@media (max-width:640px){#car td,#plan td,#charges td,#car th,#plan th,#charges th{padding:6px 5px;white-space:normal}#plan .box,#charges .box{padding:10px}}')
+
+# The button "Terug naar Home Assistant" (24-12-2026): the code of Batterijplan Pro's report, with our address. Only different: without a page
+# before it, it goes to the board of EV-Control Pro instead of the start page. The downloaded file has no such button.
+_BACK_CSS = (
+    "button{background:#0e7490;color:#fff;border:0;border-radius:8px;padding:9px 14px;font-weight:600;cursor:pointer}.btns{display:flex;gap:8px;flex-wrap:wrap}"
+    "button.sec{background:transparent;color:var(--tx);border:1px solid var(--ln)}"
+)
+_BACK_SCRIPT = (
+    "(function(){var k=document.getElementById('back');"
+    "if(location.pathname.indexOf('/api/hesc_v4/')!==0){k.remove();return;}"
+    "k.addEventListener('click',function(){if(window.opener&&!window.opener.closed){window.close();}"
+    "var r=document.referrer;location.href=(r&&r.indexOf(location.origin)===0)?r:'/hesc-v4';});})();"
+)
+# The report remembers, per browser and only there (localStorage), the part you looked at last, and opens there next time (24-12-2026): the code of
+# Batterijplan Pro's report, with a name of our own for the storage. Our parts are a <section id>, theirs an <h2 id>; we have no fold "Voor ondersteuning".
+_PART_SCRIPT = (
+    "(function(){var K='hesc_v4_rapport_onderdeel',L=null;"
+    "function bewaar(id){try{localStorage.setItem(K,id);}catch(e){}}"
+    "function open_(id){var el=id?document.getElementById(id):null;if(!el||!/^SECTION$/.test(el.tagName))return false;el.scrollIntoView();return true;}"
+    "document.addEventListener('click',function(e){var a=e.target.closest?e.target.closest('a[href^=\\'#\\']'):null;if(a){bewaar(a.getAttribute('href').slice(1));}});"
+    "window.addEventListener('scroll',function(){if(L){clearTimeout(L);}L=setTimeout(function(){var hs=document.querySelectorAll('section[id]'),h=null,i;for(i=0;i<hs.length;i++){if(hs[i].offsetParent&&hs[i].getBoundingClientRect().top<=80){h=hs[i];}}if(h){bewaar(h.id);}},400);},{passive:true});"
+    "if(!location.hash){try{open_(localStorage.getItem(K));}catch(e){}}})();"
+)
+
 _SET_IDS = ['input_boolean.hesc_enabled', 'input_boolean.hesc_shadow_mode', 'input_boolean.hesc_use_irradiance', 'input_boolean.hesc_owns_hpvc_off',
             'input_text.hesc_forecast_now_sensor', 'input_text.hesc_forecast_30m_sensor', 'input_text.hesc_forecast_attribute', 'input_text.hesc_irradiance_sensor', 'input_text.hesc_pv_power_sensor', 'input_text.hesc_grid_power_sensor',
             'input_text.hesc_ev_connected_sensor', 'input_text.hesc_ev_power_sensor', 'input_text.hesc_ev_green_energy_sensor', 'input_text.hesc_charger_mode_entity', 'input_text.hesc_charger_eco_value', 'input_text.hesc_charger_solar_switch_entity', 'input_text.hesc_ev_disconnected_values', 'input_text.hesc_hpvc_enabled_entity', 'input_text.hesc_hpvc_limited_entity',
@@ -380,8 +407,11 @@ _SET_IDS = ['input_boolean.hesc_enabled', 'input_boolean.hesc_shadow_mode', 'inp
 _BINS = [(0, 50, '< 50%'), (50, 80, '50–80%'), (80, 100, '80–100%'), (100, 120, '100–120%'), (120, 150, '120–150%'), (150, 1e9, '> 150%')]
 _CHIP = {'advice': '<span class="chip adv">advice</span>', 'ok': '<span class="chip ok">fits</span>',
          'waiting': '<span class="chip wait">collecting data</span>', 'info': '<span class="chip wait">good to know</span>'}
-_NAV = [('summary', 'Status'), ('live', 'Live'), ('advice', 'Advice'), ('accuracy', 'Accuracy'), ('sources', 'Sources'), ('days', 'Days'),
-        ('sessions', 'Sessions'), ('events', 'Events'), ('settings', 'Settings'), ('runtime', 'Runtime')]
+# 24-12-2026: the car first (report_car.PARTS), then what was there already: the sun, the sources, the events, the settings and the runtime
+_NAV = [*report_car.PARTS, ('summary', 'Status'), ('live', 'Sun and grid now'), ('advice', 'Advice'), ('accuracy', 'Accuracy'), ('days', 'Days'),
+        ('sessions', 'Solar sessions and releases'), ('sources', 'Sources'), ('events', 'Events'), ('settings', 'Settings'), ('runtime', 'Runtime')]
+_SUN_PARTS = ('advice', 'accuracy', 'days', 'sessions', 'sources')  # not there without solar panels
+_SUN_IDS = re.compile(r"forecast|irradiance|pv_power|p_start|p_hold|irr_|_t_|cooldown|max_attempts|green_energy|eco_value|solar_switch")
 _HESC_NAME = re.compile(r"<td>HESC (\w)", re.ASCII)
 
 
@@ -437,19 +467,21 @@ def mark_ready(flow: dict[str, Any], S: dict[str, Any], now_ms: int, is_open: bo
 def build(S: dict[str, Any] | None, runtime: dict[str, Any] | None, advice: dict[str, Any] | None, history_text: str, now_ms: int,
           *, global_advice: dict[str, Any] | None = None, version: str = VERSION, history_path: str = HISTORY_PATH,
           webhook_id: str = WEBHOOK_ID, report_link: str = REPORT_LINK, download_prefix: str = DOWNLOAD_PREFIX,
-          lang: str = "en") -> tuple[str, str, str]:
+          lang: str = "en", cars: list[dict[str, Any]] | None = None, solar: bool = True) -> tuple[str, str, str]:
     """v2 "Build HESC report (HTML)": (report html, launcher page html, node status).
 
     S: HA states as the node sees them; runtime: global hescRuntime; advice: msg.advice (from the
     Advisor); global_advice: global hescAdvice, used when msg.advice is missing (`msg.advice ||
-    global.get('hescAdvice')`); history_text: contents of the history file ('' if missing)."""
+    global.get('hescAdvice')`); history_text: contents of the history file ('' if missing).
+    cars: per car what report_car.build shows (the first parts of the page); solar: False without solar panels: no solar parts.
+    HPVC is only named when it is used (set up, and not "without HPVC")."""
     T = _tr(lang)  # report language; English is v2's text unchanged
 
     def ENG(v: Any) -> Any:
         """18-12-2026: the sentences the engine writes (state, reason, advice, events) in the report language (texts.py rules); no rule: stays English."""
         if not isinstance(v, str) or _lang_code(lang) == "en":
             return v
-        out = _translate_engine(v, lang) or v
+        out = TEXTS[_lang_code(lang)].get(v) or _translate_engine(v, lang) or v
         if _lang_code(lang) in ("nl", "de"):  # "1,450 W" (English thousands comma) -> "1.450 W"
             out = re.sub(r"(?<![\d,.])(\d{1,3}(?:,\d{3})+)(?![\d])", lambda m: m.group(1).replace(",", "."), out)
         return out
@@ -458,6 +490,8 @@ def build(S: dict[str, Any] | None, runtime: dict[str, Any] | None, advice: dict
     tz = _str(tz_v)
     dec = '.' if _seq(_get(pa, 'decimal'), '.') else ','
     RT = runtime if _truthy(runtime) else None
+    hpvc_id = _get(S['input_text.hesc_hpvc_enabled_entity'], 'state') if _truthy(S.get('input_text.hesc_hpvc_enabled_entity')) else None
+    hpvc = _truthy(hpvc_id) and hpvc_id not in ('unknown', 'unavailable') and not _seq(_get(S.get('input_boolean.hesc_standalone') or {}, 'state'), 'on')
     now = float(now_ms)
 
     def esc(v: Any) -> str:
@@ -625,11 +659,13 @@ def build(S: dict[str, Any] | None, runtime: dict[str, Any] | None, advice: dict
     for r in list(reversed(events))[:30]:
         ctx = _get(r, 'ctx')
         ev_rows += ('<tr><td>' + fmt_t(_get(r, 'ts')) + '</td><td>' + esc(ENG(_get(r, 'text'))) + (' <span class="mut">' + T('(shadow)') + '</span>' if _truthy(_get(r, 'shadow')) else '')
-                    + '</td><td>' + esc(_and(ctx, 'fc_now')) + ' W</td><td>' + esc(_and(ctx, 'irr')) + '</td><td>' + esc(_and(ctx, 'pv')) + ' W</td></tr>')
+                    + ('</td><td>' + esc(_and(ctx, 'fc_now')) + ' W</td><td>' + esc(_and(ctx, 'irr')) + '</td><td>' + esc(_and(ctx, 'pv')) + ' W' if solar else '') + '</td></tr>')
 
     # ---- settings & live ----
     set_rows = ''
     for i in _SET_IDS:
+        if (not hpvc and '_hpvc_' in i) or (not solar and _SUN_IDS.search(i)):
+            continue
         e = ent(i)
         unit = _and(_and(e, 'attributes'), 'unit_of_measurement')
         u = ' ' + _str(unit) if _truthy(unit) else ''
@@ -661,13 +697,14 @@ def build(S: dict[str, Any] | None, runtime: dict[str, Any] | None, advice: dict
         (T('HPVC enabled'), live_val(src('hesc_hpvc_enabled_entity')), ''),
         (T('HPVC limiting'), live_val(src('hesc_hpvc_limited_entity')), ''),
     ]
+    live = [x for i, x in enumerate(live) if (hpvc or i < 8) and (solar or i > 3)]
     live_rows = ''
     issues: list[str] = []
     for n, v, u in live:
         ok = not (_nullish(v) or (isinstance(v, str) and v in ('missing', 'unknown', 'unavailable', '')))
         if not ok and not (n == T('Irradiance') and not _truthy(src('hesc_irradiance_sensor'))):
             issues.append(n)
-        live_rows += ('<tr><td>' + esc(n) + '</td><td class="' + ('' if ok else 'warn') + '">' + esc(T(v) if _seq(v, 'missing') else (round_v(v) if u else v))
+        live_rows += ('<tr><td>' + esc(n) + '</td><td class="' + ('' if ok else 'warn') + '">' + esc(T(v) if _seq(v, 'missing') else T('not available') if v in ('unavailable', 'unknown') else (round_v(v) if u else v))
                       + (' ' + u if ok and u else '') + '</td></tr>')
     if bad:
         issues.append(_str(bad) + T(' unreadable history line(s)'))
@@ -709,6 +746,8 @@ def build(S: dict[str, Any] | None, runtime: dict[str, Any] | None, advice: dict
         items = _get(ADV, 'items')
         if not isinstance(items, list):
             raise TypeError('ADV.items.map is not a function')
+        if not hpvc:  # the advice about HPVC's limit says nothing to somebody without HPVC
+            items = [it for it in items if 'HPVC' not in _str(_get(it, 'measured')) + _str(_get(it, 'advice'))]
         changed = _get(ADV, 'changed')
         parts = []
         for it in items:
@@ -810,13 +849,13 @@ def build(S: dict[str, Any] | None, runtime: dict[str, Any] | None, advice: dict
     summary = kv([
         (T('EV-Control Pro status'), T('Disabled') if _seq(st('input_boolean.hesc_enabled'), 'off') else T('Enabled')),
         (T('Configuration'), '<span style="color:var(--wr)">' + T('Attention: ') + esc(', '.join(issues)) + '</span>' if issues else T('Valid')),
-        (T('Mode'), T('Shadow — evaluates only') if shadow else T('Live — asks HPVC for releases')),
+        (T('Mode'), T('Shadow — evaluates only') if shadow else T('Live — asks HPVC for releases') if hpvc else T('Live — EV-Control Pro switches')),
         (T('Current state'), esc(ENG(_or(st('input_text.hesc_state'), '–')))),
         (T('Reason'), esc(ENG(_or(st('input_text.hesc_reason'), '–')))),
         (T('Status since'), since_txt),
         (T('Last action'), T('None yet') if (not _truthy(last_action) or _seq(last_action, 'unknown') or _seq(last_action, 'unavailable')) else esc(ENG(last_action))),
-        ('HPVC', (T('On') if _seq(hpvc_on, 'on') else T('Off') if _seq(hpvc_on, 'off') else esc(T(hpvc_on) if _seq(hpvc_on, 'missing') else hpvc_on)) + ' · ' + (T('limiting PV') if _seq(hpvc_lim, 'on') else T('not limiting'))),
-        (T('Today so far'), today_text(_and(RT, 'day') if RT is not None else None)),
+        *([('HPVC', (T('On') if _seq(hpvc_on, 'on') else T('Off') if _seq(hpvc_on, 'off') else esc(T(hpvc_on) if _seq(hpvc_on, 'missing') else hpvc_on)) + ' · ' + (T('limiting PV') if _seq(hpvc_lim, 'on') else T('not limiting')))] if hpvc else []),
+        *([(T('Today so far'), today_text(_and(RT, 'day') if RT is not None else None))] if solar else []),
         (T('Runtime evaluation'), esc(_nl_full(now, tz))),
     ])
 
@@ -830,13 +869,13 @@ def build(S: dict[str, Any] | None, runtime: dict[str, Any] | None, advice: dict
     grid_v = -grid_v0 if (grid_v0 is not None and _truthy(gep) and _seq(_get(gep, 'state'), 'on')) else grid_v0  # v1.5: sign setting
     irr_id = src('hesc_irradiance_sensor')
     irr_n = n_or(live_val(irr_id)) if _truthy(irr_id) else None
-    live_cards = (card(T('FORECAST NOW'), w(live_val(src('hesc_forecast_now_sensor'), fc_attr)), T('Cautious estimate') + (' (' + esc(fc_attr) + ')' if _truthy(fc_attr) else ''))
+    sun_cards = (card(T('FORECAST NOW'), w(live_val(src('hesc_forecast_now_sensor'), fc_attr)), T('Cautious estimate') + (' (' + esc(fc_attr) + ')' if _truthy(fc_attr) else ''))
                   + card(T('FORECAST +30 MIN'), w(live_val(src('hesc_forecast_30m_sensor'), fc_attr)), T('Start threshold ') + w(st('input_number.hesc_p_start')))
-                  + card('PV', w(live_val(src('hesc_pv_power_sensor'))), T('Current solar power'))
-                  + card(T('GRID'), '–' if grid_v is None else _num_str(abs(grid_v)) + ' W ' + (T('export') if grid_v < 0 else T('import')), T('Grid meter'))
+                 + card('PV', w(live_val(src('hesc_pv_power_sensor'))), T('Current solar power')))
+    live_cards = ((sun_cards if solar else '') + card(T('GRID'), '–' if grid_v is None else _num_str(abs(grid_v)) + ' W ' + (T('export') if grid_v < 0 else T('import')), T('Grid meter'))
                   + card(T('EV CHARGING'), w(live_val(src('hesc_ev_power_sensor'))), T('EV ') + (T('connected') if _seq(live_val(src('hesc_ev_connected_sensor')), 'on') else T('not connected'))
-                         + T(' · charger ') + esc(live_val(src('hesc_charger_mode_entity'))))
-                  + (card(T('IRRADIANCE'), '–' if irr_n is None else _num_str(irr_n) + ' W/m²', T('Weather station')) if _truthy(irr_id) else ''))
+                         + T(' · charger ') + esc(T(cm) if _seq(cm := live_val(src('hesc_charger_mode_entity')), 'missing') else T('not available') if cm in ('unavailable', 'unknown') else cm))
+                  + (card(T('IRRADIANCE'), '–' if irr_n is None else _num_str(irr_n) + ' W/m²', T('Weather station')) if solar and _truthy(irr_id) else ''))
 
     n_sess, n_ev = sess_rows.count('<tr'), ev_rows.count('<tr')
     stamp = _nl_full(now, tz)
@@ -846,27 +885,34 @@ def build(S: dict[str, Any] | None, runtime: dict[str, Any] | None, advice: dict
     cooldown = esc(fmt_ms(time_iso(cd)) if (_truthy(cd) and _cmp(cd, '>', now)) else T('none'))
     download = download_prefix + re.sub(r'[:T]', '-', iso(now)[:16]) + '.html'
 
-    out = ('<!doctype html><html lang="' + _lang_code(lang) + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + T('EV-Control Pro report') + '</title><style>' + _CSS + _CSS2 + '</style></head><body><div class="wrap">'
-           + '<header class="top"><div><h1>' + T('EV-Control Pro report') + '</h1><div class="meta">' + esc(stamp) + ' · ' + version + T(' · history since ') + esc(fmt_t(first) if _truthy(first) else '–') + ' · ' + _str(len(rows)) + T(' records') + '</div></div><button class="dl" id="download">' + T('Download report') + '</button></header>'
-           + '<nav>' + ''.join('<a href="#' + n[0] + '">' + T(n[1]) + '</a>' for n in _NAV) + '</nav>'
-           + '<section id="summary"><h2>' + T('Executive Summary') + '</h2>' + summary + '</section>'
-           + '<section id="live"><h2>' + T('Live Status') + '</h2><div class="kpis">' + live_cards + '</div></section>'
-           + '<section id="advice">' + (adv_html or '<h2>' + T('Advice') + '</h2><div class="sub">' + T('No advice available yet.') + '</div>') + '</section>'
-           + '<section id="accuracy"><h2>' + T('How well did the forecast match reality during solar charging?') + '</h2><div class="kpis">' + kpis + '</div>'
-           + '<div class="box"><div class="sub" style="margin-bottom:6px">' + T('Actual PV as % of the Solcast forecast (median estimate), per solar session of 10 min or longer') + '</div>' + (dist_rows if acc_list else '<span class="mut">' + T('No solar sessions recorded yet.') + '</span>') + '</div></section>'
-           + '<section id="sources"><h2>' + T('How reliable are the sources?') + '</h2><div class="sub">' + T('All daylight 15-minute intervals, also without charging. Intervals in which HPVC limited PV are left out, because curtailed PV says nothing about the forecast.') + '</div><div class="kpis">' + rel_kpis + '</div>'
-           + '<div class="box"><table><tr><th>' + T('Day') + '</th><th>' + T('Trend') + '</th><th>' + T('Intervals') + '</th><th>' + T('Actual / forecast') + '</th><th>' + T('Within ±20%') + '</th><th>' + T('Actual ≥ cautious') + '</th><th>' + T('PV per kW/m²') + '</th><th>' + T('Irradiance ↔ PV') + '</th></tr>' + (rel_rows or '<tr><td colspan="8" class="mut">' + T('No intervals recorded yet.') + '</td></tr>') + '</table><div class="sub" style="margin-top:6px">' + T('Trend: ↑ better means the forecast was closer to 100% than the previous day. PV per kW/m² and the correlation show how well the weather station explains the PV output (1,0 = perfect).') + '</div></div></section>'
-           + '<section id="days"><h2>' + T('Per day (newest first)') + '</h2><div class="box"><table><tr><th>' + T('Day') + '</th><th>' + T('Trend') + '</th><th>' + T('Solar sessions') + '</th><th>' + T('Forecast kWh') + '</th><th>' + T('Actual PV kWh') + '</th><th>' + T('Actual / forecast') + '</th><th>' + T('EV kWh') + '</th><th>' + T('EV solar kWh') + '</th><th>' + T('Releases ok') + '</th></tr>' + (day_rows or '<tr><td colspan="9" class="mut">' + T('No data yet.') + '</td></tr>') + '</table><div class="sub" style="margin-top:6px">' + T('Trend compares actual/forecast with the previous day: ↑ higher, ↓ lower, → within 5 points.') + '</div></div></section>'
-           + '<section id="sessions"><details class="compact"><summary>' + T('Sessions') + ' · ' + _str(n_sess) + T(' entries (newest first)') + '</summary><div class="box"><table><tr><th>' + T('Start') + '</th><th>' + T('Type') + '</th><th>' + T('Min') + '</th><th>' + T('Forecast kWh') + '</th><th>' + T('Actual PV kWh') + '</th><th>' + T('Actual / forecast') + '</th><th>' + T('EV kWh') + '</th><th>' + T('EV solar kWh') + '</th><th>' + T('EV started') + '</th><th>' + T('Reason') + '</th></tr>' + (sess_rows or '<tr><td colspan="10" class="mut">' + T('No sessions yet.') + '</td></tr>') + '</table></div></details></section>'
-           + '<section id="events"><details class="compact"><summary>' + T('Decisions and events') + ' · ' + _str(n_ev) + T(' entries (newest first)') + '</summary><div class="box"><table><tr><th>' + T('Time') + '</th><th>' + T('Event') + '</th><th>' + T('Forecast') + '</th><th>' + T('Irradiance') + '</th><th>PV</th></tr>' + (ev_rows or '<tr><td colspan="5" class="mut">' + T('No events yet.') + '</td></tr>') + '</table></div></details></section>'
-           + '<section id="settings"><h2>' + T('Settings') + '</h2><div class="box"><table>' + _HESC_NAME.sub(lambda m: '<td>' + m.group(1).upper(), set_rows) + '</table></div><h2 style="margin-top:18px">' + T('Input check') + '</h2><div class="box"><table>' + live_rows + '</table></div></section>'
-           + '<section id="runtime"><h2>' + T('Runtime') + '</h2>' + kv([
-               (T('Engine state'), esc(ENG(_STATE_LABELS.get(rt_state, rt_state) if isinstance(rt_state, str) else _or(rt_state, '–'))) + T(' since ') + since_txt),
-               (T('Cooldown until'), cooldown),
-               (T('History file'), '<code>' + history_path + '</code> · ' + _str(len(rows)) + T(' records · ') + _num_str(_round(_utf16_len(raw) / 1024)) + ' KiB'),
-           ]) + '</section>'
-           + '<div class="sub" style="margin:20px 0">' + T('EV-Control Pro works alongside Batterijplan Pro and Home PV Control (HPVC). With Batterijplan Pro it shares the charge plan: Pro steers the home battery, EV-Control Pro only the charger. With HPVC the only thing EV-Control Pro ever switches is the on/off switch, and only when shadow mode is off. In shadow mode it evaluates and logs, but switches nothing.') + '</div></div>'
-           + '<script>document.getElementById("download").addEventListener("click",function(){var b=new Blob(["<!doctype html>"+document.documentElement.outerHTML],{type:"text/html;charset=utf-8"});var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="' + download + '";a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},1000)});'
+    car_parts = report_car.build(cars, T=T, ENG=ENG, now_ms=now, tz=tz, solar=solar) if cars else {}
+    nav = [n for n in _NAV if (n[0] in car_parts or n[0] not in dict(report_car.PARTS)) and (solar or n[0] not in _SUN_PARTS)]
+    nav = [(n[0], 'Grid now') if n[0] == 'live' and not solar else n for n in nav]
+    part = {k: '<section id="' + k + '"><h2>' + T(name) + '</h2>' + car_parts.get(k, '') + '</section>' for k, name in report_car.PARTS}
+    part['summary'] = ('<section id="summary"><h2>' + T('Status of EV-Control Pro') + '</h2>' + summary + '</section>')
+    part['live'] = ('<section id="live"><h2>' + (T('Sun and grid now') if solar else T('Grid now')) + '</h2><div class="kpis">' + live_cards + '</div></section>')
+    part['advice'] = ('<section id="advice">' + (adv_html or '<h2>' + T('Advice') + '</h2><div class="sub">' + T('No advice available yet.') + '</div>') + '</section>')
+    part['accuracy'] = ('<section id="accuracy"><h2>' + T('How well did the forecast match reality during solar charging?') + '</h2><div class="kpis">' + kpis + '</div>'
+                      + '<div class="box"><div class="sub" style="margin-bottom:6px">' + T('Actual PV as % of the Solcast forecast (median estimate), per solar session of 10 min or longer') + '</div>' + (dist_rows if acc_list else '<span class="mut">' + T('No solar sessions recorded yet.') + '</span>') + '</div></section>')
+    part['sources'] = ('<section id="sources"><h2>' + T('How reliable are the sources?') + '</h2><div class="sub">' + (T('All daylight 15-minute intervals, also without charging. Intervals in which HPVC limited PV are left out, because curtailed PV says nothing about the forecast.') if hpvc else T('All daylight 15-minute intervals, also without charging.')) + '</div><div class="kpis">' + rel_kpis + '</div>'
+                      + '<div class="box"><table><tr><th>' + T('Day') + '</th><th>' + T('Trend') + '</th><th>' + T('Intervals') + '</th><th>' + T('Actual / forecast') + '</th><th>' + T('Within ±20%') + '</th><th>' + T('Actual ≥ cautious') + '</th><th>' + T('PV per kW/m²') + '</th><th>' + T('Irradiance ↔ PV') + '</th></tr>' + (rel_rows or '<tr><td colspan="8" class="mut">' + T('No intervals recorded yet.') + '</td></tr>') + '</table><div class="sub" style="margin-top:6px">' + T('Trend: ↑ better means the forecast was closer to 100% than the previous day. PV per kW/m² and the correlation show how well the weather station explains the PV output (1,0 = perfect).') + '</div></div></section>')
+    part['days'] = ('<section id="days"><h2>' + T('Per day (newest first)') + '</h2><div class="box"><table><tr><th>' + T('Day') + '</th><th>' + T('Trend') + '</th><th>' + T('Solar sessions') + '</th><th>' + T('Forecast kWh') + '</th><th>' + T('Actual PV kWh') + '</th><th>' + T('Actual / forecast') + '</th><th>' + T('EV kWh') + '</th><th>' + T('EV solar kWh') + '</th><th>' + T('Releases ok') + '</th></tr>' + (day_rows or '<tr><td colspan="9" class="mut">' + T('No data yet.') + '</td></tr>') + '</table><div class="sub" style="margin-top:6px">' + T('Trend compares actual/forecast with the previous day: ↑ higher, ↓ lower, → within 5 points.') + '</div></div></section>')
+    part['sessions'] = ('<section id="sessions"><details class="compact"><summary>' + T('Solar sessions and releases') + ' · ' + _str(n_sess) + T(' entries (newest first)') + '</summary><div class="box"><table><tr><th>' + T('Start') + '</th><th>' + T('Type') + '</th><th>' + T('Min') + '</th><th>' + T('Forecast kWh') + '</th><th>' + T('Actual PV kWh') + '</th><th>' + T('Actual / forecast') + '</th><th>' + T('EV kWh') + '</th><th>' + T('EV solar kWh') + '</th><th>' + T('EV started') + '</th><th>' + T('Reason') + '</th></tr>' + (sess_rows or '<tr><td colspan="10" class="mut">' + T('No sessions yet.') + '</td></tr>') + '</table></div></details></section>')
+    part['events'] = ('<section id="events"><details class="compact"><summary>' + T('Decisions and events') + ' · ' + _str(n_ev) + T(' entries (newest first)') + '</summary><div class="box"><table><tr><th>' + T('Time') + '</th><th>' + T('Event') + ('</th><th>' + T('Forecast') + '</th><th>' + T('Irradiance') + '</th><th>PV' if solar else '') + '</th></tr>' + (ev_rows or '<tr><td colspan="5" class="mut">' + T('No events yet.') + '</td></tr>') + '</table></div></details></section>')
+    part['settings'] = ('<section id="settings"><h2>' + T('Settings') + '</h2><div class="box"><table>' + _HESC_NAME.sub(lambda m: '<td>' + m.group(1).upper(), set_rows) + '</table></div><h2 style="margin-top:18px">' + T('Input check') + '</h2><div class="box"><table>' + live_rows + '</table></div></section>')
+    part['runtime'] = ('<section id="runtime"><h2>' + T('Runtime') + '</h2>' + kv([
+                          (T('Engine state'), esc(ENG(_STATE_LABELS.get(rt_state, rt_state) if isinstance(rt_state, str) else _or(rt_state, '–'))) + T(' since ') + since_txt),
+                          (T('Cooldown until'), cooldown),
+                          (T('History file'), '<code>' + history_path + '</code> · ' + _str(len(rows)) + T(' records · ') + _num_str(_round(_utf16_len(raw) / 1024)) + ' KiB'),
+                      ]) + '</section>')
+
+    out = ('<!doctype html><html lang="' + _lang_code(lang) + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + T('EV-Control Pro report') + '</title><style>' + _CSS + _CSS2 + _BACK_CSS + _CAR_CSS + '</style></head><body><div class="wrap">'
+           + '<header class="top"><div><h1>' + T('EV-Control Pro report') + '</h1><div class="meta">' + esc(stamp) + ' · ' + version + T(' · history since ') + esc(fmt_t(first) if _truthy(first) else '–') + ' · ' + _str(len(rows)) + T(' records') + '</div></div><div class="btns"><button id="back" class="sec">' + T('← Back to Home Assistant') + '</button><button class="dl" id="download">' + T('Download report') + '</button></div></header>'
+           + '<nav>' + ''.join('<a href="#' + n[0] + '">' + T(n[1]) + '</a>' for n in nav) + '</nav>'
+           + ''.join(part[n[0]] for n in nav)
+           + '<div class="sub" style="margin:20px 0">' + T('EV-Control Pro works alongside Batterijplan Pro and Home PV Control (HPVC). With Batterijplan Pro it shares the charge plan: Pro steers the home battery, EV-Control Pro only the charger. With HPVC the only thing EV-Control Pro ever switches is the on/off switch, and only when shadow mode is off. In shadow mode it evaluates and logs, but switches nothing.' if hpvc else
+               'EV-Control Pro works alongside Batterijplan Pro: it shares the charge plan. Pro steers the home battery, EV-Control Pro only the charger. In shadow mode it evaluates and logs, but switches nothing.') + '</div></div>'
+           + '<script>' + _BACK_SCRIPT + _PART_SCRIPT + 'document.getElementById("download").addEventListener("click",function(){var b=new Blob(["<!doctype html>"+document.documentElement.outerHTML],{type:"text/html;charset=utf-8"});var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="' + download + '";a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},1000)});'
            + 'fetch("/api/webhook/' + webhook_id + '",{method:"POST",keepalive:true}).catch(function(){});</script></body></html>')
 
     status = 'report ' + _str(len(rows)) + ' records · ' + _nl_time(now, tz)

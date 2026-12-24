@@ -1,12 +1,12 @@
 """Report and back-up of HESC v4 in three forms (step 8, decisions 30-10-2026 21:13-21:35, 31-10 ± 19:45).
 
-As in Marstek Capacity Monitor (`export.py` there): one format, three forms.
+As in Battery Capacity Pro (`export.py` there): one format, three forms.
 
 * full       - back-up: everything, also names, entity ids and phones; the planning and the learned
                charging power of each car can be put back from it (restore)
 * anonymous  - to share (a bug or a question, on GitHub): no names, entity ids, phones or installation
                ids; each car gets a fixed random code; the settings, the planning and the latest decisions
-               with their reasons stay
+               with their reasons stay, but never when somebody leaves (24-12-2026): see _LEAVE below
 * bug        - short, in English, to paste into a GitHub issue: version, set-up, status per car, the
                latest decisions and what is missing
 
@@ -55,7 +55,8 @@ def move_old_public_folder(old: Path, park: Path, day: str) -> Path | None:
         return None
 
 _ENTITY = re.compile(r"\b(?:sensor|binary_sensor|switch|select|number|input_[a-z]+|button|text|notify|device_tracker|"
-                     r"person|zone|climate|light|cover|date|datetime)\.[a-z0-9_]+\b")
+                     r"person|zone|climate|light|cover|date|datetime|time|calendar|event|image|camera|media_player|weather|water_heater|update|"
+                     r"schedule|timer|counter|script|automation|scene|group|lock|valve|fan|vacuum|todo|sun)\.[a-z0-9_]+\b")
 # keys of a car's or the shared settings that name a person, a phone or a place
 _PRIVATE_KEYS: Final = frozenset({"notify_services", "ev_name", "name", "car_name"})
 
@@ -83,17 +84,112 @@ def build(variant: str, data: dict[str, Any]) -> dict[str, Any]:
     out["cars"] = {codes.get(ev, ev.upper()): {
         "setup": _anon_setup((data.get("setup") or {}).get(ev) or {}),
         "settings": _anon_settings((data.get("settings") or {}).get(ev) or {}),
-        "planning": (data.get("planning") or {}).get(ev),
+        "planning": _planning_no_times((data.get("planning") or {}).get(ev)),
         "learn": (data.get("learn") or {}).get(ev),
-        "status": _anon_text((data.get("status") or {}).get(ev), data),
-        "decisions": [_anon_text(d, data) for d in ((data.get("decisions") or {}).get(ev) or [])][
+        "status": _status_no_times(_anon_text((data.get("status") or {}).get(ev), data)),
+        "decisions": [_anon_text(d, data) for d in _decisions_no_times((data.get("decisions") or {}).get(ev) or [])][
             -(200 if variant == "anonymous" else 15):],
-        "missing": (data.get("missing") or {}).get(ev) or [],
+        "missing": _anon_text((data.get("missing") or {}).get(ev) or [], data),
     } for ev in cars}
     out["fleet"] = _anon_text(data.get("fleet"), data)
     if variant == "bug":
         out["text"] = bug_text(out)
     return out
+
+
+# ---- "Gegevens voor de maker" of the window Iets melden (24-12-2026) ------------------------------------------------------
+# The anonymous form, made ready for a message on GitHub, which everybody can read. On top of what `build` leaves out: a setting or a
+# choice passes only when it is a number, a yes or no, or a word EV-Control Pro has itself (`words`); a text somebody typed becomes
+# "filled in", also in a field where nobody expected it. The names of our own helpers go in without their domain.
+MAKER_MAX: Final = 30_000  # characters of the block: far below the 65,536 of a message on GitHub, together with the text of the user
+FILLED: Final = "filled in"
+_PLAIN: Final = re.compile(r"[-+]?\d+(?:\.\d+)?(?:e[-+]?\d+)?%?|[13]x\d+(?:\.\d+)? A|\d{4}-\d\d-\d\d")
+LEFT_OUT: Final = "left out"
+_WORDS: Final = frozenset({"on", "off", "true", "false", "set", "not set", "standard", LEFT_OUT})
+_ANY_ID: Final = re.compile(r"\b[a-z][a-z_]*\.[a-z0-9_]*[a-z][a-z0-9_]*\b")
+
+
+def _known(v: Any, words: frozenset[str]) -> Any:
+    if isinstance(v, str):
+        return v if v in words or v in _WORDS or _PLAIN.fullmatch(v) or re.fullmatch(r"set \([a-z_]+\)", v) else FILLED if v.strip() else None
+    if isinstance(v, dict):
+        return {k: _known(x, words) for k, x in v.items() if re.fullmatch(r"[a-z0-9_-]+", str(k))}
+    if isinstance(v, (list, tuple)):
+        return [_known(x, words) for x in v]
+    return v if v is None or isinstance(v, (bool, int, float)) else None
+
+
+def _own_text(v: Any) -> Any:
+    """A sentence of EV-Control Pro itself: every id in it, of any domain, becomes that domain."""
+    return _ANY_ID.sub(lambda m: m.group(0).split(".", 1)[0], v) if isinstance(v, str) else v
+
+
+def _full(v: Any) -> Any:
+    """Leave out what says nothing."""
+    if isinstance(v, dict):
+        w = {k: _full(x) for k, x in v.items()}
+        return {k: x for k, x in w.items() if x is not None and x != "" and x != {} and x != []}
+    return v
+
+
+def maker(export: dict[str, Any], words: frozenset[str] = frozenset()) -> dict[str, Any]:
+    """The block for the developer, from the anonymous form; never longer than MAKER_MAX (then the oldest decisions go first)."""
+    if export.get("variant") != "anonymous":
+        raise ExportError("only the anonymous form can be added to a message")
+    cars = {code: {
+        "setup": _known(car.get("setup") or {}, words),
+        "settings": {k.split(".", 1)[-1].removeprefix("hesc_"): _known(v, words) for k, v in (car.get("settings") or {}).items()},
+        "planning": _known(car.get("planning"), words),
+        "learn": {k: _known(list(v or [])[-20:], words) for k, v in (car.get("learn") or {}).items()},
+        "status": {k: _own_text(v) for k, v in (car.get("status") or {}).items()},
+        "missing": [_own_text(str(m)) for m in car.get("missing") or []],
+        "decisions": [_own_text(d) for d in car.get("decisions") or []],
+    } for code, car in (export.get("cars") or {}).items()}
+    out = _full({"versions": {"ev_control_pro": export.get("hesc_version"), "home_assistant": export.get("ha_version")},
+                 "language": export.get("language"), "made": export.get("created"), "fleet": _known(export.get("fleet") or {}, words), "cars": cars})
+    while len(json.dumps(out, ensure_ascii=False)) > MAKER_MAX:
+        car = max((out.get("cars") or {}).values(), key=lambda c: len(c.get("decisions") or ()), default={})
+        rows = car.get("decisions") or []
+        if len(rows) <= 4:
+            break
+        car["decisions"] = rows[-(len(rows) // 2):]
+        out["shortened"] = True
+    return out
+
+
+# ---- when somebody leaves (24-12-2026): never in a form that is shared, as in "Iets melden" --------------------------
+# No ready-by time, no time of plugging in or out, no holiday dates. A decision that is about the plug is left out; one that is
+# taken at the ready-by time itself (the goal check, the next plan) keeps its day and loses its clock time.
+_LEAVE_SETTING: Final = re.compile(r"_(?:rep(?:_[a-z]{3})?|plug_reminder|swap|plan)_time$|^input_datetime\.")
+_LEAVE_TEXT: Final = re.compile(r"\b(ready by|planning the charge for) (?:[A-Z][a-z]{2} )?\d\d:\d\d")
+_PLUG: Final = re.compile(r"\bplug_pause\b|\b(?:un)?plugged\b|\b(?:dis)?connected\b", re.I)
+_AT_READY_BY: Final = re.compile(r" (?:goal_\w+|plan_changed):|plan ended")
+
+
+def _no_ready_by(v: Any) -> Any:
+    return _LEAVE_TEXT.sub(rf"\1 ({LEFT_OUT})", v) if isinstance(v, str) else v
+
+
+def _status_no_times(status: Any) -> Any:
+    return {k: _no_ready_by(x) for k, x in status.items() if k != "next_ready_by"} if isinstance(status, dict) else status
+
+
+def _planning_no_times(p: Any) -> Any:
+    """The planning with its days and goals, without the times and the holiday dates."""
+    if not isinstance(p, dict):
+        return p
+
+    def day(x: Any) -> Any:
+        return {**x, "time": LEFT_OUT if x.get("time") else None} if isinstance(x, dict) else x
+
+    vac = p.get("vacation")
+    return {**p, "once": day(p.get("once")), "own": {d: day(x) for d, x in (p.get("own") or {}).items()},
+            "vacation": {k: LEFT_OUT if x else None for k, x in vac.items()} if isinstance(vac, dict) else vac}
+
+
+def _decisions_no_times(rows: list[str]) -> list[str]:
+    return [_no_ready_by(re.sub(r"^(\d{4}-\d\d-\d\d)[T ]\d\d:\d\d", r"\1", r) if _AT_READY_BY.search(r) else r)
+            for r in rows if not _PLUG.search(r)]
 
 
 def _anon_setup(setup: dict[str, Any]) -> dict[str, Any]:
@@ -114,7 +210,9 @@ def _anon_settings(settings: dict[str, Any]) -> dict[str, Any]:
     for k, v in settings.items():
         if any(p in k for p in _PRIVATE_KEYS):
             continue
-        if isinstance(v, str) and _ENTITY.search(v):
+        if _LEAVE_SETTING.search(k) and v not in (None, "", "standard", "Standard"):
+            out[k] = LEFT_OUT  # when somebody leaves
+        elif isinstance(v, str) and _ENTITY.search(v):
             out[k] = "set" if v.strip() else ""
         else:
             out[k] = v
@@ -150,7 +248,7 @@ def bug_text(export: dict[str, Any]) -> str:
         setup = car.get("setup") or {}
         lines.append("- charger: " + str(setup.get("charger_type") or "?") + "; battery sensor: "
                      + ("set" if str(setup.get("ev_soc_sensor") or "").startswith("set") else "not set"))
-        for k in ("state", "reason", "plan_status", "next_ready_by", "charging_power_kw"):
+        for k in ("state", "reason", "plan_status", "charging_power_kw"):
             if st.get(k) not in (None, ""):
                 lines.append(f"- {k.replace('_', ' ')}: {st[k]}")
         if car.get("missing"):
@@ -207,26 +305,30 @@ _L: Final[dict[str, dict[str, Any]]] = {
            "in": "Dit staat in het bestand", "out": "Dit zit er níet in",
            "share_in": {"full": ["alle instellingen, met namen, entiteiten en telefoons", "de planning en het geleerde laadvermogen per auto",
                                  "de stand en de laatste beslissingen per auto"],
-                        "anonymous": ["de instellingen, zonder namen en entiteiten", "de planning en het geleerde laadvermogen per auto",
+                        "anonymous": ["de instellingen, zonder namen en entiteiten", "de planning zonder tijden en het geleerde laadvermogen per auto",
                                       "de laatste beslissingen met hun reden"],
                         "bug": ["versie, opstelling en stand per auto", "de laatste 15 beslissingen", "wat er ontbreekt"]},
            "share_out": {"full": ["niets weggelaten: bewaar dit bestand zelf, deel het niet"],
                          "anonymous": ["namen van auto's (een vaste code in de plaats)", "entiteit-id's en telefoons",
-                                       "je locatie en je Home Assistant-adres"],
-                         "bug": ["namen, entiteiten, telefoons en locatie"]},
+                                       "je locatie en je Home Assistant-adres",
+                                 "wanneer je weggaat: geen klaar-tijd, geen tijden van de stekker en geen vakantiedata"],
+                         "bug": ["namen, entiteiten, telefoons en locatie",
+                                 "wanneer je weggaat: geen klaar-tijd, geen tijden van de stekker en geen vakantiedata"]},
            "data": "Gegevens"},
     "en": {"title": {"full": "EV-Control Pro — full back-up", "anonymous": "EV-Control Pro — anonymous to share", "bug": "EV-Control Pro — short for a bug report"},
            "made": "made", "download": "Download report", "copy": "Copy text",
            "in": "This is in the file", "out": "This is not in it",
            "share_in": {"full": ["all settings, with names, entities and phones", "the planning and the learned charging power per car",
                                  "the status and latest decisions per car"],
-                        "anonymous": ["the settings, without names and entities", "the planning and the learned charging power per car",
+                        "anonymous": ["the settings, without names and entities", "the planning without times and the learned charging power per car",
                                       "the latest decisions with their reason"],
                         "bug": ["version, set-up and status per car", "the latest 15 decisions", "what is missing"]},
            "share_out": {"full": ["nothing left out: keep this file yourself, do not share it"],
                          "anonymous": ["names of the cars (a fixed code instead)", "entity ids and phones",
-                                       "your location and your Home Assistant address"],
-                         "bug": ["names, entities, phones and location"]},
+                                       "your location and your Home Assistant address",
+                                 "when you leave: no ready time, no times of plugging in or out and no holiday dates"],
+                         "bug": ["names, entities, phones and location",
+                                 "when you leave: no ready time, no times of plugging in or out and no holiday dates"]},
            "data": "Data"},
     "de": {"title": {"full": "EV-Control Pro — vollständige Sicherung", "anonymous": "EV-Control Pro — anonym zum Teilen",
                      "bug": "EV-Control Pro — kurz für eine Fehlermeldung"},
@@ -234,13 +336,15 @@ _L: Final[dict[str, dict[str, Any]]] = {
            "in": "Das steht in der Datei", "out": "Das steht nicht darin",
            "share_in": {"full": ["alle Einstellungen, mit Namen, Entitäten und Telefonen", "die Planung und die gelernte Ladeleistung je Auto",
                                  "Stand und letzte Entscheidungen je Auto"],
-                        "anonymous": ["die Einstellungen, ohne Namen und Entitäten", "die Planung und die gelernte Ladeleistung je Auto",
+                        "anonymous": ["die Einstellungen, ohne Namen und Entitäten", "die Planung ohne Zeiten und die gelernte Ladeleistung je Auto",
                                       "die letzten Entscheidungen mit Grund"],
                         "bug": ["Version, Aufbau und Stand je Auto", "die letzten 15 Entscheidungen", "was fehlt"]},
            "share_out": {"full": ["nichts weggelassen: Datei selbst aufbewahren, nicht teilen"],
                          "anonymous": ["Namen der Autos (ein fester Code statt dessen)", "Entitäts-IDs und Telefone",
-                                       "dein Standort und deine Home-Assistant-Adresse"],
-                         "bug": ["Namen, Entitäten, Telefone und Standort"]},
+                                       "dein Standort und deine Home-Assistant-Adresse",
+                                 "wann du wegfährst: keine Fertig-Zeit, keine Zeiten vom An- und Abstecken und keine Urlaubsdaten"],
+                         "bug": ["Namen, Entitäten, Telefone und Standort",
+                                 "wann du wegfährst: keine Fertig-Zeit, keine Zeiten vom An- und Abstecken und keine Urlaubsdaten"]},
            "data": "Daten"},
 }
 

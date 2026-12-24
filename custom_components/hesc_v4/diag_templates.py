@@ -128,7 +128,12 @@ DIAG: dict[str, Callable[[Getter], str]] = {
 
 
 # ---- "check" templates (Settings page): (state, {"missing": text}) --------------------------
+OWN = "sensor.hesc_v4_internal_"  # the app's own stand-ins (forecast.py): they never exist in Home Assistant, so they have no name
+
+
 def _bad(get: Getter, e: str) -> bool:
+    if e.startswith(OWN):  # 23-12-2026: with Forecast.Solar, Open-Meteo or a lux meter the logic reads a stand-in; it is there when it has a value
+        return _states(get, e) in BAD
     return e in BAD or _attr(get, e, "friendly_name") is None or _states(get, e) == "unavailable"
 
 
@@ -153,7 +158,8 @@ def check_sources(get: Getter) -> tuple[str, dict[str, Any]]:
         m.append("grid power sensor")
     fc = _states(get, "input_text.hesc_forecast_now_sensor").strip()
     fa = _states(get, "input_text.hesc_forecast_attribute").strip()
-    if _bad(get, fc) or (fa not in BAD and _attr(get, fc, fa) is None):
+    # without a chosen forecast the stand-in holds the solar power of now: then the forecast is still missing
+    if _bad(get, fc) or _states(get, "sensor.hesc_v4_internal_forecast_source") == "none" or (fa not in BAD and _attr(get, fc, fa) is None):
         m.append("solar forecast")
     if _states(get, "input_boolean.hesc_standalone") == "off":
         for t in ("input_text.hesc_hpvc_enabled_entity", "input_text.hesc_hpvc_limited_entity"):
@@ -185,7 +191,9 @@ def check_charge_plan(get: Getter) -> tuple[str, dict[str, Any]]:
     if rs not in ("", "unknown") and _gone(get, rs):
         m.append("back-to-solar entity")
     p = _states(get, "input_text.hesc_price_sensor").strip()
-    if _bad(get, p) or len(_attr(get, "sensor.hesc_prices", "raw_today") or []) == 0:
+    if _attr(get, "sensor.hesc_prices", "today_missing") is True:  # the source works: it only has no prices for today
+        m.append("prices for today")
+    elif _bad(get, p) or len(_attr(get, "sensor.hesc_prices", "raw_today") or []) == 0:
         m.append("price sensor")
     if _bad(get, _states(get, "input_text.hesc_solar_today_sensor").strip()):
         m.append("solar forecast today")

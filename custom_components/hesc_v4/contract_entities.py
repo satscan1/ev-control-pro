@@ -3,7 +3,7 @@
 House style: energy contracts in our apps share one codebase. The definitions of the
 settings (name, icon, unit, range, step) come unchanged from Pro's settings.py in the contract package;
 HESC only keeps the contract keys (contract_config.DEFAULTS). The values live in HESC's own contract
-store (contract_store), never in another app. The contract screen is a copy of Pro's input-fields card.
+store (contract_store), never in another app; while Batterijplan Pro shares its contract these show that one, read only. The contract screen is a copy of Pro's input-fields card.
 """
 
 from __future__ import annotations
@@ -137,7 +137,7 @@ class HescContractText(HescContractEntity, TextEntity):
 
 
 class HescContractSource(SensorEntity):
-    """"Contractbron": who leads the energy contract now, Batterijplan Pro (both connected to the EMS) or HESC itself."""
+    """"Contractbron": whose energy contract counts now: the one Batterijplan Pro shares over the EMS, or EV-Control Pro's own."""
 
     _attr_has_entity_name = True
     _attr_should_poll = False
@@ -160,7 +160,8 @@ class HescContractSource(SensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        return {"laatst_gewijzigd_door": self._store.source}
+        return {"laatst_gewijzigd_door": self._store.source, "herkomst": self._store.herkomst(), "reden_niet": self._store.ems_reden,
+                "alleen_lezen": list(self._store.alleen_lezen()), "belasting_vraag": self._store.belasting_vraag()}
 
     async def async_added_to_hass(self) -> None:
         self.async_on_remove(self._store.add_listener(self.async_write_ha_state))

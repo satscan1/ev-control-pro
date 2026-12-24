@@ -35,30 +35,27 @@ def load_english_names() -> None:
 MAIN_DEVICE_IDS: dict[str, str] = {}
 
 
-def device_info(entry_id: str, part: str | None = None) -> DeviceInfo:
-    """One device "HESC v4" for the shared entities; since v4 also one per car ("HESC v4 EV1") and per
+def device_fields(entry_id: str, part: str | None = None) -> dict[str, Any]:
+    """The fields of a device: one device "HESC v4" for the shared entities; since v4 also one per car ("HESC v4 EV1") and per
     charger ("HESC v4 Charger1"), linked to the main device. The device name gives the entity ids
-    their ev1_/charger1_ part (model.unique_id)."""
-    if part:
-        info = DeviceInfo(
-            identifiers={(DOMAIN, f"{entry_id}_{part}")},
-            name=f"{NAME} {model.OWNER_LABEL.get(part, part)}",
-            manufacturer="SatScan",
-            model="EV-Control Pro",
-            sw_version=f"{VERSION} · {BUILD_DATE}",
-            entry_type=DeviceEntryType.SERVICE,
-        )
-        if entry_id in MAIN_DEVICE_IDS:
-            info["via_device_id"] = MAIN_DEVICE_IDS[entry_id]
-        return info
-    return DeviceInfo(
-        identifiers={(DOMAIN, entry_id)},
-        name=NAME,
-        manufacturer="SatScan",
-        model="EV-Control Pro",
-        sw_version=f"{VERSION} · {BUILD_DATE}",  # shown under the logo on Main
-        entry_type=DeviceEntryType.SERVICE,
-    )
+    their ev1_/charger1_ part (model.unique_id).
+    24-12-2026: a plain dict. Since Home Assistant 2026.12 a DeviceInfo is a dataclass, and reading or filling it as a dict stops working in 2027.12."""
+    fields: dict[str, Any] = {
+        "identifiers": {(DOMAIN, f"{entry_id}_{part}" if part else entry_id)},
+        "name": f"{NAME} {model.OWNER_LABEL.get(part, part)}" if part else NAME,
+        "manufacturer": "SatScan",
+        "model": "EV-Control Pro",
+        "sw_version": f"{VERSION} · {BUILD_DATE}",  # shown under the logo on Main
+        "entry_type": DeviceEntryType.SERVICE,
+    }
+    if part and entry_id in MAIN_DEVICE_IDS:
+        fields["via_device_id"] = MAIN_DEVICE_IDS[entry_id]
+    return fields
+
+
+def device_info(entry_id: str, part: str | None = None) -> DeviceInfo:
+    """The same as a DeviceInfo, for an entity."""
+    return DeviceInfo(**device_fields(entry_id, part))
 
 
 def per_car(coordinator: HescCoordinator, key: str) -> list[str]:

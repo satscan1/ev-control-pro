@@ -41,7 +41,7 @@ from .entity import device_info
 
 OWNER = "hesc"
 # the other SatScan apps: they count as "another SatScan app is there" (owner of a shared value, or set up in Home Assistant)
-OTHER_APPS = {"batterijplan_pro": "Batterijplan Pro", "marstek_capacity_monitor": "Marstek Capacity Monitor"}
+OTHER_APPS = {"batterijplan_pro": "Batterijplan Pro", "marstek_capacity_monitor": "Battery Capacity Pro"}
 EMS_DOMAIN = "ev"
 CONTRACT = "1.1"
 CALC_VERSION = "4.1.0"
@@ -62,7 +62,7 @@ TEXT = {
     },
     "de": {
         "switch": "Mit EMS verbinden",
-        "exp": "Auto nachts aus dem Heimspeicher laden (Experiment)",
+        "exp": "Auto nachts aus der Hausbatterie laden (Experiment)",
         "ask_title": "EV-Control Pro: mit dem EMS verbinden?",
         "ask": "EV-Control Pro sieht eine andere SatScan-App in Home Assistant. Soll EV-Control Pro sich mit dem EMS "
                "verbinden und seine Daten teilen? Dann schalte in EV-Control Pro \"Mit EMS verbinden\" ein.",
@@ -617,12 +617,14 @@ class EmsManager:
 
     def line_info(self) -> dict[str, Any]:
         """For the line "EMS connection" on the dashboard: the other SatScan apps that are set up, and whether HESC takes
-        the energy contract of Batterijplan Pro now ("gelezen"), could but does not ("niet"), or there is nothing to take ("")."""
+        the energy contract Batterijplan Pro shares now ("gelezen"), it shares none ("niet"), it cannot be used now ("niet_actueel"), or
+        Batterijplan Pro is not there ("")."""
         found = [d for d in OTHER_APPS if self.hass.config_entries.async_entries(d)]
         contract = ""
         if self.enabled and "batterijplan_pro" in found:
-            from .contract_store import pro_source_present
-            contract = "gelezen" if pro_source_present(self.hass, True) else "niet"
+            from . import contract_store as cs
+            gedeeld, reden, _ids = cs.gedeeld_contract(self.hass, {}, True)
+            contract = "gelezen" if gedeeld else "niet" if reden == cs.ems_lees.REDEN_GEEN_WAARDE else "niet_actueel"
         return {"apps": [OTHER_APPS[d] for d in found], "contract": contract}
 
     @callback

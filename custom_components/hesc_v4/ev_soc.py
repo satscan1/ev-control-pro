@@ -254,7 +254,7 @@ def run(S: dict[str, Any], flow: dict[str, Any], context: dict[str, Any], now: i
     if sess and kind in ("estimated", "unknown") and not sess["told"].get(kind) and now - sess["start"] > 120000:
         sess["told"][kind] = True
         for sv in services:
-            msgs.append({"payload": {"protocol": "http", "method": "post", "path": "/api/services/notify/" + sv[7:],
+            msgs.append({"payload": {"soort": "estimate", "protocol": "http", "method": "post", "path": "/api/services/notify/" + sv[7:],
                                      "data": {"title": "EV-Control Pro P2 · EV battery level", "message": notice}}})
     ctx["X"] = X
 
@@ -308,7 +308,7 @@ def run(S: dict[str, Any], flow: dict[str, Any], context: dict[str, Any], now: i
             "state": notice[:250] if notice else "none",
             "attributes": {"friendly_name": "EV-Control Pro notice", "icon": "mdi:alert-circle-outline" if notice else "mdi:check-circle-outline",
                            "kind": kind or None, "prio": prio or None,
-                           "link": ("/hesc-v4/charge-plan" if prio == 1 else "/hesc-v4/settings") if notice else None,
+                           "link": "/hesc-v4/home-ev-solar-control" if notice else None,
                            "since": _iso(since) if notice else None}}}})
     res.save, res.api, res.flow, res.context = out1, msgs, flow, ctx
     return res

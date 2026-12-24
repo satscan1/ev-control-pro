@@ -200,7 +200,7 @@ def soc_hint(found: list[str]) -> tuple[str | None, str]:
         )
     return None, (
         "EV-Control Pro found no battery level of a car in Home Assistant. Ways to get one:\n"
-        "1. The Home Assistant integration of your car brand (Settings > Devices & services, or HACS).\n"
+        "1. The Home Assistant integration of your car brand (Settings > Devices & services, or the Marketplace).\n"
         "2. An OBD2 plug-in module in the car that sends the battery level to Home Assistant "
         "(for example over MQTT).\n"
         "Without a battery level EV-Control Pro still works: it charges until the car stops by itself and learns how much "

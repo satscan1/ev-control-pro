@@ -89,12 +89,27 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     cards_js = ICONS_DIR / "hesc-cards.js"
     cards_version = await hass.async_add_executor_job(lambda: hashlib.sha256(cards_js.read_bytes()).hexdigest()[:8])
     add_extra_js_url(hass, f"{ICONS_URL}/hesc-cards.js?v={cards_version}")
+    # 23-12-2026: the colours and the shared parts of every window and setting (a copy of Batterijplan Pro's under names of our own)
+    basis_js = ICONS_DIR / "hesc-v4-basis.js"
+    basis_version = await hass.async_add_executor_job(lambda: hashlib.sha256(basis_js.read_bytes()).hexdigest()[:8])
+    add_extra_js_url(hass, f"{ICONS_URL}/hesc-v4-basis.js?v={basis_version}")
     # The settings tiles in the house style. HESC has its own file, element names and icons (frontend/img/): it works without
     # any other app (decision 30-11-2026).
     tegels_js = ICONS_DIR / "hesc-v4-tegelkaart.js"
     tegels_version = await hass.async_add_executor_job(lambda: hashlib.sha256(tegels_js.read_bytes()).hexdigest()[:8])
     add_extra_js_url(hass, f"{ICONS_URL}/hesc-v4-tegelkaart.js?v={tegels_version}")
+    # 23-12-2026: the settings in nine tiles (indeling.py makes the card, this file draws it)
+    indeling_js = ICONS_DIR / "hesc-v4-indeling.js"
+    indeling_version = await hass.async_add_executor_job(lambda: hashlib.sha256(indeling_js.read_bytes()).hexdigest()[:8])
+    add_extra_js_url(hass, f"{ICONS_URL}/hesc-v4-indeling.js?v={indeling_version}")
+    # 23-12-2026: the window Iets melden (a bug, a wish or a new device, with anonymous details)
+    melden_js = ICONS_DIR / "hesc-v4-melden.js"
+    melden_version = await hass.async_add_executor_job(lambda: hashlib.sha256(melden_js.read_bytes()).hexdigest()[:8])
+    add_extra_js_url(hass, f"{ICONS_URL}/hesc-v4-melden.js?v={melden_version}")
     # v4 (decision 01-11-2026 12:44 "B"): the first start in HESC's own panel
+    uitleg_js = ICONS_DIR / "hesc-v4-uitleg.js"
+    uitleg_version = await hass.async_add_executor_job(lambda: hashlib.sha256(uitleg_js.read_bytes()).hexdigest()[:8])
+    add_extra_js_url(hass, f"{ICONS_URL}/hesc-v4-uitleg.js?v={uitleg_version}")
     fs_js = ICONS_DIR / "hesc-first-start.js"
     fs_version = await hass.async_add_executor_job(lambda: hashlib.sha256(fs_js.read_bytes()).hexdigest()[:8])
     add_extra_js_url(hass, f"{ICONS_URL}/hesc-first-start.js?v={fs_version}")
@@ -151,12 +166,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: HescConfigEntry) -> bool
     # the main device first: the devices of the cars and chargers point to it (via_device)
     from homeassistant.helpers import device_registry as dr
 
-    from .entity import device_info
+    from .entity import MAIN_DEVICE_IDS, device_fields
 
-    main = device_info(entry.entry_id)
-    from .entity import MAIN_DEVICE_IDS
-
-    MAIN_DEVICE_IDS[entry.entry_id] = dr.async_get(hass).async_get_or_create(config_entry_id=entry.entry_id, **main).id
+    MAIN_DEVICE_IDS[entry.entry_id] = dr.async_get(hass).async_get_or_create(config_entry_id=entry.entry_id, **device_fields(entry.entry_id)).id
     await _migrate_car_entities(hass, entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     # tuning entities have restored their values now (HA waits for them): start the decision logic

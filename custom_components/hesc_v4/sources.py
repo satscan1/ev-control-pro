@@ -31,7 +31,9 @@ from .const import (
     CONF_EV_POWER,
     CONF_EV_SOC,
     CONF_FORECAST_30M,
+    CONF_FORECAST_ATTRIBUTE,
     CONF_FORECAST_NOW,
+    CONF_GRID_EXPORT_POSITIVE,
     CONF_GRID_EXPORT_SENSOR,
     CONF_GRID_POWER,
     CONF_GRID_POWER_L1,
@@ -40,9 +42,13 @@ from .const import (
     CONF_HPVC_ENABLED,
     CONF_HPVC_LIMITED,
     CONF_IRRADIANCE,
+    CONF_NO_SOLAR,
     CONF_PV_POWER,
     CONF_SOLAR_TODAY,
     CONF_SOLAR_TOMORROW,
+    CONF_STANDALONE,
+    CONF_USE_HPVC_SOURCES,
+    CONF_USE_IRRADIANCE,
 )
 
 # source key -> the entity domains it may be
@@ -298,7 +304,7 @@ def suggestions(hass: HomeAssistant) -> dict[str, Any]:
     for key in KEYS:
         out[key] = {"candidates": [{**_st(hass, c["entity_id"]), **{k: c[k] for k in ("score", "why", "suggested")}}
                                    for c in ranked(hass, key)[:25]],
-                    "scope": model.scope_of(key).value,
+                    "scope": model.scope_of(key).value, "domains": list(KEYS[key]),
                     "helper": next(h for h, k in HELPER_NAMES.items() if k == key)}
     out.update(home_battery(hass))
     return out
@@ -330,6 +336,43 @@ def value_key_of(name: str) -> str | None:
     n = n[len("hesc_"):] if n.startswith("hesc_") else n
     n = {"charger_eco_value": CONF_CHARGER_ECO_VALUES}.get(n, n)  # v2's helper name
     return n if n in VALUE_KEYS else None
+
+
+# 1.2.0 (23-12-2026): choices of the installation that are no sensor, set with `hesc_v4/setup/choice`
+CHOICE_KEYS: Final = (CONF_NO_SOLAR, CONF_GRID_EXPORT_POSITIVE, CONF_FORECAST_ATTRIBUTE)
+# what "no solar panels" takes away, the same as the first start (setup_wizard._sources)
+SOLAR_KEYS: Final = (CONF_USE_HPVC_SOURCES, CONF_PV_POWER, CONF_FORECAST_NOW, CONF_FORECAST_30M, CONF_FORECAST_ATTRIBUTE,
+                     CONF_SOLAR_TODAY, CONF_SOLAR_TOMORROW, CONF_USE_IRRADIANCE, CONF_IRRADIANCE, CONF_STANDALONE)
+
+
+def choice_key_of(name: str) -> str | None:
+    n = name.removeprefix("hesc_")
+    return n if n in CHOICE_KEYS else None
+
+
+def apply_choice(nested: dict[str, Any], name: str, value: Any, restore: dict[str, Any] | None = None) -> tuple[dict[str, Any], dict[str, Any]] | None:
+    """(the settings with this choice, what it took away) or None when it is not possible. "No solar panels" does what
+    the first start does with that answer; switching it off gives back what is in `restore`."""
+    key = choice_key_of(name)
+    if key is None or isinstance(value, bool) != (key != CONF_FORECAST_ATTRIBUTE):
+        return None
+    if key == CONF_FORECAST_ATTRIBUTE and (len(value) > 60 or not re.fullmatch(r"[\w .:-]*", value)):
+        return None
+    shared, was = dict(nested.get("shared") or {}), {}
+    if key == CONF_NO_SOLAR:
+        if value:
+            was = {k: shared.pop(k) for k in SOLAR_KEYS if k in shared}
+            shared.update({CONF_NO_SOLAR: True, CONF_STANDALONE: True})
+        else:
+            shared.pop(CONF_NO_SOLAR, None)
+            if restore is not None:  # Undo: also what was not there before
+                shared.pop(CONF_STANDALONE, None)
+            shared.update({k: v for k, v in (restore or {}).items() if k in SOLAR_KEYS and isinstance(v, (str, bool))})
+    elif key == CONF_FORECAST_ATTRIBUTE:
+        shared[key] = value.strip()
+    else:
+        shared[key] = value
+    return {**nested, "shared": shared}, was
 
 
 async def async_values_seen(hass: HomeAssistant, entity_id: str, days: int) -> dict[str, Any]:

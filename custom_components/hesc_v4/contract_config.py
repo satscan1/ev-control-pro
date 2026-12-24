@@ -5,19 +5,27 @@ are an unchanged copy of Pro's modules (package ``contract``). This module only 
 its engine/const: the setting keys with their defaults and the way the price model is built from them
 (Pro ``engine.price_model``). No Home Assistant imports, so it can be tested on its own.
 
-HESC never reads Pro's settings. The values live in HESC's own storage; the first time they are filled
+HESC never reads Pro's settings: only the contract Pro shares (contract_ems.py). The values live in HESC's own storage; the first time they are filled
 from HESC's existing cost settings (mark-up and VAT), so the price stays exactly what HESC used before.
 """
 
 from __future__ import annotations
 
+from datetime import datetime
+import time
 from typing import Any
 
 try:  # package import (Home Assistant) or flat import (offline tests)
-    from .contract import daluren, prices
+    from .contract import const as PC
+    from .contract import daluren, leveranciers, prices, tijd
 except ImportError:  # pragma: no cover
+    import const as PC  # type: ignore[no-redef]
     import daluren  # type: ignore[no-redef]
+    import leveranciers  # type: ignore[no-redef]
     import prices  # type: ignore[no-redef]
+    import tijd  # type: ignore[no-redef]
+
+TAX = PC.CONF_ENERGY_TAX
 
 # Pro const.py (1.0.0, commit 9cfd006b; checked again against b1628a28 on 24-11-2026): key -> default. Same names as Pro, on purpose.
 DEFAULTS: dict[str, Any] = {
@@ -99,6 +107,12 @@ def first_values(all_in: bool, markup_eur: float, vat_pct: float) -> dict[str, A
             "opslag": round(float(markup_eur) / (1 + btw / 100.0), 5)}
 
 
+def new_values(ha_country: str | None) -> dict[str, Any]:
+    """Start values of a new installation (no old settings, no contract file): the raw price of the source and the VAT of the country, like
+    Batterijplan Pro. An existing installation keeps what it has: without an own VAT that stays the one of DEFAULTS."""
+    return {**first_values(False, 0.0, 0.0), "btw": PC.VAT_BY_COUNTRY.get(country({}, ha_country), DEFAULTS["btw"])}
+
+
 def clean(changes: dict[str, Any]) -> dict[str, Any]:
     """Only known keys, with the type of their default; options checked. Raises ValueError."""
     out: dict[str, Any] = {}
@@ -140,9 +154,74 @@ def feed_basis(values: dict[str, Any], land: str) -> str:
     return ("vast" if land == "de" else "markt_opslag") if b == "automatisch" else b
 
 
+def today(tz: str) -> str:
+    """Today (ISO) in the time zone of Home Assistant."""
+    return datetime.fromtimestamp(time.time(), tijd.zone(tz)).date().isoformat()
+
+
+def tax_years(values: dict[str, Any], ha_country: str | None, fixed: str = "") -> dict[int, float] | None:
+    """The energy tax per year when the setting follows the table (contract/const.py), None when it is the user's own amount.
+    ``fixed``: the country in which the amount of an existing installation was kept (contract_store)."""
+    land = country(values, ha_country)
+    return PC.energy_tax_table(land) if PC.energy_tax_follows(values.get(TAX), land, fixed) else None
+
+
+def tax_now(values: dict[str, Any], tz: str, ha_country: str | None, fixed: str = "") -> float:
+    """The energy tax in use today: the own amount, or the table's amount of this year (else the latest known one before it)."""
+    tab = tax_years(values, ha_country, fixed)
+    if not tab:
+        return _f(values.get(TAX), 0.0)
+    year = int(today(tz)[:4])
+    return tab[max((y for y in tab if y <= year), default=min(tab))]
+
+
+def tax_kept(values: dict[str, Any], ha_country: str | None) -> str:
+    """The country in which an installation from before the table keeps its amount ("" = it may follow the table). Belgium, Germany and
+    Austria: always. The Netherlands: only when nothing was filled in; EV-Control Pro then counted no energy tax (it is in the price or in the
+    mark-up, or the user never filled it in). Following the table would raise the price all of a sudden, or count the tax twice."""
+    land = country(values, ha_country)
+    if not PC.energy_tax_table(land):
+        return ""
+    return land if land in PC.ENERGY_TAX_KEEP or values.get(TAX) in (None, "") else ""
+
+
+def tax_from_pro(values: dict[str, Any], tz: str, ha_country: str | None, year: int = 0) -> str:
+    """Batterijplan Pro shares the amount it used at that moment (``year``, 0 = now). Is that the table's amount of that year, then it follows the
+    table (""); any other amount is an own amount there and is kept as it is (the country)."""
+    land, year = country(values, ha_country), year or int(today(tz)[:4])
+    tab = PC.energy_tax_table(land)
+    if not tab:
+        return ""
+    nu = tab[max((y for y in tab if y <= year), default=min(tab))]
+    return "" if abs(_f(values.get(TAX), 0.0) - nu) <= 1e-9 else land
+
+
 def price_model(values: dict[str, Any], tz: str, ha_country: str | None,
-                location: tuple[float, float] | None = None) -> prices.PriceModel:
-    """Pro engine.price_model(), key for key. HESC does not count feed-in, so ytd_kwh = 0 (only the
+                location: tuple[float, float] | None = None, fixed: str = "", profile_day: str = "",
+                later: tuple[str, dict[str, Any]] | None = None, extra: dict[str, Any] | None = None) -> prices.PriceModel:
+    """The price model of today. Every quarter counts with the energy tax of its own year, and, when the supplier profile was chosen since
+    the rules of 2027 (``profile_day``), with the profile's values of its own day; also in a plan over New Year (Pro engine.price_model).
+    ``later``: (day, values) of the shared contract instead of the own profile; ``extra``: fields of the model without a setting (contract_ems)."""
+    dag, new = later or (leveranciers.INGANG, leveranciers.nog({**values, PC.CONF_PROFILE_DAY: profile_day}, leveranciers.INGANG))
+
+    def make(v: dict[str, Any]) -> prices.PriceModel:
+        m = _model(v, tz, ha_country, location, fixed)
+        for k, x in (extra or {}).items():
+            if k == "daluren":
+                land, (van, tot, weekend) = country(v, ha_country), x
+                m.is_dal = lambda dt: daluren.is_dal(dt, land, van, tot, weekend)
+            else:
+                setattr(m, k, x)
+        return m
+    if not new:
+        return make(values)
+    m = make({**values, **new} if today(tz) >= dag else values)
+    m.wissel = (dag, make(values), make({**values, **new}))
+    return m
+
+
+def _model(values: dict[str, Any], tz: str, ha_country: str | None, location: tuple[float, float] | None, fixed: str) -> prices.PriceModel:
+    """Pro engine._price_model(), key for key. HESC does not count feed-in, so ytd_kwh = 0 (only the
     feed-in side uses it; the purchase price HESC plans with does not). The same holds for saldering
     (Pro 24-11-2026: salder_tot / salder_ruimte_kwh): it only changes the feed-in price, so HESC leaves
     them at their defaults and its purchase price stays exactly Pro's."""
@@ -158,7 +237,8 @@ def price_model(values: dict[str, Any], tz: str, ha_country: str | None,
         is_dal=lambda dt: daluren.is_dal(dt, land, nf, nt, weekend),
         basis=str(x["prijs_basis"] or "incl"),
         vat=_f(x["btw"], 21.0) / 100, storage_fee=_f(x["opslag"], 0.0),
-        energy_tax=_f(x["energiebelasting"], 0.0), feed_in_markup=_f(x["teruglever_opslag_pct"], 0.0),
+        energy_tax=tax_now(values, tz, ha_country, fixed), energy_tax_year=tax_years(values, ha_country, fixed),
+        feed_in_markup=_f(x["teruglever_opslag_pct"], 0.0),
         feed_in_fee=_f(x["teruglever_toeslag"], 0.02), feed_in_bonus=_f(x["teruglever_bonus"], 10.0),
         bonus_from=int(_f(x["bonus_van"], 8)), bonus_to=int(_f(x["bonus_tot"], 17)),
         bonus_auto=bool(x["bonus_auto"]), location=location,
@@ -170,6 +250,8 @@ def price_model(values: dict[str, Any], tz: str, ha_country: str | None,
         bonus_battery=bool(x["bonus_ook_batterij"]), floor_on=bool(x["teruglever_bodem_aan"]),
         floor=_f(x["teruglever_bodem"], 0.0), eeg_no_negative=bool(x["eeg_geen_bij_negatief"]),
         ytd_kwh=0.0,
+        fee_in_bonus=str(x["leverancier"] or "").strip().casefold() == "zonneplan",  # only this supplier: its feed-in rule from 1-1-2027
+        wettelijk_min=leveranciers.wettelijk_min(x["leverancier"]),
         net_on=bool(x["nettarief_aan"]), net_hi=_f(x["nettarief_hoog"], 0.0),
         net_lo=_f(x["nettarief_laag"], 0.0), net_from=int(_f(x["nettarief_van"], 7)),
         net_to=int(_f(x["nettarief_tot"], 23)),

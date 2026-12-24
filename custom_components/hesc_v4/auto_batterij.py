@@ -20,19 +20,17 @@ from typing import Any
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
+from . import ems_lees
 from . import ids as hesc_ids
+from .ems_lees import BAD, REDEN_GEEN_PRO, REDEN_GEEN_WAARDE, REDEN_GEZONDHEID, REDEN_NIET_ACTUEEL
 
-PRO_KEY = "ems_vrij_voor_auto"  # Pro's entity (unique id <entry>_ems_vrij_voor_auto) and its health sensor (… _health)
+NAAM = "ems.batterij.vrij_voor_auto"  # the only way this value is found (Koppelstandaard section 2)
 MAX_AGE_S = 1800  # older than this: not usable (fall back)
 QUARTER = 900
-BAD = ("unknown", "unavailable", "none", "", "nan")
 EXPERIMENT_SWITCH = "switch.hesc_v4_experiment_auto_thuisbatterij"  # off by default (switch.py)
 
-# why the value of Pro is not used (the window shows this text key; the texts are in the cards)
-REDEN_GEEN_PRO = "geen_pro"
-REDEN_GEEN_WAARDE = "geen_waarde"
-REDEN_NIET_ACTUEEL = "niet_actueel"
-REDEN_GEZONDHEID = "gezondheid"
+# why the value of Pro is not used (the window shows this text key; the texts are in the cards): the reasons of ems_lees, and
+__all__ = ["REDEN_GEEN_PRO", "REDEN_GEEN_WAARDE", "REDEN_NIET_ACTUEEL", "REDEN_GEZONDHEID", "REDEN_TE_OUD"]
 REDEN_TE_OUD = "te_oud"
 
 
@@ -57,13 +55,6 @@ def _ts(v: Any) -> float | None:
     return d.timestamp()
 
 
-def pro_ids(hass: HomeAssistant) -> tuple[str, str]:
-    """(value, health) entity ids of Pro's shared datum; the registry knows the real ones (area prefix, renamed)."""
-    from .contract_store import _pro_id  # noqa: PLC0415 - same lookup as the contract of Pro
-    eid = _pro_id(hass, "sensor", PRO_KEY)
-    return eid, _pro_id(hass, "sensor", PRO_KEY + "_health")
-
-
 def kwartieren(raw: Any) -> list[dict[str, Any]]:
     """Pro's ``per_kwartier`` cleaned: [{from, till, kwh, w, t0, t1}] with t0/t1 in seconds; what is no quarter is left out."""
     uit: list[dict[str, Any]] = []
@@ -81,9 +72,9 @@ def kwartieren(raw: Any) -> list[dict[str, Any]]:
 def lees(hass: HomeAssistant, now: float | None = None) -> dict[str, Any]:
     """What Pro shares now and whether it can be used. Always a dict; ``bruikbaar`` False says why under ``reden_niet``."""
     now = dt_util.utcnow().timestamp() if now is None else now
-    eid, hid = pro_ids(hass)
-    s, h = hass.states.get(eid), hass.states.get(hid)
-    uit: dict[str, Any] = {"aanwezig": s is not None, "bruikbaar": False, "reden_niet": REDEN_GEEN_PRO, "sensor": eid, "gezondheid": None, "kwaliteit": None, "leeftijd_s": None}
+    s, h = ems_lees.zoek(hass, NAAM)
+    reden = ems_lees.reden_niet(hass, s, h)
+    uit: dict[str, Any] = {"aanwezig": s is not None, "bruikbaar": False, "reden_niet": reden, "sensor": s.entity_id if s is not None else None, "gezondheid": None, "kwaliteit": None, "leeftijd_s": None}
     if h is not None:
         uit["gezondheid"] = h.state
     if s is None:
@@ -98,10 +89,8 @@ def lees(hass: HomeAssistant, now: float | None = None) -> dict[str, Any]:
                 "bijgewerkt": a.get("bijgewerkt"), "kwaliteit": a.get("kwaliteit"), "leeftijd_s": int(max(now - bij, 0))})
     if kwh is None:
         uit["reden_niet"] = REDEN_GEEN_WAARDE
-    elif a.get("kwaliteit") != "actueel":
-        uit["reden_niet"] = REDEN_NIET_ACTUEEL
-    elif h is None or h.state != "gezond":
-        uit["reden_niet"] = REDEN_GEZONDHEID
+    elif reden:
+        uit["reden_niet"] = reden
     elif now - bij > MAX_AGE_S:
         uit["reden_niet"] = REDEN_TE_OUD
     else:

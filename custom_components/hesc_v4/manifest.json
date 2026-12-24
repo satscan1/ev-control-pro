@@ -14,11 +14,11 @@
   "dependencies": [
     "webhook"
   ],
-  "documentation": "https://github.com/satscan1/hesc-home-ev-solar-control",
+  "documentation": "https://github.com/satscan1/ev-control-pro",
   "integration_type": "service",
   "iot_class": "calculated",
-  "issue_tracker": "https://github.com/satscan1/hesc-home-ev-solar-control/issues",
+  "issue_tracker": "https://github.com/satscan1/ev-control-pro/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "5.0.2"
+  "version": "5.1.0"
 }

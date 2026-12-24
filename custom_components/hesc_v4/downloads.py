@@ -8,8 +8,11 @@ are not put in /config/www (served without a login). The panel fetches it with t
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
+import voluptuous as vol
 from aiohttp import web
+from homeassistant.components import websocket_api
 from homeassistant.components.http import HomeAssistantView
 from homeassistant.core import HomeAssistant
 
@@ -64,6 +67,20 @@ class ReportView(HomeAssistantView):
                             headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
 
 
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/report/details"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_details(hass: HomeAssistant, connection: Any, msg: dict[str, Any]) -> None:
+    """The block "Gegevens voor de maker" of the window Iets melden (24-12-2026): the anonymous form of the report as data, only to
+    read on the screen; nothing is written and nothing is sent. For an administrator, as the export itself."""
+    entries = [e for e in hass.config_entries.async_entries(DOMAIN) if getattr(e, "runtime_data", None)]
+    if not entries:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "EV-Control Pro is not loaded")
+        return
+    connection.send_result(msg["id"], await entries[0].runtime_data.async_report_details())
+
+
 def async_register(hass: HomeAssistant) -> None:
     hass.http.register_view(CostsCsvView())
     hass.http.register_view(ReportView())
+    websocket_api.async_register_command(hass, ws_details)

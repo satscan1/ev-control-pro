@@ -32,7 +32,7 @@ from . import contract_price as cp  # contract price (21-11-2026)
 
 import json
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import Any, Final
 
@@ -583,6 +583,55 @@ def swap_ready_by(now: datetime, hhmm: Any) -> datetime | None:
     return sw - SWAP_MARGIN if now < sw - SWAP_MARGIN else sw
 
 
+HALF_TURN: Final = timedelta(hours=12)     # a move of the cable belongs to the swap time it is closest to
+SAME_EVENING: Final = timedelta(minutes=60)  # unplugged shorter than this: the cable went from one car to the other
+
+
+@dataclass
+class Turn:
+    """Whose turn it is on a shared charger (24-12-2026): was the cable moved to the second car already?"""
+
+    since: datetime | None = None        # the charger was plugged in at
+    last_on: datetime | None = None      # last seen plugged in
+    off: bool = False                    # not plugged in now
+    replugged: bool = False              # unplugged and plugged in again, the car on it is not known yet
+    same_evening: bool = False           # ... and the car before it was on the charger for this same swap
+    moved_until: datetime | None = None  # the cable was moved to the car on it now; that counts until then
+
+    def moved(self, now: datetime) -> bool:
+        return self.moved_until is not None and now < self.moved_until
+
+
+def turn_swap(now: datetime, hhmm: Any) -> datetime | None:
+    """The swap time a move of the cable at `now` belongs to: the coming one, or the last one when that is closer."""
+    sw = next_swap(now, hhmm)
+    return None if sw is None else sw if sw - now <= HALF_TURN else sw - timedelta(days=1)
+
+
+def turn_step(t: Turn, now: datetime, connected: bool, replug: bool, car_changed: bool, chosen: bool, hhmm: Any) -> Turn:
+    """One round of a shared charger. The cable was moved when the other car is on it and it was unplugged for a short time only, or
+    the car before it was plugged in for this same swap time. A car that comes home after the other one left is the first car again.
+    replug: unplugged and plugged in between two rounds. chosen: the user says which car is on it (no unplugging seen)."""
+    sw = turn_swap(now, hhmm)
+    if sw is None:
+        return Turn()
+    t = replace(t)
+    same = t.last_on is not None and (now - t.last_on <= SAME_EVENING or (t.since is not None and t.since >= sw - HALF_TURN))
+    if connected:
+        if t.last_on is None:
+            t.since = now
+        elif replug or t.off:
+            t.since, t.replugged, t.same_evening = now, True, same
+        t.last_on, t.off = now, False
+    else:
+        t.off = t.last_on is not None
+    if car_changed:
+        first = t.same_evening if t.replugged else chosen and same
+        t.moved_until = sw + HALF_TURN if first and not t.moved(now) else None
+        t.replugged = False
+    return t
+
+
 def ready_by(get: Any) -> datetime | None:
     """For plan.py: the cable swap time this car must be ready by, from `ENTITY` in its view."""
     st = get(ENTITY) if get is not None else None
@@ -591,6 +640,13 @@ def ready_by(get: Any) -> datetime | None:
         return datetime.fromisoformat(str(raw)) if raw else None
     except ValueError:
         return None
+
+
+def cable(get: Any) -> str | None:
+    """For plan.py and the dashboard, with two cars on one charger: "first" (on the charger), "moved" (on the charger, after the
+    cable was moved to it) or "waits" (the other car is on the charger). None with a charger of its own."""
+    st = get(ENTITY) if get is not None else None
+    return (st[1] or {}).get("cable") if st else None
 
 
 def cable_moved(before: str | None, now: str | None, before_plan_charging: bool) -> bool:
