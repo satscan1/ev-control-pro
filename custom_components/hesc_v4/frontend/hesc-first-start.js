@@ -28,6 +28,7 @@ const FS_TXT = {
     sources: "Zon en net", pv: "Zonnestroom nu", pvHpvc: "Je hebt ook HPVC. EV-Control Pro vond daarom twee meters voor je zonnepanelen: die van HPVC en een eigen meter. De meter van HPVC telt soms maar een deel van je panelen. EV-Control Pro heeft de meter gekozen die al je panelen samen telt. Klopt dat? Dan hoef je niets te doen.", grid: "Netvermogen nu", fcNow: "Zonverwachting nu", fc30: "Zonverwachting over 30 minuten",
     hpvc: "HPVC gevonden", hpvcSub: "HPVC regelt je zonnepanelen bij negatieve prijzen. Zal EV-Control Pro daarmee samenwerken?", hpvcNo: "Nee, EV-Control Pro werkt op zichzelf",
     price: "Waar komen je prijzen vandaan?", priceSub: "Een ✓ betekent dat EV-Control Pro die bron in Home Assistant vond.", gridClock: "Grid Clock (heel Europa, 41 zones)",
+    tax: "Zit de energiebelasting al in de prijs van je prijsbron?", taxSub: "EV-Control Pro telt de belasting anders bij de prijs op. Kies Ja als je bron de prijs geeft die je echt betaalt, met alles erin. Kies Nee als het de beursprijs is.", taxYes: "Ja, alles zit erin", taxNo: "Nee", taxDk: "Weet ik niet", taxDkSub: "De belasting telt dan mee. Bij Contract en prijzen kun je dit later kiezen.",
     gcNote: "Grid Clock geeft de kale beursprijs. Vul opslag en btw in bij Kosten.", gcEuro: "Grid Clock levert altijd in euro.", now: "nu",
     ready: "Klaar! EV-Control Pro gaat aan de slag.", readySub: "EV-Control Pro start in schaduwmodus: het kijkt mee en schakelt niets. Zet hem aan op de startpagina als je zover bent. Alles kun je later wijzigen bij Instellingen.",
     recommended: "aanbevolen", others: "Andere sensoren", gridHelp: "Het vermogen van je hele huis aan de elektriciteitsmeter (P1). Positief = afname, negatief = teruglevering.",
@@ -57,6 +58,7 @@ const FS_TXT = {
     sources: "Sun and grid", pv: "Solar power now", pvHpvc: "You also have HPVC, so EV-Control Pro found two meters for your solar panels: the HPVC one and another one. The HPVC meter sometimes counts only part of your panels. EV-Control Pro picked the meter that counts all your panels together. Is that right? Then you don't need to do anything.", grid: "Grid power now", fcNow: "Solar forecast now", fc30: "Solar forecast in 30 minutes",
     hpvc: "HPVC found", hpvcSub: "HPVC controls your solar panels at negative prices. Should EV-Control Pro work with it?", hpvcNo: "No, EV-Control Pro works on its own",
     price: "Where do your prices come from?", priceSub: "A ✓ means EV-Control Pro found that source in Home Assistant.", gridClock: "Grid Clock (all of Europe, 41 zones)",
+    tax: "Does the price from your price source already include the energy tax?", taxSub: "If not, EV-Control Pro adds the tax to the price. Choose Yes if your source gives the price you really pay, with everything included. Choose No if it is the market price.", taxYes: "Yes, everything is included", taxNo: "No", taxDk: "I don't know", taxDkSub: "The tax is then added. You can choose this later under Contract and prices.",
     gcNote: "Grid Clock gives the bare market price. Enter mark-up and VAT under Costs.", gcEuro: "Grid Clock always delivers in euro.", now: "now",
     ready: "Done! EV-Control Pro gets to work.", readySub: "EV-Control Pro starts in shadow mode: it watches and switches nothing. Switch it on on the start page when you are ready. You can change everything later under Settings.",
     recommended: "recommended", others: "Other sensors", gridHelp: "The power of your whole house at the electricity meter (P1). Positive = import, negative = export.",
@@ -86,6 +88,7 @@ const FS_TXT = {
     sources: "Sonne und Netz", pv: "PV-Leistung jetzt", pvHpvc: "Du hast auch HPVC. Darum hat EV-Control Pro zwei Zähler für deine Solarmodule gefunden: den von HPVC und einen anderen. Der HPVC-Zähler zählt manchmal nur einen Teil deiner Module. EV-Control Pro hat den Zähler gewählt, der alle Module zusammen zählt. Stimmt das? Dann musst du nichts tun.", grid: "Netzleistung jetzt", fcNow: "PV-Prognose jetzt", fc30: "PV-Prognose in 30 Minuten",
     hpvc: "HPVC gefunden", hpvcSub: "HPVC regelt deine PV-Anlage bei negativen Preisen. Soll EV-Control Pro damit zusammenarbeiten?", hpvcNo: "Nein, EV-Control Pro arbeitet allein",
     price: "Woher kommen deine Preise?", priceSub: "Ein ✓ heißt: EV-Control Pro hat diese Quelle in Home Assistant gefunden.", gridClock: "Grid Clock (ganz Europa, 41 Zonen)",
+    tax: "Ist die Energiesteuer im Preis deiner Preisquelle schon enthalten?", taxSub: "Wenn nicht, rechnet EV-Control Pro die Steuer zum Preis dazu. Wähle Ja, wenn deine Quelle den Preis liefert, den du wirklich zahlst, mit allem darin. Wähle Nein, wenn es der Börsenpreis ist.", taxYes: "Ja, alles ist enthalten", taxNo: "Nein", taxDk: "Weiß ich nicht", taxDkSub: "Die Steuer wird dann mitgerechnet. Unter Vertrag und Preise kannst du das später wählen.",
     gcNote: "Grid Clock liefert den reinen Börsenpreis. Aufschlag und MwSt. unter Kosten eintragen.", gcEuro: "Grid Clock liefert immer in Euro.", now: "jetzt",
     ready: "Fertig! EV-Control Pro legt los.", readySub: "EV-Control Pro startet im Schattenmodus: es schaut zu und schaltet nichts. Schalte es auf der Startseite ein, wenn du so weit bist. Alles kannst du später unter Einstellungen ändern.",
     recommended: "empfohlen", others: "Andere Sensoren", gridHelp: "Die Leistung deines ganzen Hauses am Stromzähler (P1). Positiv = Bezug, negativ = Einspeisung.",
@@ -108,7 +111,7 @@ const FS_PALETTE = [["light_blue", "#3fc8f4"], ["salmon", "#ff8a65"], ["pink", "
 const FS_REQUIRED = ["ev_connected_sensor", "ev_power_sensor", "charger_mode_entity", "charger_eco_values"]; // config_flow.CHARGER_REQUIRED
 const FS_CSS = `
 :host{--line:var(--divider-color,#30333c);--muted:var(--secondary-text-color,#9aa0aa);--card2:color-mix(in srgb,var(--primary-text-color,#e1e1e1) 6%,var(--ha-card-background,var(--card-background-color,#1f2128)));--dot:#ff9800;--c:var(--primary-color)}
-ha-card{padding:18px 20px;display:grid;gap:16px;max-width:760px;margin:0 auto}
+ha-card{padding:var(--evc-kaartrand,18px 20px);display:grid;gap:16px;max-width:760px;margin:0 auto}
 .prog{display:flex;gap:6px}.prog i{flex:1;height:4px;border-radius:2px;background:var(--card2)}.prog i.on{background:var(--c)}
 .step{font-size:12px;color:var(--muted)}
 h3{margin:0;font-size:20px;font-weight:500;line-height:1.3}h4{margin:0;font-size:15px;font-weight:500;display:flex;gap:8px;align-items:center}h4 i{width:10px;height:10px;border-radius:50%}
@@ -246,6 +249,7 @@ class HescV4FirstStart extends HTMLElement {
     if (this._srcAsk().length) st.push("sources");
     if (f.hpvc) st.push("hpvc");
     if (a.dynamic && (f.prices || []).length !== 1) st.push("price");
+    if (a.dynamic && f.tax_question && a.price && !a.price.tax) st.push("tax"); // 23-12-2026: only when EV-Control Pro does not know it for sure
     st.push("done");
     return st;
   }
@@ -359,6 +363,9 @@ class HescV4FirstStart extends HTMLElement {
       const ps = f.prices || [], cur = a.price;
       body = `<h3>${t.price}</h3><p class="sub">${t.priceSub}</p><div class="chips">${ps.map((p, k) => `<button class="chip${cur && cur.sensor === p.sensor ? " on" : ""}" data-price="${k}">✓ ${p.source === "Grid Clock" ? t.gridClock : fsEsc(p.label || p.source)}${p.zone ? ` · ${fsEsc(p.zone)}` : ""}${p.now != null ? ` · ${t.now} ${fsEsc(p.now)} ct` : ""}</button>`).join("")}</div>
         ${cur && cur.source === "Grid Clock" ? `<p class="sub">${t.gcNote}${this._hass.config.currency && this._hass.config.currency !== "EUR" ? ` ${t.gcEuro}` : ""}</p>` : ""}${e("price")}`;
+    } else if (id === "tax") {
+      const b = (v, l) => `<button class="chip${(a.tax || "") === v ? " on" : ""}" data-tax="${v}">${l}</button>`;
+      body = `<h3>${t.tax}</h3><p class="sub">${t.taxSub}</p><div class="chips">${b("ja", t.taxYes)}${b("nee", t.taxNo)}${b("", t.taxDk)}</div>${a.tax ? "" : `<p class="sub">${t.taxDkSub}</p>`}`;
     } else {
       const nl = (v) => (this.t === FS_TXT.en ? String(v) : String(v).replace(".", ","));
       const chgOf = (j) => { const k = this._nCh() === 2 ? j : 0, b = a.brand[k]; return `${b === "Other (manual)" ? t.other : b.replace(" (any charger)", "")}, max. ${a.max_a[k]} A · ${this._kw(a.max_a[k])}`; };
@@ -399,7 +406,8 @@ class HescV4FirstStart extends HTMLElement {
     r.querySelectorAll("[data-swap]").forEach((b) => b.addEventListener("click", () => { a.swap = fsStep(a.swap, +b.dataset.swap); re(); }));
     r.querySelectorAll("[data-remind]").forEach((b) => b.addEventListener("click", () => { a.remind = !a.remind; re(); }));
     r.querySelectorAll("[data-hpvc]").forEach((b) => b.addEventListener("click", () => { a.hpvc = b.dataset.hpvc === "1"; re(); }));
-    r.querySelectorAll("[data-price]").forEach((b) => b.addEventListener("click", () => { a.price = this._find.prices[+b.dataset.price]; re(); }));
+    r.querySelectorAll("[data-price]").forEach((b) => b.addEventListener("click", () => { a.price = this._find.prices[+b.dataset.price]; a.tax = ""; re(); }));
+    r.querySelectorAll("[data-tax]").forEach((b) => b.addEventListener("click", () => { a.tax = b.dataset.tax; re(); }));
     const upd = () => { const n = r.getElementById("next"); if (n) n.disabled = !this._ok(id); };
     r.querySelectorAll("[data-ent]").forEach((s) => s.addEventListener("change", () => { this._setEnt(s.dataset.ent, s.value); upd(); }));
     r.querySelectorAll("[data-txt]").forEach((s) => s.addEventListener("input", () => { this._setEnt(s.dataset.txt, s.value); upd(); }));
@@ -469,7 +477,7 @@ class HescV4FirstStart extends HTMLElement {
     if (a.how === "two_shared") ans.sharing = { swap_time: a.swap, swap_reminder: a.remind };
     const src = {}; this._srcAsk().forEach((k) => { src[k] = a.src[k] || ""; }); if (a.src.grid_export_sensor) src.grid_export_sensor = a.src.grid_export_sensor; if (Object.keys(src).length) ans.sources = src;
     if (f.hpvc) ans.hpvc = a.hpvc;
-    if (a.dynamic && a.price) ans.price = { source: a.price.source, sensor: a.price.sensor };
+    if (a.dynamic && a.price) ans.price = { source: a.price.source, sensor: a.price.sensor, ...(f.tax_question && !a.price.tax && a.tax ? { tax: a.tax } : {}) };
     return ans;
   }
 
@@ -490,6 +498,10 @@ class HescV4FirstStart extends HTMLElement {
   }
 }
 
-if (!customElements.get("hesc-v4-first-start")) customElements.define("hesc-v4-first-start", HescV4FirstStart);
+// Home Assistant swaps the browser's list of elements for its own while it starts. An element that was put in the list before that is lost: an empty place or an error card. So wait until Home Assistant itself is there (at most 20 s), as hesc-cards.js does.
+(function wacht(n) {
+  if (n < 400 && document.querySelector("home-assistant") && !window.customElements.get("home-assistant")) { setTimeout(() => wacht(n + 1), 50); return; }
+  if (!customElements.get("hesc-v4-first-start")) customElements.define("hesc-v4-first-start", HescV4FirstStart);
+})(0);
 window.customCards = window.customCards || [];
 window.customCards.push({ type: "hesc-v4-first-start", name: "EV-Control Pro · Eerste start", description: "The first start of EV-Control Pro (shown until it is done)." });

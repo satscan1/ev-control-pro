@@ -77,8 +77,8 @@ const boot = () => {
       "One line per week, the last 12 weeks": "Eén regel per week, de laatste 12 weken", "One line per month, the last 12 months": "Eén regel per maand, de laatste 12 maanden",
       "One line per quarter, the last 4 quarters": "Eén regel per kwartaal, de laatste 4 kwartalen", "One line per year": "Eén regel per jaar",
       "EV-Control Pro is not ready": "EV-Control Pro is nog niet klaar",
-      "This dashboard comes from the EV-Control Pro integration. Install EV-Control Pro (HACS → EV-Control Pro), add it under *Settings → Devices & services*, restart Home Assistant and open this page again.":
-        "Dit dashboard komt uit de integratie EV-Control Pro. Installeer EV-Control Pro (HACS → EV-Control Pro), voeg het toe bij *Instellingen → Apparaten & diensten*, herstart Home Assistant en open deze pagina opnieuw.",
+      "This dashboard comes from the EV-Control Pro integration. Install EV-Control Pro (Marketplace → EV-Control Pro), add it under *Settings → Devices & services*, restart Home Assistant and open this page again.":
+        "Dit dashboard komt uit de integratie EV-Control Pro. Installeer EV-Control Pro (Marketplace → EV-Control Pro), voeg het toe bij *Instellingen → Apparaten & diensten*, herstart Home Assistant en open deze pagina opnieuw.",
     },
   };
   TEXTS.de = {
@@ -112,14 +112,14 @@ const boot = () => {
     "One line per week, the last 12 weeks": "Eine Zeile pro Woche, die letzten 12 Wochen", "One line per month, the last 12 months": "Eine Zeile pro Monat, die letzten 12 Monate",
     "One line per quarter, the last 4 quarters": "Eine Zeile pro Quartal, die letzten 4 Quartale", "One line per year": "Eine Zeile pro Jahr",
     "EV-Control Pro is not ready": "EV-Control Pro ist noch nicht bereit",
-    "This dashboard comes from the EV-Control Pro integration. Install EV-Control Pro (HACS → EV-Control Pro), add it under *Settings → Devices & services*, restart Home Assistant and open this page again.":
-      "Dieses Dashboard kommt aus der Integration EV-Control Pro. Installiere EV-Control Pro (HACS → EV-Control Pro), füge es unter *Einstellungen → Geräte & Dienste* hinzu, starte Home Assistant neu und öffne diese Seite erneut.",
+    "This dashboard comes from the EV-Control Pro integration. Install EV-Control Pro (Marketplace → EV-Control Pro), add it under *Settings → Devices & services*, restart Home Assistant and open this page again.":
+      "Dieses Dashboard kommt aus der Integration EV-Control Pro. Installiere EV-Control Pro (Marketplace → EV-Control Pro), füge es unter *Einstellungen → Geräte & Dienste* hinzu, starte Home Assistant neu und öffne diese Seite erneut.",
   };
   // 17-12-2026: texts of the experiment window "Auto uit thuisbatterij" (card hesc-auto-batterij)
   Object.assign(TEXTS.nl, {
     "Tonight the car charges {kwh} kWh from the home battery ({van}-{tot}, up to {kw} kW), the rest from the grid.": "Vannacht laadt de auto {kwh} kWh uit de thuisbatterij ({van}-{tot}, tot {kw} kW), de rest van het net.",
     "That pays off because grid power is then more expensive than {prijs} ct.": "Dat loont omdat stroom van het net dan duurder is dan {prijs} ct.",
-    "All quarters": "Alle kwartieren", "Status: on - Batterijplan Pro controls the home battery(ies).": "Status: aan - Batterijplan Pro stuurt de thuisbatterij(en) aan.",
+    "How to read this?": "Hoe lees je dit?", "All quarters": "Alle kwartieren", "Status: on - Batterijplan Pro controls the home battery(ies).": "Status: aan - Batterijplan Pro stuurt de thuisbatterij(en) aan.",
     "Tonight not from the home battery: {reden}. The car charges from the grid.": "Vannacht niet uit de thuisbatterij: {reden}. De auto laadt van het net.",
     "Status: shadow mode - Batterijplan Pro calculates along, but does not steer the home battery yet.": "Status: schaduwmodus - Batterijplan Pro rekent mee, maar stuurt de thuisbatterij nog niet aan.",
     "Status: shadow mode - EV-Control Pro does not steer the charger yet, this is only a calculation.": "Status: schaduwmodus - EV-Control Pro stuurt de lader nog niet aan, dit is alleen een berekening.",
@@ -160,12 +160,12 @@ const boot = () => {
     "The value of Batterijplan Pro is older than 30 minutes.": "De waarde van Batterijplan Pro is ouder dan 30 minuten.",
   });
   Object.assign(TEXTS.de, {
-    "Tonight the car charges {kwh} kWh from the home battery ({van}-{tot}, up to {kw} kW), the rest from the grid.": "Heute Nacht lädt das Auto {kwh} kWh aus dem Heimspeicher ({van}-{tot}, bis {kw} kW), den Rest aus dem Netz.",
+    "Tonight the car charges {kwh} kWh from the home battery ({van}-{tot}, up to {kw} kW), the rest from the grid.": "Heute Nacht lädt das Auto {kwh} kWh aus der Hausbatterie ({van}-{tot}, bis {kw} kW), den Rest aus dem Netz.",
     "That pays off because grid power is then more expensive than {prijs} ct.": "Das lohnt sich, weil Netzstrom dann teurer ist als {prijs} ct.",
-    "All quarters": "Alle Viertelstunden", "Status: on - Batterijplan Pro controls the home battery(ies).": "Status: an - Batterijplan Pro steuert den Heimspeicher bzw. die Heimspeicher an.",
-    "Tonight not from the home battery: {reden}. The car charges from the grid.": "Heute Nacht nicht aus dem Heimspeicher: {reden}. Das Auto lädt aus dem Netz.",
-    "Status: shadow mode - Batterijplan Pro calculates along, but does not steer the home battery yet.": "Status: Schattenmodus - Batterijplan Pro rechnet mit, steuert den Heimspeicher aber noch nicht.",
-    "Status: shadow mode - EV-Control Pro does not steer the charger yet, this is only a calculation.": "Status: Schattenmodus - EV-Control Pro steuert die Ladestation noch nicht, das ist nur eine Berechnung.",
+    "How to read this?": "Wie liest man das?", "All quarters": "Alle Viertelstunden", "Status: on - Batterijplan Pro controls the home battery(ies).": "Status: an - Batterijplan Pro steuert die Hausbatterie oder Hausbatterien an.",
+    "Tonight not from the home battery: {reden}. The car charges from the grid.": "Heute Nacht nicht aus der Hausbatterie: {reden}. Das Auto lädt aus dem Netz.",
+    "Status: shadow mode - Batterijplan Pro calculates along, but does not steer the home battery yet.": "Status: Schattenmodus - Batterijplan Pro rechnet mit, steuert die Hausbatterie aber noch nicht.",
+    "Status: shadow mode - EV-Control Pro does not steer the charger yet, this is only a calculation.": "Status: Schattenmodus - EV-Control Pro steuert die Wallbox noch nicht, das ist nur eine Berechnung.",
     "Status: the experiment is off - the car charges as always.": "Status: Das Experiment ist aus - das Auto lädt wie immer.",
     "the experiment is off": "das Experiment ist aus",
     "Batterijplan Pro is not found": "Batterijplan Pro wurde nicht gefunden",
@@ -182,14 +182,14 @@ const boot = () => {
     "the electricity price is not filled in completely": "der Strompreis ist nicht vollständig ausgefüllt",
     "it does not fit in the charge plan": "es passt nicht in den Ladeplan",
     "the reason is not known": "der Grund ist nicht bekannt",
-    "Car from home battery": "Auto aus Heimspeicher", "experiment": "Experiment",
+    "Car from home battery": "Auto aus der Hausbatterie", "experiment": "Experiment",
     "No data yet. Batterijplan Pro must be installed and “Connect to EMS” must be on in the settings of EV-Control Pro.":
       "Noch keine Daten. Batterijplan Pro muss installiert sein und „Mit EMS verbinden“ muss in den Einstellungen von EV-Control Pro an sein.",
     "Free for the car": "Frei für das Auto", "Time": "Zeit", "Highest power": "Höchste Leistung", "Worthwhile above": "Lohnt sich ab",
     "Quality": "Qualität", "Health": "Zustand", "Age": "Alter", "min": "Min.",
     "current": "aktuell", "not current": "nicht aktuell", "healthy": "gesund", "blocked": "blockiert", "failed": "fehlgeschlagen",
     "Reason": "Grund", "Per quarter (Batterijplan Pro)": "Pro Viertelstunde (Batterijplan Pro)", "Charge plan of EV-Control Pro": "Ladeplan von EV-Control Pro",
-    "Source": "Quelle", "grid": "Netz", "home battery": "Heimspeicher", "From the home battery": "Aus dem Heimspeicher", "From the grid": "Aus dem Netz",
+    "Source": "Quelle", "grid": "Netz", "home battery": "Hausbatterie", "From the home battery": "Aus der Hausbatterie", "From the grid": "Aus dem Netz",
     "In use": "In Gebrauch", "Not used": "Nicht verwendet", "No charging quarters in the plan.": "Keine Ladeviertelstunden im Plan.",
     "Something is free.": "Es ist etwas frei.", "Too little left: the house goes first.": "Zu wenig übrig: das Haus geht vor.",
     "Not worthwhile: keeping it is better.": "Lohnt sich nicht: Behalten ist besser.", "No solar forecast: Pro releases nothing.": "Keine Solarprognose: Pro gibt nichts frei.",
@@ -858,7 +858,7 @@ const boot = () => {
     static getStubConfig() { return { view: "totals" }; }
     _watch() { return [this.id("costs"), (this._config.entities || {}).costs2 || "sensor.hesc_v4_ev2_charging_costs", "text.hesc_v4_ev2_car_name", this.id("costs_all_in"), this.id("costs_markup"), this.id("costs_vat"), this.id("feed_in"), this.id("costs_period"), this.id("prices")]; }
     _render() {
-      if (!this._card) this._shell(".body{padding:12px 14px;line-height:normal}");
+      if (!this._card) this._shell(".body{padding:var(--evc-kaartrand,12px 14px);line-height:normal}");
       const states = this._hass.states;
       const A = (states[this.id("costs")] || {}).attributes || {};
       const sv = (id) => Number((states[id] || {}).state) || 0;
@@ -993,7 +993,7 @@ const boot = () => {
     _window(P, A, days, months, sum, eur, n1, bar, cost, trend, isoWeek, MONTHS, since, today, L1, L2, CARS, feed, allIn, mk, vat, MIN, DEC) {
       const css = "<style>.pp{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:6px 0 10px}" +
         ".pk{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--divider-color);border-radius:10px;background:var(--card-background-color);color:var(--primary-text-color);padding:8px 2px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
-        ".pk.on{background:#66bb6a;border-color:#66bb6a;color:#0b1220}.tot{border:1px solid var(--divider-color);border-radius:10px;padding:10px 12px;margin-bottom:10px}" +
+        ".pk.on{background:#0e7490;border-color:#0e7490;color:#fff}.tot{border:1px solid var(--divider-color);border-radius:10px;padding:10px 12px;margin-bottom:10px}" +
         ".tot .k{font-size:12px;color:var(--secondary-text-color);margin-bottom:6px}.bxs{display:flex;flex-wrap:wrap;gap:8px}.bx{flex:1 1 auto;min-width:96px}.bx .l{font-size:11px;color:var(--secondary-text-color)}.bx .w{font-size:18px;font-weight:700;white-space:nowrap}" +  // 96 px / 18 px (Pro 110 / 20): five values in one row in a 640 px window
         ".vt{font-size:11px;color:var(--secondary-text-color)}" +
         ".kal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.wd{text-align:center;font-size:11px;color:var(--secondary-text-color)}.tls{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}" +
@@ -1174,7 +1174,7 @@ const boot = () => {
         return await hass.callWS({ type: "hesc_v4/dashboard", url_path: url, language });
       } catch (e) {
         return { title: "EV-Control Pro", views: [{ title: "EV-Control Pro", cards: [{ type: "markdown", content:
-          "## " + tr("EV-Control Pro is not ready") + "\n" + tr("This dashboard comes from the EV-Control Pro integration. Install EV-Control Pro (HACS → EV-Control Pro), add it under " +
+          "## " + tr("EV-Control Pro is not ready") + "\n" + tr("This dashboard comes from the EV-Control Pro integration. Install EV-Control Pro (Marketplace → EV-Control Pro), add it under " +
           "*Settings → Devices & services*, restart Home Assistant and open this page again.") + "\n\n<small>" + esc(e && e.message ? e.message : e) + "</small>" }] }] };
       }
     }
@@ -1217,8 +1217,9 @@ const boot = () => {
         ".cols{display:grid;grid-template-columns:1fr 1fr;column-gap:24px}@media (max-width:700px){.cols{grid-template-columns:1fr}}" +
         ".bl{display:flex;align-items:baseline;gap:6px;font-size:12px;margin-top:4px;color:var(--primary-text-color)}.bl i{width:10px;height:10px;border-radius:2px;flex:none;display:inline-block}.bl span{color:var(--secondary-text-color)}" +
         "details{border-top:1px solid var(--divider-color);padding-top:8px;margin-top:8px}summary{cursor:pointer;font-size:12px;list-style:none;display:flex;align-items:center;gap:8px}" +
-        "summary::-webkit-details-marker{display:none}summary::before{content:\"›\";font-size:16px;transition:transform .15s}details[open] summary::before{transform:rotate(90deg)}</style>";
-      const kop0 = '<div class="k"><span class="tt">' + esc(tr("Car from home battery")) + '</span><span class="eb">' + esc(tr("experiment")) + "</span></div>";
+        "@media (pointer:coarse){.k .i{position:relative}.k .i::after{content:\"\";position:absolute;inset:-13px -16px}}summary::-webkit-details-marker{display:none}summary::before{content:\"›\";font-size:16px;transition:transform .15s}details[open] summary::before{transform:rotate(90deg)}</style>";
+      const kop0 = '<div class="k"><span class="tt">' + esc(tr("Car from home battery")) + '</span><span class="eb">' + esc(tr("experiment")) + "</span>" + (this._config.uitleg && window.HescBasis ? '<span style="flex:1"></span>' + window.HescBasis.infoIc('data-i="1"', tr("How to read this?")) : "") + "</div>";
+      if (!this._dl) { this._dl = true; const uit = (e) => { const x = e.target && e.target.closest ? e.target.closest("[data-i]") : null; if (x) { e.preventDefault(); this.dispatchEvent(new CustomEvent("hesc-uitleg", { bubbles: true })); } }; this.shadowRoot.addEventListener("click", uit); this.shadowRoot.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") uit(e); }); }
       let kop = kop0;
       if (a) {
         // 17-12-2026: only what happens tonight, from the real values, and a status line when it only runs in shadow mode
@@ -1290,7 +1291,7 @@ const boot = () => {
   window.customStrategies = window.customStrategies || [];
   window.customStrategies.push({ type: "hesc", strategyType: "dashboard", name: "EV-Control Pro · EV-Control Pro",
     description: "EV-Control Pro's dashboard as your own copy: solar charging, charge plan, settings and costs.",
-    documentationURL: "https://github.com/satscan1/hesc-home-ev-solar-control" });
+    documentationURL: "https://github.com/satscan1/ev-control-pro" });
 
   customElements.define("hesc-solar-chart", HescSolarChart);
   customElements.define("hesc-solar-forecast", HescSolarForecast);
@@ -1327,7 +1328,7 @@ const boot = () => {
     ["hesc-expected-solar", "EV-Control Pro · Expected solar charging", "When the car can charge on sun today and tomorrow."],
     ["hesc-costs", "EV-Control Pro · Charging costs", "Totals or tiles per day, week, month, quarter or year (view: totals or tiles)."],
     ["hesc-option-button", "EV-Control Pro · Option button", "One option of a select as a button."],
-  ].forEach(([type, name, description]) => window.customCards.push({ type, name, description, preview: false, documentationURL: "https://github.com/satscan1/hesc-home-ev-solar-control" }));
+  ].forEach(([type, name, description]) => window.customCards.push({ type, name, description, preview: false, documentationURL: "https://github.com/satscan1/ev-control-pro" }));
 };
   // Home Assistant's frontend swaps the browser's custom element registry for its own while it starts
   // (scoped registries). Cards defined before that would be lost, so wait until the frontend is there.
