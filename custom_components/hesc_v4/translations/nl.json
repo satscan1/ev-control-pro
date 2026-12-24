@@ -527,6 +527,24 @@
       },
       "contract_alles_tonen": {
         "name": "Toon elk onderdeel van het contract"
+      },
+      "follow_ha_colours": {
+        "name": "Volg de kleuren van Home Assistant"
+      },
+      "warn_goal": {
+        "name": "Waarschuwing: doel niet gehaald of niet bevestigd"
+      },
+      "warn_charger": {
+        "name": "Waarschuwing: laadpaal start niet of geeft een storing"
+      },
+      "warn_outside": {
+        "name": "Waarschuwing: auto laadt buiten het plan"
+      },
+      "warn_estimate": {
+        "name": "Waarschuwing: auto laadt op een geschatte accustand"
+      },
+      "warn_again": {
+        "name": "Bericht: EV-Control Pro stuurt weer"
       }
     },
     "number": {
@@ -954,7 +972,7 @@
   "issues": {
     "no_solar_forecast": {
       "title": "EV-Control Pro werkt zonder zonverwachting",
-      "description": "EV-Control Pro plant netladen nu alleen op prijzen en laadt op de zon die het meet (zonnestroom, of je zonlicht- of luxsensor). Het laadplan rekent niet op zon, zodat het nooit te laat laadt, en de kickstart staat uit.\n\nMet een zonverwachting plant EV-Control Pro slimmer. Installeer er een van deze en kies de sensoren in het instelscherm van EV-Control Pro (Instellingen → Apparaten & diensten → EV-Control Pro → Configureren → Bronnen):\n- **Solcast PV Forecast** (HACS, aanbevolen): verwachting nu, over 30 minuten en vandaag.\n- **Open-Meteo Solar Forecast** (HACS): zet de sensor \"power production next 30 minutes\" aan.\n- **Forecast.Solar** (ingebouwd): EV-Control Pro leest de verwachtingsreeks zelf.\n\nDeze melding verdwijnt zodra er een verwachting gekozen is."
+      "description": "EV-Control Pro plant netladen nu alleen op prijzen en laadt op de zon die het meet (zonnestroom, of je zonlicht- of luxsensor). Het laadplan rekent niet op zon, zodat het nooit te laat laadt, en de kickstart staat uit.\n\nMet een zonverwachting plant EV-Control Pro slimmer. Installeer er een van deze en kies de sensoren in het instelscherm van EV-Control Pro (Instellingen → Apparaten & diensten → EV-Control Pro → Configureren → Bronnen):\n- **Solcast PV Forecast** (Marketplace, aanbevolen): verwachting nu, over 30 minuten en vandaag.\n- **Open-Meteo Solar Forecast** (Marketplace): zet de sensor \"power production next 30 minutes\" aan.\n- **Forecast.Solar** (ingebouwd): EV-Control Pro leest de verwachtingsreeks zelf.\n\nDeze melding verdwijnt zodra er een verwachting gekozen is."
     },
     "dashboard_url_taken": {
       "title": "EV-Control Pro-dashboard niet toegevoegd: {url} is al in gebruik",

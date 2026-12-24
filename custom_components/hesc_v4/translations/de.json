@@ -56,7 +56,7 @@
           "solar_today_sensor": "Optional. Solcast (Attribut detailedForecast) oder Open-Meteo Solar Forecast (Attribut watts).",
           "solar_tomorrow_sensor": "Optional.",
           "irradiance_sensor": "W/m² oder ein Luxmeter (lx wird umgerechnet, etwa 120 lx pro W/m²); nötig, wenn die Wetterstation verwendet wird.",
-          "forecast_now_sensor": "Optional. Ohne Solarprognose alle Prognosefelder leer lassen: EV-Control Pro plant dann nach Preisen und lädt mit gemessener Sonne. Hast du eine Prognose für heute gewählt, wähle auch diese, sonst gibt EV-Control Pro das Solarladen bei einer Wallbox nicht frei, deren Solarmodus EV-Control Pro schaltet. Mit Hausspeicher braucht so eine Wallbox auch die Prognose für heute.",
+          "forecast_now_sensor": "Optional. Ohne Solarprognose alle Prognosefelder leer lassen: EV-Control Pro plant dann nach Preisen und lädt mit gemessener Sonne. Hast du eine Prognose für heute gewählt, wähle auch diese, sonst gibt EV-Control Pro das Solarladen bei einer Wallbox nicht frei, deren Solarmodus EV-Control Pro schaltet. Mit Hausbatterie braucht so eine Wallbox auch die Prognose für heute.",
           "grid_power_l1_sensor": "Optional, für den Phasenhinweis: die Netzleistung jeder Phase von deinem Zähler (W oder kW, netto). Das Vorzeichen ermittelt EV-Control Pro selbst.",
           "grid_power_l2_sensor": "Optional, siehe Phase 1.",
           "grid_power_l3_sensor": "Optional, siehe Phase 1."
@@ -216,7 +216,7 @@
         "name": "Status Ladeplan"
       },
       "kick_status": {
-        "name": "Status Hausspeicher und Auto"
+        "name": "Status Hausbatterie und Auto"
       },
       "costs_export_info": {
         "name": "Export Ladekosten"
@@ -368,7 +368,7 @@
         "name": "Prüfung: Ladeplan"
       },
       "check_home_battery_and_ev": {
-        "name": "Prüfung: Hausspeicher und Auto"
+        "name": "Prüfung: Hausbatterie und Auto"
       },
       "setup_standalone": {
         "name": "Einrichtung: eigenständig (kein HPVC)"
@@ -436,7 +436,7 @@
         "name": "Mindestladung"
       },
       "kick_enabled": {
-        "name": "Hausspeicher und Auto (Kickstart)"
+        "name": "Hausbatterie und Auto (Kickstart)"
       },
       "sun_charging": {
         "name": "Laden mit Sonne"
@@ -527,6 +527,24 @@
       },
       "contract_alles_tonen": {
         "name": "Jeden Teil des Vertrags zeigen"
+      },
+      "follow_ha_colours": {
+        "name": "Den Farben von Home Assistant folgen"
+      },
+      "warn_goal": {
+        "name": "Warnung: Ziel nicht erreicht oder nicht bestätigt"
+      },
+      "warn_charger": {
+        "name": "Warnung: Wallbox startet nicht oder meldet eine Störung"
+      },
+      "warn_outside": {
+        "name": "Warnung: Auto lädt außerhalb des Plans"
+      },
+      "warn_estimate": {
+        "name": "Warnung: Auto lädt mit geschätztem Ladestand"
+      },
+      "warn_again": {
+        "name": "Nachricht: EV-Control Pro steuert wieder"
       }
     },
     "number": {
@@ -588,7 +606,7 @@
         "name": "Ladeplan: Ladeleistung aus dem Netz"
       },
       "home_battery_kwh": {
-        "name": "Größe Hausspeicher (alle zusammen)"
+        "name": "Größe Hausbatterie (alle zusammen)"
       },
       "kick_max_per_day": {
         "name": "Kickstarts pro Tag (max.)"
@@ -932,10 +950,10 @@
         "name": "Benachrichtigungsdienste"
       },
       "home_battery_soc_sensors": {
-        "name": "Sensoren Ladestand Hausspeicher"
+        "name": "Sensoren Ladestand Hausbatterie"
       },
       "home_battery_power_sensors": {
-        "name": "Sensoren Leistung Hausspeicher"
+        "name": "Sensoren Leistung Hausbatterie"
       },
       "ev_name": {
         "name": "Fahrzeugname"
@@ -954,7 +972,7 @@
   "issues": {
     "no_solar_forecast": {
       "title": "EV-Control Pro arbeitet ohne Solarprognose",
-      "description": "EV-Control Pro plant das Netzladen jetzt nur nach Preisen und lädt mit der Sonne, die es misst (Solarleistung oder dein Einstrahlungs- bzw. Luxsensor). Der Ladeplan rechnet nicht mit Sonne, damit er nie zu spät lädt, und der Kickstart ist aus.\n\nMit einer Solarprognose plant EV-Control Pro klüger. Installiere eine davon und wähle ihre Sensoren in der Einrichtung von EV-Control Pro (Einstellungen → Geräte & Dienste → EV-Control Pro → Konfigurieren → Quellen):\n- **Solcast PV Forecast** (HACS, empfohlen): Prognose jetzt, in 30 Minuten und heute.\n- **Open-Meteo Solar Forecast** (HACS): schalte den Sensor \"power production next 30 minutes\" ein.\n- **Forecast.Solar** (eingebaut): EV-Control Pro liest die Prognosereihe selbst.\n\nDieser Hinweis verschwindet, sobald eine Prognose gewählt ist."
+      "description": "EV-Control Pro plant das Netzladen jetzt nur nach Preisen und lädt mit der Sonne, die es misst (Solarleistung oder dein Einstrahlungs- bzw. Luxsensor). Der Ladeplan rechnet nicht mit Sonne, damit er nie zu spät lädt, und der Kickstart ist aus.\n\nMit einer Solarprognose plant EV-Control Pro klüger. Installiere eine davon und wähle ihre Sensoren in der Einrichtung von EV-Control Pro (Einstellungen → Geräte & Dienste → EV-Control Pro → Konfigurieren → Quellen):\n- **Solcast PV Forecast** (Marketplace, empfohlen): Prognose jetzt, in 30 Minuten und heute.\n- **Open-Meteo Solar Forecast** (Marketplace): schalte den Sensor \"power production next 30 minutes\" ein.\n- **Forecast.Solar** (eingebaut): EV-Control Pro liest die Prognosereihe selbst.\n\nDieser Hinweis verschwindet, sobald eine Prognose gewählt ist."
     },
     "dashboard_url_taken": {
       "title": "EV-Control Pro-Dashboard nicht hinzugefügt: {url} ist schon belegt",

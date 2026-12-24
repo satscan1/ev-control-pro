@@ -527,6 +527,24 @@
       },
       "contract_alles_tonen": {
         "name": "Show every block of the contract"
+      },
+      "follow_ha_colours": {
+        "name": "Follow the colours of Home Assistant"
+      },
+      "warn_goal": {
+        "name": "Warning: goal not reached or not confirmed"
+      },
+      "warn_charger": {
+        "name": "Warning: charger does not start or gives a fault"
+      },
+      "warn_outside": {
+        "name": "Warning: car charges outside the plan"
+      },
+      "warn_estimate": {
+        "name": "Warning: car charges on an estimated battery level"
+      },
+      "warn_again": {
+        "name": "Message: EV-Control Pro steers again"
       }
     },
     "number": {
@@ -954,7 +972,7 @@
   "issues": {
     "no_solar_forecast": {
       "title": "EV-Control Pro works without a solar forecast",
-      "description": "EV-Control Pro now plans grid charging on prices only and charges on the sun it measures (PV power, or your irradiance / lux sensor). The charge plan counts no sun, so it never charges too late, and the kickstart is off.\n\nWith a solar forecast EV-Control Pro plans smarter. Install one of these and choose its sensors in EV-Control Pro's setup (Settings → Devices & services → EV-Control Pro → Configure → Sources):\n- **Solcast PV Forecast** (HACS, recommended): forecast now, in 30 minutes and today.\n- **Open-Meteo Solar Forecast** (HACS): turn on its sensor \"power production next 30 minutes\".\n- **Forecast.Solar** (built in): EV-Control Pro reads its forecast series itself.\n\nThis note disappears once a forecast is chosen."
+      "description": "EV-Control Pro now plans grid charging on prices only and charges on the sun it measures (PV power, or your irradiance / lux sensor). The charge plan counts no sun, so it never charges too late, and the kickstart is off.\n\nWith a solar forecast EV-Control Pro plans smarter. Install one of these and choose its sensors in EV-Control Pro's setup (Settings → Devices & services → EV-Control Pro → Configure → Sources):\n- **Solcast PV Forecast** (Marketplace, recommended): forecast now, in 30 minutes and today.\n- **Open-Meteo Solar Forecast** (Marketplace): turn on its sensor \"power production next 30 minutes\".\n- **Forecast.Solar** (built in): EV-Control Pro reads its forecast series itself.\n\nThis note disappears once a forecast is chosen."
     },
     "dashboard_url_taken": {
       "title": "EV-Control Pro dashboard not added: {url} is already in use",
