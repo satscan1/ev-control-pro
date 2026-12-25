@@ -12,8 +12,8 @@ body:
     id: version
     attributes:
       label: EV-Control Pro version
-      description: Shown under the logo on the EV-Control Pro dashboard.
-      placeholder: "5.0.0"
+      description: Shown next to the name at the top of the main screen.
+      placeholder: "5.1.0"
     validations:
       required: true
   - type: textarea
