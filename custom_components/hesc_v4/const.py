@@ -1,6 +1,6 @@
 """Constants for HESC v4.
 
-Defaults are the v2.0.0 defaults (reference/v2.0.0/hesc_flow.json, "Evaluate HESC" node,
+Defaults are the defaults of v2 ("Evaluate HESC" logic,
 and hesc_config.yaml). Nothing here is tuned to one household.
 """
 
@@ -11,18 +11,18 @@ from typing import Final
 
 DOMAIN: Final = "hesc_v4"
 NAME: Final = "HESC v4"  # the device name: it gives the entity ids their hesc_v4_ part, so it stays (entity ids never change)
-DISPLAY_NAME: Final = "EV-Control Pro"  # 14-12-2026: the name shown to the user (the same app under its new name)
+DISPLAY_NAME: Final = "EV-Control Pro"  # The name shown to the user (the same app under its new name)
 # An id HESC's own files name for an entity whose English name changed later: a fresh install gives it the id on the left.
 NAMED_AS: Final = {
     "number.hesc_v4_charge_plan_opportunity_price_all_in": "number.hesc_v4_charge_plan_opportunity_price",
-    # 1.0.2 (15-12-2026): 1.0.1 renamed these English names (HESC -> EV-Control Pro) but the dashboard still names the old ids; a fresh
+    # The names changed from HESC to EV-Control Pro: these English names are new, but the dashboard still names the old ids; a fresh
     # install gets the new ids, so the table maps the old ids onto them. An install that has the old ids is skipped (see id_map).
     "switch.hesc_v4_ev_control_pro_enabled": "switch.hesc_v4_hesc_enabled",
     "switch.hesc_v4_ev1_ev_control_pro_controls_this_car": "switch.hesc_v4_ev1_hesc_controls_this_car",
     "switch.hesc_v4_ev2_ev_control_pro_controls_this_car": "switch.hesc_v4_ev2_hesc_controls_this_car",
 }
-VERSION: Final = "5.1.0"  # same as manifest.json (tests/test_manifest_version)
-BUILD_DATE: Final = "24-12-2026"  # date of this build, shown next to the version under the logo on Main; set to the release date when a release is made
+VERSION: Final = "5.2.2"  # same as manifest.json
+BUILD_DATE: Final = "28-12-2026"  # date of this build, shown next to the version under the logo on Main; set to the release date when a release is made
 
 # v2 runs its decision round every 30 s; v3 reads its inputs at the same pace.
 UPDATE_INTERVAL: Final = timedelta(seconds=30)
@@ -32,7 +32,7 @@ CONF_CHARGER_TYPE: Final = "charger_type"
 CONF_PV_POWER: Final = "pv_power_sensor"
 CONF_GRID_POWER: Final = "grid_power_sensor"
 CONF_GRID_EXPORT_POSITIVE: Final = "grid_export_positive"
-# v4 (decision 02-11-2026 11:10 nr 8): a meter with only separate import and export sensors; the
+# A meter with only separate import and export sensors; the
 # import sensor is CONF_GRID_POWER, this is the export sensor and HESC uses import - export
 CONF_GRID_EXPORT_SENSOR: Final = "grid_export_sensor"
 CONF_FORECAST_NOW: Final = "forecast_now_sensor"
@@ -54,13 +54,13 @@ CONF_CHARGER_SOLAR_SWITCH: Final = "charger_solar_switch_entity"
 CONF_CHARGER_START_STOP: Final = "charger_start_stop_entity"
 CONF_CHARGER_RESUME: Final = "charger_resume_entity"
 CONF_STANDALONE: Final = "standalone"
-# v4 first start, "Solar: no" (decision 31-10-2026 21:38): no solar panels, so no PV power or
+# v4 first start, "Solar: no": no solar panels, so no PV power or
 # forecast is missing; the solar questions were skipped and their fields stay empty
 CONF_NO_SOLAR: Final = "no_solar"
 CONF_HPVC_ENABLED: Final = "hpvc_enabled_entity"
 CONF_HPVC_LIMITED: Final = "hpvc_limited_entity"
 CONF_USE_HPVC_SOURCES: Final = "use_hpvc_sources"
-# since rc3 (phase advice): grid power per phase, optional
+# phase advice: grid power per phase, optional
 CONF_GRID_POWER_L1: Final = "grid_power_l1_sensor"
 CONF_GRID_POWER_L2: Final = "grid_power_l2_sensor"
 CONF_GRID_POWER_L3: Final = "grid_power_l3_sensor"

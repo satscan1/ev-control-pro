@@ -24,7 +24,7 @@ from . import ems_lees
 from . import ids as hesc_ids
 from .ems_lees import BAD, REDEN_GEEN_PRO, REDEN_GEEN_WAARDE, REDEN_GEZONDHEID, REDEN_NIET_ACTUEEL
 
-NAAM = "ems.batterij.vrij_voor_auto"  # the only way this value is found (Koppelstandaard section 2)
+NAAM = "ems.batterij.vrij_voor_auto"  # the only way this value is found (the shared naming rule between the SatScan apps)
 MAX_AGE_S = 1800  # older than this: not usable (fall back)
 QUARTER = 900
 EXPERIMENT_SWITCH = "switch.hesc_v4_experiment_auto_thuisbatterij"  # off by default (switch.py)

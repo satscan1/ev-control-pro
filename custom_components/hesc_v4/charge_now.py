@@ -1,4 +1,4 @@
-"""Charge now to a goal (since 3.0.0).
+"""Charge now to a goal.
 
 Not in v2. "Charge now to 90 %" is a short charge plan that starts at once: every quarter from
 now until the end is a planned quarter, the goal is the chosen one. The ported charge plan
@@ -20,7 +20,7 @@ from homeassistant.util import dt as dt_util
 
 SOURCE = "charge now"
 OFF = "Off"
-GOALS = tuple(range(15, 101, 5))  # v4 decision 21: from 15 % (v3: 50 %)
+GOALS = tuple(range(15, 101, 5))  # from 15 %
 OPTIONS = (OFF, *(f"{g}%" for g in GOALS))
 MARGIN = 3  # charge_plan.MARGIN: below goal minus this the plan control starts
 

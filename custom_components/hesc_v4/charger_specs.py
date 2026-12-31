@@ -1,4 +1,4 @@
-"""What a charger needs before it starts in its solar mode (since rc3).
+"""What a charger needs before it starts in its solar mode.
 
 Sources: official manufacturer documentation, ElaadNL/NAL and evcc documentation, plus a rule
 from practice for the Wallbox.

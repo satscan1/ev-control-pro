@@ -65,7 +65,7 @@ class HescBinarySensor(HescEntity, BinarySensorEntity):
 
     @property
     def is_on(self) -> bool | None:
-        inputs = self.coordinator.car_inputs(self._ev)  # v4: what this car's charger reports
+        inputs = self.coordinator.car_inputs(self._ev)  # What this car's charger reports
         return None if inputs is None else self.entity_description.value(inputs)
 
 
@@ -133,7 +133,7 @@ class ReportReadyBinarySensor(HescEntity, RestoreEntity, BinarySensorEntity):
 
 
 class FirstStartDoneBinarySensor(HescEntity, BinarySensorEntity):
-    """v4: on once the first start in the panel is done: the
+    """On once the first start in the panel is done: the
     dashboard shows its other sections only then, the first start card only while it is off."""
 
     def __init__(self, coordinator: HescCoordinator) -> None:
@@ -148,9 +148,9 @@ class FirstStartDoneBinarySensor(HescEntity, BinarySensorEntity):
 
 
 class KickHandBackBinarySensor(HescEntity, BinarySensorEntity):
-    """Since 3.0.0: on while a kickstart hands the charger back to its solar mode (paused, then
+    """On while a kickstart hands the charger back to its solar mode (paused, then
     waiting for the charger to start on sun). For a home battery control: hold the home batteries
-    meanwhile, also when the charger briefly shows 0 W (practice test 19-10-2026)."""
+    meanwhile, also when the charger briefly shows 0 W."""
 
     def __init__(self, coordinator: HescCoordinator) -> None:
         super().__init__(coordinator, "kick_hand_back")

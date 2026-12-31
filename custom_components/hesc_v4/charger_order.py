@@ -1,6 +1,4 @@
-"""Charger order: HESC alone switches the charger, always in the same order (BUG-2026-11-24).
-
-("zonneladen gebeurt ALLEEN via HESC"):
+"""Charger order: HESC alone switches the charger, always in the same order. Solar charging happens only through HESC:
 
 * The charger's own solar mode (Wallbox `select.…_solar_charging`) is off by default. The Wallbox never decides by
   itself to charge, not on sun either.
@@ -13,7 +11,7 @@
   take within MODE_WARN_S, and it keeps trying.
 
 This module is pure (no Home Assistant). The coordinator keeps one state per car in its plan flow
-(`flow["hescOrder"]`), asks `step()` every round and sends what it says; pausing and resuming the start/stop switch
+(`flow["hescOrder"]`), asks `step` every round and sends what it says; pausing and resuming the start/stop switch
 go through the charger guard (charger_guard.py), which already reads back, retries and tells.
 """
 from __future__ import annotations
@@ -27,18 +25,17 @@ MODE_RETRY_S: Final = 60  # the Wallbox cloud shows a new mode after ~30-90 s: a
 MODE_WARN_S: Final = 300  # the mode still not there after this long: one push notification (keeps trying)
 SWITCH_ASK_S: Final = 120  # ask the guard again for the switch after this long (it dedups an open wish)
 REST_ASK_S: Final = 120  # HESC does not charge but the charger does (e.g. a late command): pause again
-# The start/stop switch works at once, but a cloud charger shows the new status only about 90 s later. So after ANY
-# switch command (on or off, by the order or the guard) no new switch command for SETTLE_S: not the same one (that
-# would be judged on an old status) and never the opposite one. After that the status is fresh: judge it, and try again
-# when it did not work.
+# The start/stop switch works at once, but HA shows the new status only ~90 s later.
+# So after ANY switch command (on or off, by the order or the guard) no new switch command for SETTLE_S: not the
+# same one (that would be judged on an old status) and never the opposite one. After that the status is fresh: judge it, and try again when it did not work.
 SETTLE_S: Final = 120
-PLUG_PAUSE_S: Final = 300  # 17-12-2026: pause once at plug-in when HESC does not charge, within this long after plugging in
+PLUG_PAUSE_S: Final = 300  # Pause once at plug-in when HESC does not charge, within this long after plugging in
 SLACK_S: Final = 2  # a round is ~30 s and can come a few ms early
-# (replaces 12:20): SOLAR charging (HESC releases solar charging): solar mode on, then
-# resume. GRID charging (plan, "charge now"), day and night: solar mode OFF, then resume (in its eco mode a
-# charger can take full power from the grid by day, or stay at its minimum current at night). Decided once when HESC
+# SOLAR charging (HESC releases solar charging): solar mode on, then
+# resume. GRID charging (plan, "charge now"), day and night: solar mode OFF, then resume (otherwise the Wallbox
+# in its eco mode may take full power from the grid by day, and charges only at its 6 A minimum at night). Decided once when HESC
 # starts charging and kept for that charge. Stopping is always: mode off, then pause. The charging current is
-# current.py's, unchanged (follows the sun only while the sun is up, choice B 13:17).
+# current.py's, unchanged (follows the sun only while the sun is up).
 
 
 @dataclass
@@ -69,9 +66,8 @@ def step(st: dict[str, Any], *, want: str, now: float, mode: Any, on_val: str, o
     charger_guard (status and real power). `sw_cmd_at`: when HESC last sent a command to the start/stop switch
     (seconds, None = not known): within SETTLE_S of it no switch command at all. `day`: a RUN that starts now is
     solar charging (HESC's solar release) and uses the solar mode; False: grid charging, the mode stays off
-    (decision 25-11-2026 13:10). `plug_at`: when the car was plugged in (seconds, None = not known): a REST order
-    pauses the charger once at once, within PLUG_PAUSE_S of it, also when it does not draw power yet (17-12-2026:
-    the Wallbox sometimes starts by itself at 8-11 kW when plugged in; waiting for that power is too late)."""
+   . `plug_at`: when the car was plugged in (seconds, None = not known): a REST order
+    pauses the charger once at once, within PLUG_PAUSE_S of it, also when it does not draw power yet (the Wallbox sometimes starts by itself at full power when plugged in; waiting for that power is too late)."""
     out = Step()
     settled = sw_cmd_at is None or now - float(sw_cmd_at) >= SETTLE_S - SLACK_S
     if st.get("want") != want:
@@ -110,7 +106,7 @@ def step(st: dict[str, Any], *, want: str, now: float, mode: Any, on_val: str, o
             st["swAt"] = now
             out.event = out.event or "order_switch_on"
     elif want == REST and plug_at is not None and 0 <= now - float(plug_at) < PLUG_PAUSE_S and st.get("plugAt") != plug_at:
-        # 17-12-2026: plugged in and HESC does not charge (no plan quarter, no solar release, no "charge now"): pause at once,
+        # Plugged in and HESC does not charge (no plan quarter, no solar release, no "charge now"): pause at once,
         # once per plug-in, before the Wallbox starts by itself; after this the rule below keeps it paused
         out.commands.append(("switch", "off"))
         st["swAt"], st["plugAt"] = now, plug_at

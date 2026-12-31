@@ -1,6 +1,6 @@
 """Buttons: export the charging costs as CSV; settings back-up, restore and standard values; test
 notification; generate the report; take over settings and history from v2; search the
-charger entities again. Since 3.0.0 also one-tap buttons for phones and watches (Android quick-settings
+charger entities again. Also one-tap buttons for phones and watches (Android quick-settings
 tiles and Wear OS can press a button but cannot start an action with data)."""
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ async def async_setup_entry(
     async_add_entities([*(CostsExportButton(c, ev) for ev in per_car(c, "costs_export")),
                         *(SettingsButton(c, w) for w in ("backup", "restore", "reset")), NotifyTestButton(c), GenerateReportButton(c),
                         TakeOverButton(c), ChargerSearchButton(c),
-                        # v4: per car (decision 31-10-2026 20:34)
+                        # Per car
                         *(PhoneButton(c, key, action, ev) for key, action in PHONE_BUTTONS.items() for ev in per_car(c, key))])
 
 
@@ -48,19 +48,19 @@ def plan_goal(coordinator: HescCoordinator) -> int:
         g = float(p.get("goal"))
     except (TypeError, ValueError, AttributeError):
         g = float(((coordinator.computed.get("sensor.hesc_coming_week") or {}).get("attributes") or {}).get("goal")
-                  or 80)  # v4: the goal of the next ready-by time (planning.py)
+                  or 80)  # The goal of the next ready-by time (planning.py)
     return int(min(100, max(15, round(g / 5) * 5)))
 
 
 class PhoneButton(HescEntity, ButtonEntity):
-    """Since 3.0.0: one tap for a phone widget, quick-settings tile or watch; runs a HESC action."""
+    """One tap for a phone widget, quick-settings tile or watch; runs a HESC action."""
 
     def __init__(self, coordinator: HescCoordinator, key: str, action: str, ev: str) -> None:
         super().__init__(coordinator, key, ev)
         self._action = action
 
     async def async_press(self) -> None:
-        data: dict[str, Any] = {"car": self._ev}  # v4: the action works on this button's car
+        data: dict[str, Any] = {"car": self._ev}  # The action works on this button's car
         if self._action == "charge_now":
             with self._car():
                 data["goal"] = plan_goal(self.coordinator)

@@ -1,9 +1,9 @@
 """Charging current control: while HESC charges from the grid, let the current follow the sun.
 
-Since 25-11-2026 13:17 (choice B): following the sun only while the sun is up. With the sun down the plan
+Following the sun only while the sun is up. With the sun down the plan
 charges from the grid at full current (the entity's max, 16 A), and afterwards the current goes back as before.
 
-Design (replaces the earlier idea "charge plan at 6 A"): where the charger lets HESC set its charging current, HESC may lower it to
+Design: where the charger lets HESC set its charging current, HESC may lower it to
 get more sun into the car — also during a planned grid-charging quarter — as long as the car is
 still full in time. First Wallbox only. No switch and no phase setting — it is
 part of the default behaviour whenever the charger lets HESC set its current, and the number of
@@ -21,9 +21,9 @@ charging power / (current × 230 V) gives 1, 2 or 3 phases; HESC acts only once 
 "In time": the plan must not be short of time and, at full power, the remaining energy must still
 fit before the deadline with ``MARGIN_MIN`` to spare. Otherwise full current.
 
-Nothing is switched in shadow mode; the status then says what HESC would do. One exception (rc3):
+Nothing is switched in shadow mode; the status then says what HESC would do. One exception:
 when HESC itself lowered the current while live and shadow mode went on since, it still puts its
-own change back (repair of its own action, not a new decision). At most one change
+own change back (repair of its own action, not a new). At most one change
 per ``GAP_S`` (cloud chargers are slow) and only for a difference of at least 1 A.
 """
 from __future__ import annotations
@@ -154,7 +154,7 @@ def run(S: Any, context: dict[str, Any] | None, now_ms: float) -> Result:
         if ctx.get("saved") is not None:
             target, why = ctx["saved"], "full current: the other car waits"
     elif plan_owns and charging and grid is not None and cur is not None and _st(S, "sun.sun") == "below_horizon":
-        # no sun, nothing to follow. Grid charging at night at full current (16 A),
+        # No sun, nothing to follow. Grid charging at night at full current (16 A),
         # not at the 6 A minimum; afterwards back to the current from before, as always.
         target, why = hi, "full current: no sun"
         if not shadow and abs(hi - cur) >= 1:
@@ -167,7 +167,7 @@ def run(S: Any, context: dict[str, Any] | None, now_ms: float) -> Result:
         if ok:
             sun_w = ev_pow - grid  # what the car takes now minus what comes from the grid
             target = min(hi, max(lo, round(sun_w / (phases * VOLT))))
-            if not shadow:  # rc3 review: "saved" only when HESC really changes it (live), never in shadow
+            if not shadow:  # "saved" only when HESC really changes it (live), never in shadow
                 ctx.setdefault("saved", cur)
             why = "following the sun"  # no kW in the text: every status change is an HA write
         elif ctx.get("saved") is not None:
@@ -175,7 +175,7 @@ def run(S: Any, context: dict[str, Any] | None, now_ms: float) -> Result:
     elif ctx.get("saved") is not None:
         target, why = ctx["saved"], "back to the current from before"
 
-    # v4 part D: comfort guard for the house connection (fleet.comfort_guard). Only ever lower.
+    # Comfort guard for the house connection (fleet.comfort_guard). Only ever lower.
     cap = _num(_attr(S, GUARD, "max_a"))
     if cap is not None and cur is not None:
         cap = max(lo, min(hi, math.floor(cap)))
@@ -207,13 +207,13 @@ def run(S: Any, context: dict[str, Any] | None, now_ms: float) -> Result:
         return res
     payload = {"action": "number.set_value", "target": {"entity_id": [ent]}, "data": {"value": target}}
     if shadow:
-        # since rc3: HESC lowered the current while live and shadow mode
+        # HESC lowered the current while live and shadow mode
         # went on since. Putting its own change back is repair, not a new action: allowed in shadow mode.
         payload["restore_own_change"] = True
         why = "putting back EV-Control Pro's own change"
     res.actions.append({"payload": payload})
     ctx["lastAt"] = now_ms
     # "saved" is only dropped once the charger shows the current again (the branch above): a cloud that refused the
-    # command (seen with a cloud charger) would otherwise leave the charger at HESC's lowered current for good.
+    # command (Wallbox) would otherwise leave the charger at HESC's lowered current for good.
     res.status = ("[shadow] " if shadow else "") + f"{target:.0f} A · {why}"
     return res

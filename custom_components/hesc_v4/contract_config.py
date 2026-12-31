@@ -1,4 +1,4 @@
-"""HESC contract settings: the same names, defaults and rules as Batterijplan Pro (Koppelstandaard 4a).
+"""HESC contract settings: the same names, defaults and rules as Batterijplan Pro (the shared price rule of the SatScan apps).
 
 HESC works on its own, so it has the full contract logic itself; the rules
 are an unchanged copy of Pro's modules (package ``contract``). This module only holds what Pro keeps in
@@ -27,7 +27,7 @@ except ImportError:  # pragma: no cover
 
 TAX = PC.CONF_ENERGY_TAX
 
-# Pro const.py (1.0.0, commit 9cfd006b; checked again against b1628a28 on 24-11-2026): key -> default. Same names as Pro, on purpose.
+# The settings of Pro's const.py: key -> default. Same names as Pro, on purpose.
 DEFAULTS: dict[str, Any] = {
     "contract_soort": "dynamisch",
     "tarief": "enkel",
@@ -77,7 +77,7 @@ OPTIONS: dict[str, list[str]] = {
     "contract_soort": ["vast", "dynamisch"],
     "tarief": ["enkel", "dubbel"],
     "prijs_basis": ["excl", "incl", "all-in"],
-    "teruglever_basis": ["automatisch", "markt", "markt_opslag", "vast", "maandindex", "afname_zonder_eb"],  # afname_zonder_eb: Pro 24-11-2026 (Zonneplan)
+    "teruglever_basis": ["automatisch", "markt", "markt_opslag", "vast", "maandindex", "afname_zonder_eb"],  # afname_zonder_eb: the Zonneplan rule
     "vast_soort": ["vast", "variabel"],
     "bonus_jaar": ["kalender", "contract"],
     "prijs_land": ["auto", "nl", "be", "de", "at", "fr", "es", "fi"],
@@ -221,9 +221,9 @@ def price_model(values: dict[str, Any], tz: str, ha_country: str | None,
 
 
 def _model(values: dict[str, Any], tz: str, ha_country: str | None, location: tuple[float, float] | None, fixed: str) -> prices.PriceModel:
-    """Pro engine._price_model(), key for key. HESC does not count feed-in, so ytd_kwh = 0 (only the
+    """Pro engine._price_model, key for key. HESC does not count feed-in, so ytd_kwh = 0 (only the
     feed-in side uses it; the purchase price HESC plans with does not). The same holds for saldering
-    (Pro 24-11-2026: salder_tot / salder_ruimte_kwh): it only changes the feed-in price, so HESC leaves
+    (Pro: salder_tot / salder_ruimte_kwh): it only changes the feed-in price, so HESC leaves
     them at their defaults and its purchase price stays exactly Pro's."""
     x = {**DEFAULTS, **values}
     land = country(x, ha_country)
@@ -260,7 +260,7 @@ def _model(values: dict[str, Any], tz: str, ha_country: str | None, location: tu
 
 def sell_eur(model: prices.PriceModel, t: int, raw_eur: float | None) -> float:
     """What the user gets for a kWh fed in, in the quarter starting at ``t``, EUR/kWh (the value of a
-    kWh of sun in the car is the contract's feed-in price; no separate HESC setting any more)."""
+    kWh of sun in the car is the contract's feed-in price; HESC has no separate setting for it)."""
     return prices.prices_at(model, t, raw_eur)[1]
 
 

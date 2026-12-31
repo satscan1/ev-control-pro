@@ -37,7 +37,7 @@ class PlanDate(PlanSettingEntity, DateEntity):
             self.coordinator.date_entities[self._spec.key] = self
 
     def clear(self) -> None:
-        """Since 3.0.0 (hesc.undo_skip_plan_day): back to no date."""
+        """hesc.undo_skip_plan_day: back to no date."""
         self._attr_native_value = None
         self._store(None)
         self.async_write_ha_state()

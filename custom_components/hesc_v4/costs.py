@@ -4,11 +4,10 @@ Line-by-line ports of v2.0.0's Node-RED function nodes "Charging costs (sun / gr
 input round), "Load charging costs" / "Start with empty charging costs" (at start) and "Export
 charging costs (CSV)" (button). Day totals per local day: [sun kWh, grid kWh, grid cost (raw),
 grid kWh without price]. Proven identical to the original nodes on random runs
-(`tests/integration/test_costs_parity.py`).
+(same outcome as v2 for the same charging).
 
-13-11-2026 (not in v2): charging outside the plan. Grid energy that goes into the car while HESC did not start
-grid charging (no plan quarter, no charge now) was kept apart in `costs["outside"]`. 14-12-2026 ("charged is
-charged"): it now counts in the day totals like any grid energy (nothing is counted twice: the car's grid part is
+Charging outside the plan. Grid energy that goes into the car while HESC did not start
+grid charging (no plan quarter, no charge now) was kept apart in `costs["outside"]`. It now counts in the day totals like any grid energy (nothing is counted twice: the car's grid part is
 counted once, from the charger's real power when the view shows less), and the old `outside` data moves into the
 days once. It is only counted when the coordinator passes `outside` (the charger's real power, see `run`).
 """
@@ -23,12 +22,12 @@ from zoneinfo import ZoneInfo
 
 from .inputs import js_parse_float
 from .jscompat import UNDEFINED, iso, js_json, js_number_str, js_to_fixed
-from . import contract_price as cp  # contract price (21-11-2026)
+from . import contract_price as cp  # contract price
 
 BAD = ("unknown", "unavailable", "none", "")
 DAY = 86400000
 COLUMNS = ["date", "sun_kwh", "grid_kwh", "grid_cost_raw", "grid_kwh_without_price", "grid_cost_allin", "sun_value"]
-# the value of the sun in the car comes from the energy contract (its feed-in price, per round),
+# The value of the sun in the car comes from the energy contract (its feed-in price, per round),
 # not from a separate HESC setting. Stored as the 6th value of a day; days from before have none and are valued at the
 # contract's feed-in price of now (sun_value_of). Published rows always have all 7 columns (allin None when not known).
 
@@ -48,7 +47,7 @@ def _row(d: list[float], feed_now: float | None) -> list[Any]:
 
 
 def old_rule(S: dict[str, Any], raw_cost: float, kwh: float) -> float:
-    """HESC's cost rule before the contract (21-11-2026): raw + mark-up, then VAT; all-in = as it is."""
+    """HESC's cost rule before the contract: raw + mark-up, then VAT; all-in = as it is."""
     def n(eid: str) -> float:
         try:
             return float((S.get(eid) or {}).get("state"))
@@ -148,7 +147,7 @@ def outside_grid_w(ev_raw: float | None, grid: float | None, ev_min: float, rele
 def run(S: dict[str, Any], costs: dict[str, Any] | None, context: dict[str, Any], now: int, tz: str,
         outside: dict[str, Any] | None = None) -> Result:
     """One run of "Charging costs (sun / grid)". costs: flow hescCosts (None = not loaded yet);
-    tz: the time zone Node-RED runs in (HA's). outside (13-11-2026, optional): {"ev_raw_w": real charger power,
+    tz: the time zone Node-RED runs in (HA's). outside (optional): {"ev_raw_w": real charger power,
     "released": HESC grid-charges itself, "paused_status": the charger says paused}; None = v2's behaviour."""
     res = Result()
     ctx = dict(context)
@@ -206,7 +205,7 @@ def run(S: dict[str, Any], costs: dict[str, Any] | None, context: dict[str, Any]
     ev = max(0, pw(ev_id) or 0)
     grid_raw = pw(grid_id)
     grid = None if grid_raw is None else (-grid_raw if st("input_boolean.hesc_grid_export_positive") == "on" else grid_raw)
-    raw_now = attr("sensor.hesc_prices", "raw_now")  # 12-12-2026: the state of the price sensor is all-in now; the cost counts from the raw price
+    raw_now = attr("sensor.hesc_prices", "raw_now")  # The state of the price sensor is all-in now; the cost counts from the raw price
     price = num(raw_now if raw_now is not UNDEFINED else st("sensor.hesc_prices"))
     k = day_key(now)
     days = C.setdefault("days", {})
@@ -216,7 +215,7 @@ def run(S: dict[str, Any], costs: dict[str, Any] | None, context: dict[str, Any]
     if outside is not None and dt > 0:
         out_w = outside_grid_w(outside.get("ev_raw_w"), grid, ev_min, bool(outside.get("released")),
                                bool(outside.get("paused_status")))
-    for ok_day, o in list((C.get("outside") or {}).items()):  # 14-12-2026: earlier outside-the-plan data counts in the totals now
+    for ok_day, o in list((C.get("outside") or {}).items()):  # Earlier outside-the-plan data counts in the totals now
         d = days.get(ok_day)
         if not _truthy(d):
             d = days[ok_day] = [0, 0, 0, 0]
@@ -231,7 +230,7 @@ def run(S: dict[str, Any], costs: dict[str, Any] | None, context: dict[str, Any]
     if (ev >= ev_min or out_w > 0) and dt > 0:
         g_w = ev if grid is None else min(ev, max(grid, 0))
         s_w = ev - g_w
-        if ev < ev_min:  # 14-12-2026: charged outside the plan while the view shows less: the charger's real grid power counts
+        if ev < ev_min:  # Charged outside the plan while the view shows less: the charger's real grid power counts
             g_w, s_w = out_w, 0
         gk, sk = g_w * dt / 3.6e6, s_w * dt / 3.6e6
         d = days[k]
@@ -239,11 +238,11 @@ def run(S: dict[str, Any], costs: dict[str, Any] | None, context: dict[str, Any]
         d[1] += gk
         if price is not None:
             d[2] += gk * price
-            if len(d) < 5:  # 21-11-2026: from now on also the cost with the energy contract
+            if len(d) < 5:  # From now on also the cost with the energy contract
                 d.append(old_rule(S, d[2] - gk * price, d[1] - gk))
             a = cp.allin(price, now)
             d[4] += gk * a if a is not None else old_rule(S, gk * price, gk)
-            f = cp.feed(price, now)  # 25-11-2026: the sun's value with the contract's feed-in price
+            f = cp.feed(price, now)  # The sun's value with the contract's feed-in price
             if f is not None:
                 if len(d) < 6:  # first round with it today: the sun before it at this round's price
                     d.append((d[0] - sk) * f)
@@ -266,7 +265,7 @@ def run(S: dict[str, Any], costs: dict[str, Any] | None, context: dict[str, Any]
             del days[key]
     kept = sorted(days)
     since100 = day_key(now - 100 * DAY)
-    feed_now = cp.feed(price, now)  # 25-11-2026: the contract's feed-in price now (days without their own value)
+    feed_now = cp.feed(price, now)  # The contract's feed-in price now (days without their own value)
     recent = [[x] + _row(days[x], feed_now) for x in kept if x >= since100]
     months: dict[str, list[float]] = {}
     for x in kept:
@@ -274,7 +273,7 @@ def run(S: dict[str, Any], costs: dict[str, Any] | None, context: dict[str, Any]
         months.setdefault(m, [0, 0, 0, 0, 0, 0])
         for i in range(4):
             months[m][i] += days[x][i]
-        months[m][4] += allin_cost(S, days[x])  # 21-11-2026: as paid
+        months[m][4] += allin_cost(S, days[x])  # As paid
         months[m][5] += sun_value_of(days[x], feed_now) or 0
     month_list = [[m] + [_r(v, 3) for v in months[m]] for m in sorted(months)]
     t = days[k]
@@ -308,8 +307,8 @@ def export(S: dict[str, Any], costs: dict[str, Any] | None, now: int, folder: st
         return [], ("Export " + stamp + " · no charging costs counted yet")[:250]
     all_in = (S.get("input_boolean.hesc_costs_all_in") or {}).get("state") == "on"
     markup, vat = num("input_number.hesc_costs_markup", 0), num("input_number.hesc_costs_vat", 0)
-    raw_now = js_parse_float(pa.get("raw_now")) if "raw_now" in pa else None  # 12-12-2026: the state is all-in now, the feed-in price counts from the raw price
-    feed_in = cp.feed(raw_now if raw_now is not None and math.isfinite(raw_now) else num("sensor.hesc_prices", 0), now)  # 25-11-2026: the contract's feed-in price, not a HESC setting
+    raw_now = js_parse_float(pa.get("raw_now")) if "raw_now" in pa else None  # The state is all-in now, the feed-in price counts from the raw price
+    feed_in = cp.feed(raw_now if raw_now is not None and math.isfinite(raw_now) else num("sensor.hesc_prices", 0), now)  # The contract's feed-in price, not a HESC setting
 
     def dec(v: float, n: int) -> str:
         return js_to_fixed(v, n).replace(".", dec_mark, 1)
@@ -341,12 +340,12 @@ def export(S: dict[str, Any], costs: dict[str, Any] | None, now: int, folder: st
             x = nz(d[i] if i < len(d) else 0)
             months[m][i] += x
             tot[i] += x
-        g = allin_cost(S, d)  # 21-11-2026: as paid
+        g = allin_cost(S, d)  # As paid
         months[m][4] += g
         tot[4] += g
     note = "price from the source is all-in" if all_in else "mark-up " + dec(markup, 4) + " " + cur + "/kWh · VAT " + dec(vat, 1) + " %"
     first = min((x for x in costs["days"] if len(costs["days"][x]) > 4), default=None)
-    if first:  # 21-11-2026
+    if first:
         note = "grid cost from " + first + ": energy contract (all-in); before: " + note
     foot = ["", "# EV-Control Pro charging costs · exported " + stamp + " · " + note + " · sun valued at the contract's feed-in price" + ("" if feed_in is None else " (now " + dec(feed_in, 4) + " " + cur + "/kWh)")]
     day_txt = "\r\n".join(["Date" + sep + sep.join(head)] + [row(k, day_of(k)) for k in keys]

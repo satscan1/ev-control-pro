@@ -1,23 +1,23 @@
 """Charger guard: a pause (or resume) of the charger is only done when the charger really stands still (or runs).
 
-13-11-2026, Wallbox Pulsar Plus: the charger charged 11 kW from the grid for 48 minutes although the goal was
-reached. HESC's pause (switch.turn_off) raised "Error communicating with Wallbox API" 8 times and the plan control
-gave up after three tries (90 seconds); a real pause takes 1-2 minutes, and the Wallbox API gives the same error
-when the charger is already in the asked state. Nothing told anyone that the car kept charging.
+Why this is needed (seen with a Wallbox Pulsar Plus): HESC's pause (switch.turn_off) can raise
+"Error communicating with Wallbox API" several times in a row, a real pause takes 1-2 minutes, and the Wallbox API
+gives the same error when the charger is already in the asked state. Giving up after a few tries would leave the car
+charging from the grid without anyone knowing.
 
 This module is pure (no Home Assistant): the coordinator keeps one "wish" per car in its plan flow
-(`flow["hescGuard"]`) and asks `step()` every round what to do.
+(`flow["hescGuard"]`) and asks `step` every round what to do.
 
-* Before a pause or resume command: `at_rest()` / `running()`. Already there: no command, nothing counted.
+* Before a pause or resume command: `at_rest` / `running`. Already there: no command, nothing counted.
 * After the command: wait `RETRY_S` (2 minutes: the status shows a command only after ~90 s), check, retry, for
   `WINDOW_S` (5 minutes, see there); the real charging power counts.
-* Not there after the window: one push notification at once (`notice()`), then keep trying every `SLOW_RETRY_S`
+* Not there after the window: one push notification at once (`notice`), then keep trying every `SLOW_RETRY_S`
   and tell again every `RENOTIFY_S` as long as the car still charges. Never a silent give up.
 
 What counts as "the charger stands still": the charging power is below the "EV active" threshold, or the status
 description says paused. A paused status with a power that is still high is only believed when the house does
 not use that power (grid import + solar < 80 % of it): a charger that keeps reporting its old power for minutes
-after a pause (practice test 19-10-2026) is not a charger that still charges.
+after a pause is not a charger that still charges.
 """
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ PAUSED_WORDS: Final = ("paused", "pause", "gepauzeerd", "pausiert", "suspended")
 # So after a command HESC first waits RETRY_S before it judges or tries again, and never sends the opposite within that
 # time (charger_order.SETTLE_S).
 WINDOW_S: Final = 300  # two checks after a command (at 120 s and 240 s), then one push notification
-RETRY_S: Final = 120  # was 30 (one try per round); the status needs ~90 s to show the result of a command
+RETRY_S: Final = 120  # the status needs ~90 s to show the result of a command
 SLOW_RETRY_S: Final = 300  # after the window, while the car still charges
 SLACK_S: Final = 2  # a HESC round is ~30 s but can come a few ms early: without this a 30 s retry waited 60 s
 RENOTIFY_S: Final = 1800  # tell again after this long while the car still charges
@@ -80,7 +80,7 @@ def step(wish: dict[str, Any], now: float, *, status: Any, power_w: float | None
          switch_state: Any, house_w: float | None, keep_fast: bool = False) -> Step:
     """What to do this round for an open wish. `now` in seconds. Mutates the wish (tries, told).
 
-    keep_fast (BUG-2026-11-24, live test 21:00): the fixed charger order wants this too (pause while HESC does
+    keep_fast: the fixed charger order wants this too (pause while HESC does
     not charge, resume while it does): keep trying every RETRY_S after the window instead of every SLOW_RETRY_S.
     The Wallbox cloud often carries out a command 1-2 minutes late, and then answers with an error."""
     kind = wish["kind"]

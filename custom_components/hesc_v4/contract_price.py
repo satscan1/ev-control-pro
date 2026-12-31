@@ -1,4 +1,4 @@
-"""The price HESC plans and counts with: what the user really pays (choice B).
+"""The price HESC plans and counts with: what the user really pays.
 
 The contract store (contract_store.py) puts the current price model here as soon as it is loaded and
 after every change; the planner (plan.py, fleet.py, charge_plan.py) and the charging costs (costs.py)
@@ -49,7 +49,7 @@ def allin(raw_eur: Any, start: Any) -> float | None:
 
 
 def feed(raw_eur: Any, start: Any) -> float | None:
-    """the contract's feed-in price in EUR/kWh in the quarter that starts at `start` (what a kWh of
+    """The contract's feed-in price in EUR/kWh in the quarter that starts at `start` (what a kWh of
     sun is worth: it could have been fed in). None when there is no model (yet) or no price."""
     if _model is None or raw_eur is None:
         return None

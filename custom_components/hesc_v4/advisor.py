@@ -8,7 +8,7 @@ forecast is and, when switched on, the weather-station thresholds. It only advis
 changes a setting. It notes when the start threshold advice moves by 200 W or more (shown for a
 week) and publishes a one-line summary to input_text.hesc_advice only when that line changes.
 Proven identical to the original node on random multi-tick runs
-(`tests/integration/test_advisor_parity.py`).
+
 """
 from __future__ import annotations
 
@@ -187,7 +187,7 @@ def _parse_line(line: str) -> Any:
 def run(S: dict[str, Any], history_text: str, topic: str | None, flow: dict[str, Any], now_ms: int,
         limited_only: bool = False) -> Result:
     """One run of the node. S: states in Node-RED form; history_text: msg.payload; topic: msg.topic.
-    Since 3.0.0: ``limited_only`` = the start threshold item only learns from solar sessions that
+    ``limited_only`` = the start threshold item only learns from solar sessions that
     started while HPVC limited the panels (the only ones the threshold decided); no threshold
     advice without HPVC. False = v2 behaviour (parity tests)."""
     flow = dict(flow)

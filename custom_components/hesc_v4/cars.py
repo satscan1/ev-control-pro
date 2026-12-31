@@ -1,10 +1,10 @@
-"""Each car its own round (HESC v4 step 2, part B).
+"""Each car its own round.
 
 The decision logic of v3 keeps everything of "the car" on the coordinator itself (its plan flow,
 battery-level log, release context, costs, status texts, ...). In v4 every car gets its own copy of
 those, kept in a slot, and the coordinator switches to a car for that car's round
 (`HescCoordinator.as_car`). EV1 is the car the coordinator holds at rest, so with one car nothing
-changes: v4 with one car does exactly what v3 does (meetlat tests/baseline_v3).
+changes: v4 with one car does exactly what v3 does.
 
 Three kinds of state:
 
@@ -28,16 +28,16 @@ WHOLE: Final = (
     "plan_flow",        # charge plan control
     "soc_context", "soc_flow", "soc_blocked",  # battery level with fallbacks
     "kick_flow",        # kickstart
-    "costs", "costs_context",  # charging costs, per car (decision 30-10 20:31)
-    "morning_context",  # morning summary, per car (decision 31-10 06:51)
+    "costs", "costs_context",  # charging costs, per car
+    "morning_context",  # morning summary, per car
     "current_ctx",      # charging current control
     "charge_now", "charge_now_entity", "charge_now_wish",
     "last_result", "_round_inputs", "ev_max_days",
     "flags_path", "current_path", "history_path", "soc_path", "costs_path",
-    "planning", "planning_path",  # v4 step 4: only this time and the calendar (planning.py)
-    "learn", "learn_path", "plan_kw",  # v4 step 4D: the charging power learned (learn.py)
-    "fill", "soc_entry", "soc_entity", "no_soc_over",  # v4 step 4E: a car without a battery-level sensor
-    "plug_told",  # v4 step 6: the day the "plug in the car" reminder went out
+    "planning", "planning_path",  # only this time and the calendar (planning.py)
+    "learn", "learn_path", "plan_kw",  # D: the charging power learned (learn.py)
+    "fill", "soc_entry", "soc_entity", "no_soc_over",  # E: a car without a battery-level sensor
+    "plug_told",  # the day the "plug in the car" reminder went out
     "widget_push",  # the phone widget refresh, to the car's own phones (phone.py)
 )
 
@@ -57,8 +57,8 @@ COMPUTED: Final = frozenset({
     "sensor.hesc_charge_plan", "sensor.hesc_expected_charge_cost", "sensor.hesc_ev_soc",
     "sensor.hesc_notice", "sensor.hesc_charging_costs", "sensor.hesc_ev_battery_backup_sensor",
     "binary_sensor.hesc_diag_ev_connected",
-    "sensor.hesc_coming_week",  # v4 step 4: the coming week of the car's planning (decision 13)
-    "sensor.hesc_charge_power",  # v4 step 4D: the charging power the plan reckons with (learn.py)
+    "sensor.hesc_coming_week",  # the coming week of the car's planning
+    "sensor.hesc_charge_power",  # D: the charging power the plan reckons with (learn.py)
 })
 
 
