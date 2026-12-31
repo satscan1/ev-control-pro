@@ -72,7 +72,7 @@ views:
             breed: 1000
             cards:
             - type: custom:hesc-costs
-              view: window  # house style of Batterijplan Pro's window Opbrengst
+              view: window  # House style of Batterijplan Pro's window Opbrengst
               entities:
                 costs: sensor.hesc_v4_ev1_charging_costs
                 costs_all_in: switch.hesc_v4_costs_price_is_all_in
