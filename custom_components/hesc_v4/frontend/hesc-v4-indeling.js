@@ -1,6 +1,6 @@
 /* EV-Control Pro: the settings in nine tiles, each with its own window.
  *
- * COPY of the element "indeling" of Batterijplan Pro (frontend/batterijplanpro-card.js, branch stable, commit eaea0f09, 23-12-2026), under names of EV-Control Pro. What a tap does, the question before it, Undo, the notice after a
+ * Built like the element "indeling" of Batterijplan Pro, under names of EV-Control Pro. What a tap does, the question before it, Undo, the notice after a
  * refusal and typing in a field work in the same way. The parts about steering batteries are left out; cars and chargers came in their place. Which setting stands where comes from indeling.py: the card gets the tiles, the rows, the names
  * and the standard values in the language of the user, and reads and writes the same entities as before. Nothing is shared with Batterijplan Pro: this app also works on its own.
  */
@@ -10,7 +10,7 @@
   function start(B) {
   var esc = B.esc, VELD16 = B.VELD16, TIK = B.TIK, GETAL_CSS = B.GETAL_CSS, RAND = B.RAND, RAND_O = B.RAND_O, RAND_LR = B.RAND_LR, Z_POP = B.Z_POP, TYP = B.TYP, licht = B.licht, taalVan = B.taalVan, uiL = B.uiL, bewaarRoot = B.bewaarRoot, infoVenster = B.infoVenster, vraagVenster = B.vraagVenster,
     isoNaarEu = B.isoNaarEu, vandaagIso = B.vandaagIso, ctAttr = B.ctAttr, eurAttr = B.eurAttr, getalSoort = B.getalSoort, leesGetal = B.leesGetal, getalFout = B.getalFout, evZeg = B.evZeg, evWeg = B.evWeg, evUitslag = B.evUitslag, evHerstel = B.evHerstel, evVraag = B.evVraag, evWs = B.evWs;
-  var inId = /^[a-z_]+\.[a-z0-9_]+$/, SETUP = 'sensor.hesc_v4_setup', CONTRACT = 'sensor.hesc_contract_bron', KIES_MAX = 10, BALK_MS = 10000, LAADTIJD = 300000;
+  var inId = /^[a-z_]+\.[a-z0-9_]+$/, SETUP = 'sensor.hesc_v4_setup', CONTRACT = 'sensor.hesc_contract_bron', KIES_MAX = 10, BALK_MS = 10000;
   var MAG = /^(number|switch|select|text|button)\.(hesc_v4_|hesc_contract_)/;  // this card only writes settings of EV-Control Pro itself
   var inSvg = function (pad, dik, cls, stijl) { return '<svg class="ic' + (cls ? ' ' + cls : '') + '"' + (stijl ? ' style="' + stijl + '"' : '') + ' viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + dik + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + pad + '"/></svg>'; };
   var IN_IC = { x: inSvg('M6 6l12 12M18 6L6 18', 2.4, '', 'margin:0'), dicht: inSvg('M9 5l7 7-7 7', 2.4, '', 'margin:0'), open: inSvg('M5 9l7 7 7-7', 2.4, '', 'margin:0'), ok: inSvg('M4 12.5l5 5L20 6.5', 3), let: inSvg('M12 4L2.5 20h19zM12 10v4.5M12 17.4v.1', 2.4) };
@@ -18,6 +18,17 @@
   var inDec = function (stap) { var s = String(stap); return s.indexOf('e-') > 0 ? 3 : s.indexOf('.') >= 0 ? s.split('.')[1].length : 0; };
   var inGen = function (k) { return String(k).replace(/^(src_)?ev[12]_/, '$1evX_').replace(/^(src_)?charger[12]_/, '$1chargerX_'); };  // ev1_colour -> evX_colour: the key of a setting that every car has
   var FC = 'sensor.hesc_v4_price_forecast';
+  // the result of the check comes from the app and is pushed when something changes: one question for the whole page
+  var uit = null, gevraagd = null;
+  var uitslag = function (el) {
+    var c = (el._h || {}).connection;
+    if (c && c.subscribeMessage && gevraagd !== c) {
+      gevraagd = c;
+      c.subscribeMessage(function (m) { uit = m; window.dispatchEvent(new CustomEvent('hesc-controle')); }, { type: 'hesc_v4/check/subscribe' })
+        .catch(function () { setTimeout(function () { gevraagd = null; window.dispatchEvent(new CustomEvent('hesc-controle')); }, 30000); });  // the app is still starting: ask again
+    }
+    return (uit && uit[el._tl()]) || [];
+  };
   var KLEUR = { light_blue: '#3fc8f4', salmon: '#ff8a65', pink: '#f06292', copper: '#b87333' };
   // one change: [domain, service, data], or ['@ws', command, data] for a choice of the installation (a sensor is no entity)
   var stuur = function (h, c) { if (c[0] !== '@ws') return evVraag(h, c[0], c[1], c[2]); return evWs(h, Object.assign({ type: c[1] }, c[2])).then(function (r) { if (r && r.was) stuur.was = r.was; return r; }); };
@@ -330,7 +341,7 @@
       return p ? this._zin(L('EV-Control Pro kent dit contract. Je hoeft niets in te vullen.', 'EV-Control Pro knows this contract. You do not have to fill in anything.', 'EV-Control Pro kennt diesen Vertrag. Du musst nichts eintragen.'), [nu, opbouw, straks], true)
         : this._zin(L('Kijk de regels hieronder na.', 'Check the rows below.', 'Prüfe die Zeilen unten.'), [L('EV-Control Pro kent van deze leverancier niet alles zeker. Vergelijk met je contract.', 'EV-Control Pro does not know everything about this supplier for sure. Compare it with your contract.', 'EV-Control Pro kennt von diesem Anbieter nicht alles sicher. Vergleiche es mit deinem Vertrag.'), nu, opbouw]);
     }
-    // the prices of today and tomorrow and what EV-Control Pro expects after that (24-12-2026, back from the old page Laadplan). Only when there are expected prices
+    // the prices of today and tomorrow and what EV-Control Pro expects after that. Only when there are expected prices
     _prijsRijen() {  // {rij: [{t, e, ct, fc}], tot: end of the last known price}, or null when nothing is expected
       var a = this._at('sensor.hesc_v4_prices'), f = this._at(FC), nu = Date.now(), maak = function (fc) { return function (p) { return { t: Date.parse(p.start), e: Date.parse(p.end), ct: Number(p.value) * 100, fc: fc }; }; }, heel = function (p) { return p.e > p.t && isFinite(p.ct); }, l = function (x) { return Array.isArray(x) ? x : []; }, vol = function (x, y) { return l(x).length ? x : l(y); };
       var rij = vol(a.allin_today, a.raw_today).concat(vol(a.allin_tomorrow, a.raw_tomorrow)).map(maak(false)).filter(heel), tot = rij.reduce(function (m, p) { return Math.max(m, p.e); }, 0), fc = vol(f.forecast_allin, f.forecast).map(maak(true)).filter(heel).filter(function (p) { return p.t >= tot && p.e > nu; });
@@ -384,7 +395,7 @@
       var L = this._Lx(), self = this, vol = n.velden.filter(function (k) { return self._w(k); }).length, set = (this._vind || {}).phase_set || {}, ks = n.velden.map(function (k) { return self._meta(k).bron.key; }), kan = !vol && ks.every(function (q) { return set[q]; }); if (!this._vind) this._zoekBron(n.velden[0]);
       x.tekst = vol === 3 ? L('drie sensoren', 'three sensors', 'drei Sensoren') : ''; x.au = vol === 3 ? r.au : L('nog niet ingevuld', 'not filled in yet', 'noch nicht ausgefüllt'); var u = this._v_zelf(r, n, x);
       if (kan) u.rest = '<div class="let"><div>' + esc(L('Gevonden bij je slimme meter: ', 'Found at your smart meter: ', 'Bei deinem Stromzähler gefunden: ') + ks.map(function (q) { return (self._sensor(set[q]) || { naam: set[q] }).naam; }).join(', ')) + '</div><div class="btns">' + this._knop('fasenja', '', esc(L('Overnemen', 'Use these', 'Übernehmen')), 'btn t') + '</div></div>' + (u.rest || '');
-      var ov = window.HescFasen ? window.HescFasen(this._h, 'sensor.hesc_v4_phase_advice') : ''; if (ov) u.rest = '<div data-fasen="1">' + ov + '</div>' + (u.rest || '');  // the phase overview: how the sun is spread over the phases (24-12-2026)
+      var ov = window.HescFasen ? window.HescFasen(this._h, 'sensor.hesc_v4_phase_advice') : ''; if (ov) u.rest = '<div data-fasen="1">' + ov + '</div>' + (u.rest || '');  // the phase overview: how the sun is spread over the phases
       return u;
     }
     // ---- control
@@ -396,7 +407,7 @@
       var L = this._Lx(), se = this._w('seasonal_threshold'), le = this._w('advice_auto'), self = this; x.tekst = this._palen().map(function (p) { return self._getal(p + '_p_start', self._w(p + '_p_start')); }).join(' · ');
       x.au = [se ? L('Volgt het seizoen', 'Follows the season', 'Folgt der Jahreszeit') : '', le ? L('leert zelf', 'learns by itself', 'lernt selbst') : ''].filter(Boolean).join(', ') || L('vaste waarden', 'fixed values', 'feste Werte'); var u = this._v_zelf(r, n, x); u.rest = this._advies() + (u.rest || ''); return u;
     }
-    _advies() {  // what EV-Control Pro learned from the charging sessions: the advice, the advised start threshold and when the advice was updated (24-12-2026)
+    _advies() {  // what EV-Control Pro learned from the charging sessions: the advice, the advised start threshold and when the advice was updated
       var L = this._Lx(), self = this, A = 'sensor.hesc_v4_advised_start_threshold', a = this._at(A), W = function (w) { return self._n(w, 0) + ' W'; }, leeg = function (s) { return !s || /^(unknown|unavailable|)$/.test(s.state); };
       var rij = function (id, naam, vet, klein) { return leeg(self._st('sensor.hesc_v4_' + id)) ? '' : '<div class="rij" data-lees="' + id + '"><div class="nm">' + esc(naam) + klein.filter(Boolean).map(function (k) { return '<small>' + esc(k) + '</small>'; }).join('') + '</div>' + (vet ? '<span class="pw"><b>' + esc(vet) + '</b></span>' : '') + '</div>'; };
       var s = this._st('sensor.hesc_v4_advice'), d = [], dag = function (iso) { var t = new Date(iso); return isNaN(t) ? '' : self._datum(t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2)); };
@@ -445,7 +456,7 @@
     _backup() { var a = this._at(this._meta('settings_restore').id), v = a.backup_created || this._at(this._meta('settings_backup').id).backup_created; return v ? String(v) : ''; }
     _backupTekst() { var v = this._backup(), m = /^(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d)/.exec(v); return m ? this._datum(m[1]) + ', ' + m[2] : v; }
     _v_backup() { var L = this._Lx(), b = this._backupTekst(); return { onder: '<small>' + esc(L('Laatste back-up: ', 'Last back-up: ', 'Letzte Sicherung: ') + (b || L('nog geen', 'none yet', 'noch keine'))) + '</small>', rest: '<div class="btns"><span data-veld="settings_backup">' + this._knop('actie', 'settings_backup', esc(L('Back-up maken', 'Make a back-up', 'Sicherung erstellen')), 'btn l', this._weg('settings_backup') ? ' disabled' : '') + '</span><span data-veld="settings_restore">' + this._knop('actie', 'settings_restore', esc(L('Terugzetten', 'Put back', 'Zurücksetzen')), 'btn t', !b || this._weg('settings_restore') ? ' disabled' : '') + '</span></div>' }; }
-    // the three forms to keep or share (24-12-2026: they stood in the window Rapport). U.deel = {v, bezig | fout | url, file, text}: what came out of the last tap, below its own button
+    // the three forms to keep or share U.deel = {v, bezig | fout | url, file, text}: what came out of the last tap, below its own button
     _v_delen() {
       var L = this._Lx(), u = this._U.deel, self = this, vorm = [['full', L('Volledige back-up', 'Full back-up', 'Vollständige Sicherung'), L('Alles, ook namen. Om zelf te bewaren of terug te zetten.', 'Everything, names too. To keep yourself or to restore.', 'Alles, auch Namen. Zum Selbst-Aufbewahren oder Wiederherstellen.')],
         ['anonymous', L('Anoniem om te delen', 'Anonymous, to share', 'Anonym zum Teilen'), L('Zonder namen en codes. Bovenaan staat wat je deelt.', 'Without names and codes. What you share is at the top.', 'Ohne Namen und Codes. Oben steht, was du teilst.')],
@@ -502,7 +513,7 @@
       if (p.length || xp.length) { var op = !!U.laag[id + ':zelf']; h += this._laagKnop(id + ':zelf', c.laagnaam.zelf, this._kortLijst(p.concat(xp)), op) + (op ? '<div data-laag="zelf"><div class="u lucht">' + esc(L('De app vult dit in. Je kunt het aanpassen en met één tik weer automatisch zetten.', 'The app fills this in. You can change it and set it back to automatic with one tap.', 'Die App füllt das aus. Du kannst es anpassen und mit einem Tippen wieder auf automatisch stellen.')) + '</div>' + this._rijenHtml(p) + this._rijenHtml(xp) + '</div>' : ''); }
       var wz = { meter: 'wzon', meld: 'wmeld', batterijen: bat ? 'batwiz' : '', sturen: this._dyn() ? 'wkans' : '' }[id];
       if (wz) h += '<div class="btns lucht">' + this._knop('stapvoor', wz, esc(L('Stap voor stap instellen', 'Set up step by step', 'Schritt für Schritt einstellen')), 'btn l') + '</div>';
-      if (id === 'ev') h += this._rijenHtml(z.filter(function (x) { return x.r.vorm === 'erbij'; }));  // 24-12-2026: the car and the charger first, adding one at the bottom
+      if (id === 'ev') h += this._rijenHtml(z.filter(function (x) { return x.r.vorm === 'erbij'; }));  // The car and the charger first, adding one at the bottom
       h += this._stdHtml(id);
       if (regels.some(function (r) { return self._wieVan(r).some(function (w) { return !self._regelNu(r, w).er; }); })) h += '<div class="f" data-allesrij="1"><div class="rij"><div class="nm">' + esc(L('Toon alles', 'Show everything', 'Alles anzeigen')) + '<small>' + esc(L('Laat ook zien wat niet bij jou hoort of niet meetelt. Dit geldt tot je het venster sluit.', 'Also shows what does not belong to your situation or does not count. This lasts until you close the window.', 'Zeigt auch, was nicht zu dir gehört oder nicht mitzählt. Das gilt, bis du das Fenster schließt.')) + '</small></div>' + this._schakel('', al, L('Toon alles', 'Show everything', 'Alles anzeigen'), 'alles') + '</div></div>';
       return h;
@@ -540,48 +551,9 @@
       var self = this; if (!this._vast) this._vast = Object.keys(this._M).map(function (k) { return self._M[k].id; }).filter(Boolean).concat([SETUP, 'sensor.hesc_v4_ev2_setup', CONTRACT, 'sensor.hesc_v4_prices', FC, 'sensor.hesc_v4_ev1_charge_plan', 'sensor.hesc_v4_ev2_charge_plan', 'sensor.hesc_v4_notification_phones', 'sensor.hesc_v4_solar_forecast_source', 'sensor.hesc_v4_phase_advice', 'sensor.hesc_v4_advice', 'sensor.hesc_v4_advised_start_threshold', 'sensor.hesc_v4_advice_updated'], ['sources', 'weather_station', 'charge_plan', 'home_battery_and_ev'].map(function (k) { return 'binary_sensor.hesc_v4_check_' + k; }));
       var uit = this._vast.slice(); Object.keys(this._M).forEach(function (k) { var m = self._M[k]; if (m.soort === '@sensor' || m.pick) self._delen(k).forEach(function (x) { if (inId.test(x) && uit.indexOf(x) < 0) uit.push(x); }); }); return uit;
     }
-    // ---- is everything all right? What EV-Control Pro reads now, part by part, and where to solve it
-    // [{id, naam, nu, mis: '' or 'rood' (without this the app cannot work) or 'oranje', regel}]; `missing` of the check sensors is what the app itself misses, the values are read here
-    _missing() {
-      var self = this, uit = {}, lees = function (id) { var a = self._at(id); return self._st(id) && self._st(id).state === 'off' ? String(a.missing || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean) : []; };
-      ['sources', 'weather_station', 'charge_plan', 'home_battery_and_ev'].forEach(function (k) { lees('binary_sensor.hesc_v4_check_' + k).forEach(function (x) { uit[x] = true; }); }); return uit;
-    }
-    // 24-12-2026: nothing is "not chosen yet" while Home Assistant starts, or while the sensor with our choices is still empty: then there is no result yet
-    _geladen() { var s = this._st(SETUP), st = ((this._h || {}).config || {}).state; return !!s && !/^(unavailable|unknown)$/.test(s.state) && (!st || st === 'RUNNING'); }
-    // a sensor that was chosen often comes a little later than EV-Control Pro itself (a charger or a car through the internet): for LAADTIJD after our start the main screen does not name it. The sensor with our choices keeps its state from the start on, so its last change is the start
-    _laadtNog() { var t = Date.parse((this._st(SETUP) || {}).last_changed || ''); return isFinite(t) && Date.now() - t < LAADTIJD; }
-    _check() {
-      var self = this, L = this._Lx(), M = this._missing(), uit = [], P = this._at('sensor.hesc_v4_prices'), zon = this._wanneer('zon'), hp = !!this._w('pv_and_grid_from_hpvc'); if (!this._geladen()) return uit;
-      var geen = L('nog niet gekozen', 'not chosen yet', 'noch nicht gewählt'), weg = L('geeft geen waarde', 'gives no value', 'liefert keinen Wert'), nietDaar = L('niet gevonden in Home Assistant', 'not found in Home Assistant', 'in Home Assistant nicht gefunden');
-      var straks = this._laadtNog(), meet = function (k) { var id = self._w(k), s = id && self._st(id); return self._weg(k) ? [L('wordt geladen', 'loading', 'wird geladen'), 0] : !id ? [geen, 1] : !s ? [nietDaar, 1] : /^(unavailable|unknown)$/.test(s.state) ? [weg, 1] : [self._sensor(id).v, 0]; }, rij = function (id, naam, nu, mis, regel, kort, leeg) { uit.push({ id: id, naam: naam, nu: nu, mis: mis || '', regel: regel, kort: kort || nu, straks: !!mis && !leeg && nu !== geen && straks }); };  // kort: the same without a name of the user, for a message to the developer; leeg: something is not chosen; straks: chosen, and may still come
-      // 24-12-2026: the car and the charger first, then the rest
-      this._autos().forEach(function (e) { var k = 'src_' + e + '_ev_soc_sensor', a = self._w(k) ? meet(k) : [L('geen sensor; de app vraagt de accustand', 'no sensor; the app asks for the battery level', 'kein Sensor; die App fragt nach dem Ladestand'), 0]; rij(e, self._naamVan(e), a[0], a[1] ? 'oranje' : '', 'e4@' + e); });
-      this._palen().forEach(function (p) {
-        var m = self._paalMist(p), k = 'src_' + p + '_', st = self._w(k + 'ev_connected_sensor'), los = self._delen(k + 'ev_disconnected_values').map(function (x) { return x.toLowerCase(); }), s = st && self._st(st), v = meet(k + 'ev_power_sensor'), stil = s && /^(unavailable|unknown)$/.test(s.state), sch = M['start/stop switch or charge-now value'] && p === 'charger1';
-        var nu = s ? (/^(off|false|no)$/i.test(s.state) || los.indexOf(String(s.state).toLowerCase()) >= 0 ? L('geen auto aangesloten', 'no car plugged in', 'kein Auto angeschlossen') : L('aangesloten', 'plugged in', 'angeschlossen')) + (v[1] ? '' : ', ' + v[0]) : self._weg(k + 'ev_connected_sensor') ? v[0] : '';
-        rij(p, self._naamVan(p), m.length ? m.map(function (x) { return self._klein(x[1]); }).join(', ') + L(' ontbreekt', ' missing', ' fehlt') : stil ? weg : v[1] ? L('laadvermogen ', 'charging power ', 'Ladeleistung ') + v[0] : sch ? L('start en stop ontbreekt', 'start and stop missing', 'Start und Stopp fehlt') : nu, m.length || stil || v[1] || sch ? 'rood' : '', 'e6@' + p, '', m.some(function (x) { return !self._w(x[0]); }) || !m.length && !stil && !v[1] && !!sch);
-      });
-      var net = meet('src_grid_power_sensor'); if (hp && net[1]) net = M['grid power sensor'] ? [weg, 1] : [L('via HPVC', 'through HPVC', 'über HPVC'), 0];
-      else if (!net[1] && /W$/.test(net[0])) { var gn = parseFloat(this._st(this._w('src_grid_power_sensor')).state), af = this._w('src_grid_export_positive') ? -gn : gn; net[0] = net[0].replace('-', '') + (af > 0 ? ' ' + L('afname', 'from the grid', 'Bezug') : af < 0 ? ' ' + L('teruglevering', 'to the grid', 'Einspeisung') : ''); }
-      rij('net', L('Slimme meter', 'Smart meter', 'Stromzähler'), net[0], net[1] ? 'rood' : '', 'm1');
-      if (zon) {
-        var pv = meet('src_pv_power_sensor'); if (hp && pv[1]) pv = M['PV power sensor'] ? [weg, 1] : [L('via HPVC', 'through HPVC', 'über HPVC'), 0]; rij('zon', L('Zonnepanelen', 'Solar panels', 'Solaranlage'), pv[0], pv[1] ? 'oranje' : '', 'm2');
-        var mo = meet('src_solar_tomorrow_sensor'), va = meet('src_solar_today_sensor'), geenV = !this._w('src_solar_today_sensor') && !this._w('src_forecast_now_sensor'), vm = geenV || M['solar forecast'] || M['solar forecast today'] || (this._w('src_solar_today_sensor') && va[1]);
-        rij('voorspel', L('Zonvoorspelling', 'Solar forecast', 'Solarprognose'), geenV ? geen : vm ? (va[1] ? va[0] : weg) : !mo[1] ? L('morgen ', 'tomorrow ', 'morgen ') + mo[0] : !va[1] ? L('vandaag ', 'today ', 'heute ') + va[0] : L('bekend', 'known', 'bekannt'), vm ? 'oranje' : '', 'm3');
-        if (this._w('use_weather_station')) { var ws = meet('src_irradiance_sensor'); rij('weer', L('Weerstation', 'Weather station', 'Wetterstation'), ws[0], ws[1] || M['irradiance sensor'] ? 'oranje' : '', 'm5'); }
-      }
-      if (M['HPVC entities']) rij('hpvc', 'HPVC', nietDaar, 'oranje', 'm4');
-      if (this._dyn()) {
-        var ps = this._st('sensor.hesc_v4_prices'), mor = (P.allin_tomorrow || P.raw_tomorrow || []).length > 0, pw = !ps || /^(unknown|unavailable)$/.test(ps.state);
-        rij('prijs', L('Prijzen', 'Prices', 'Preise'), P.today_missing ? L('de bron heeft geen prijzen voor vandaag', 'the source has no prices for today', 'die Quelle hat keine Preise für heute') : pw || M['price sensor'] ? L('nog geen prijzen', 'no prices yet', 'noch keine Preise') : mor ? L('bekend tot en met morgen', 'known up to and including tomorrow', 'bekannt bis einschließlich morgen') : L('bekend tot vanavond 24:00', 'known until tonight 24:00', 'bekannt bis heute 24:00'), P.today_missing || pw || M['price sensor'] ? 'oranje' : '', 'c20');
-      }
-      if (this._wanneer('bat')) {
-        var ds = this._delen('home_battery_soc_sensors'), dp = this._delen('home_battery_power_sensors'), dood = ds.concat(dp).filter(function (x) { var q = self._st(x); return !q || /^(unavailable|unknown)$/.test(q.state); }), gm = ds.map(function (x) { return parseFloat((self._st(x) || {}).state); }).filter(isFinite), gr = M['home battery size'];
-        rij('batterij', L('Thuisbatterij', 'Home battery', 'Hausbatterie'), dood.length ? (this._sensor(dood[0]) || { naam: dood[0] }).naam + ' ' + (this._st(dood[0]) ? weg : nietDaar) : gr ? L('grootte ontbreekt', 'size missing', 'Größe fehlt') : gm.length ? this._n(gm.reduce(function (a, x) { return a + x; }, 0) / gm.length, 0) + ' %' : L('geen accustand', 'no charge level', 'kein Ladestand'), dood.length || gr ? 'oranje' : '', gr && !dood.length ? 'b3' : dood.length && ds.indexOf(dood[0]) < 0 ? 'b2' : 'b1', dood.length ? (this._st(dood[0]) ? weg : nietDaar) : '', !!gr && !dood.length);
-      }
-      var T = this._at('sensor.hesc_v4_notification_phones').phones || [], tel = [].concat.apply([], this._autos().map(function (e) { return self._delen(e + '_notify_services'); })).filter(function (x, i, a) { return a.indexOf(x) === i; }), kwijt = T.length ? tel.filter(function (x) { return /^notify\.mobile_app_/.test(x) && !T.some(function (p) { return p.service === x; }); }) : [];
-      rij('meld', L('Meldingen', 'Notifications', 'Benachrichtigungen'), kwijt.length ? this._telNaam(kwijt[0]) + ' ' + nietDaar : tel.map(function (x) { return self._telNaam(x); }).join(', ') || L('geen telefoon', 'no phone', 'kein Telefon'), kwijt.length ? 'oranje' : '', 'n1', kwijt.length ? nietDaar : ''); return uit;
-    }
+    // ---- is everything all right? The app works it out (check.py); this card only shows it, and where to solve each part
+    // [{id, naam, nu, mis: '' or 'rood' (without this the app cannot work) or 'oranje', regel, kort, straks}]; empty = no result yet
+    _check() { return (window.HescUitslag || uitslag)(this); }
     _checkNaam() { return this._Lx()('Controleer mijn installatie', 'Check my installation', 'Meine Installation prüfen'); }
     _checkKnop() {
       var L = this._Lx(), k = this._check(), m = k.filter(function (x) { return x.mis; }), rood = m.some(function (x) { return x.mis === 'rood'; }), x = m.filter(function (y) { return y.mis === 'rood'; })[0] || m[0];
@@ -641,7 +613,7 @@
         P.setAttribute('style', 'position:fixed;inset:0;z-index:' + Z_POP); bewaarRoot(P.attachShadow({ mode: 'open' })); this._luister(P.shadowRoot); document.body.appendChild(P); if (window.HescKleur && window.HescKleur.kleed) window.HescKleur.kleed(P);
       }
       P.shadowRoot.innerHTML = '<style>' + IN_CSS + '</style><div class="pop ind' + this._licht() + '" data-id="' + U.open + '" role="dialog" aria-modal="true" aria-label="' + esc(tn) + '"><div class="pan" style="width:min(' + (U.open === 'controle' ? 820 : 640) + 'px,100%)"><div class="pkop"><button class="terug evc-tik" data-d="dicht" data-a="">‹ ' + esc(this._c.los ? L('Terug', 'Back', 'Zurück') : L('Terug naar de tegels', 'Back to the tiles', 'Zurück zu den Kacheln')) + '</button><button class="x evc-tik" data-d="dicht" data-a="" aria-label="' + esc(L('Sluiten', 'Close', 'Schließen')) + '">' + IN_IC.x + '</button></div>' + this._inhoud(U.open) + '</div></div>' + (U.toast ? '<div class="toast ind' + this._licht() + (this._od ? ' hoog' : '') + '" role="status">' + esc(U.toast) + '</div>' : '');
-      P.shadowRoot.querySelector('.pop').addEventListener('click', function () {});  // our own (24-12-2026): an iPhone gives no click on a plain layer, unless it listens itself; without this a tap next to the window closed nothing there
+      P.shadowRoot.querySelector('.pop').addEventListener('click', function () {});  // An iPhone gives no click on a plain layer, unless it listens itself; without this a tap next to the window closed nothing there
       if (!this._stem) { this._stem = document.createElement('div'); this._stem.className = 'vh'; this._stem.setAttribute('role', 'status'); } P.shadowRoot.querySelector('.pop').appendChild(this._stem); this._toonBalk();  // the voice for a screen reader is one element that stays, else a change is not read out
       if (foc) this._focusOp(P.shadowRoot, foc); this._typMeld();
     }
@@ -736,7 +708,7 @@
       if (m.soort === '@sensor' || m.pick) return String(v || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean).map(function (x) { return (self._sensor(x) || { naam: x }).naam; }).join(', ') || L('leeg', 'empty', 'leer'); return v ? String(v) : L('leeg', 'empty', 'leer');
     }
     _rijen(calls) { var self = this, L = this._Lx(), v = this._verandert(calls); return v.volg.map(function (k) { return self._rijNaam(k) + ': ' + self._waardeTekst(k, v.voor[k]) + L(' wordt ', ' becomes ', ' wird ') + self._waardeTekst(k, v.na[k]); }); }
-    _vraagWat(d, a, b, el) {  // the question of a button: {kop, tekst, ja, rood, rijen: function () -> what changes}
+    _vraagWat(d, a, b, el) {  // the question of a button: {kop, tekst, ja, rood, rijen: function -> what changes}
       var self = this, L = this._Lx(), rijen = function () { return self._rijen(self._vang(function () { this._voer(d, a, b, el); }, true).calls); }, V = L('Je huidige instellingen worden vervangen. De app maakt eerst een back-up.', 'Your current settings are replaced. The app makes a back-up first.', 'Deine jetzigen Einstellungen werden ersetzt. Die App erstellt zuerst eine Sicherung.');
       switch (d) {
         case 'stuur': return { kop: L('Sturen aanzetten?', 'Switch on Steer?', 'Steuern einschalten?'), tekst: [L('EV-Control Pro start en stopt het laden dan echt.', 'EV-Control Pro will then really start and stop charging.', 'EV-Control Pro startet und stoppt das Laden dann wirklich.')], ja: L('Sturen aanzetten', 'Switch on Steer', 'Steuern einschalten') };
@@ -768,7 +740,7 @@
       var v = this._vang(f), h = this._h, self = this, vn = this._vn; if (!v.calls.length) return v.r;
       if (h.connected === false) { evZeg(h, this._c, this._foutNamen(v.calls), { geen: true }, !!this._od); this._waar(); return v.r; }
       var w = this._verandert(v.calls), los = v.calls.length > 1 ? v.calls.map(function (c) { return self._verandert([c]); }) : [w];
-      evUitslag(v.calls.map(function (c) { return stuur(h, c); }), function (u) {  // (23-12-2026) the bar with Undo only comes when Home Assistant did it; else the app says what was not changed
+      evUitslag(v.calls.map(function (c) { return stuur(h, c); }), function (u) {  // the bar with Undo only comes when Home Assistant did it; else the app says what was not changed
         if (u.stil) { evZeg(h, self._c, self._foutNamen(v.calls), { stil: true }, !!self._od); return; } if (u.laat) evWeg();
         if (!u.ok) {
           var mis = u.mis.map(function (x) { return x[0]; }), goed = los.filter(function (x, i) { return mis.indexOf(i) < 0; });
@@ -956,10 +928,11 @@
     _opNaam(e) { var d = (e && e.detail) || {}; if (d.regel && this._R[String(d.regel).split('@')[0]]) this._naar(d.regel); else if (d.tegel && (this._T[d.tegel] || d.tegel === 'controle')) { this._openVenster(d.tegel); this._render(); } }  // another part of the app asks for a tile or a row
     connectedCallback() {
       var self = this; if (this._kd) return; this._kd = function (e) { self._esc(e); }; this._wl = function (e) { if (self._h) self._opNaam(e); };
-      document.addEventListener('keydown', this._kd, true); window.addEventListener('hesc-tegel', this._wl); if (this._h) this._render();
+      this._wc = function () { if (self._h && self.shadowRoot) self._render(); };
+      document.addEventListener('keydown', this._kd, true); window.addEventListener('hesc-tegel', this._wl); window.addEventListener('hesc-controle', this._wc); if (this._h) this._render();
     }
     disconnectedCallback() {
-      document.removeEventListener('keydown', this._kd, true); window.removeEventListener('hesc-tegel', this._wl); this._kd = this._wl = null;
+      document.removeEventListener('keydown', this._kd, true); window.removeEventListener('hesc-tegel', this._wl); window.removeEventListener('hesc-controle', this._wc); this._kd = this._wl = null;
       [this._tm, this._tt, this._th, this._zt].forEach(clearTimeout); this._balkWeg(); this._tm = null; if (this._pop) { this._pop.remove(); this._pop = null; } if (this._U) this._U.open = null; if (this._vraag) this._vraag.dicht(false);
     }
   }

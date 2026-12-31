@@ -1,10 +1,10 @@
-/* EV-Control Pro: the window "Iets melden" (23-12-2026, example page and house style approved by ; since 24-12-2026 with the way of working of the same window of Batterijplan Pro, as a copy of our own).
+/* EV-Control Pro: the window "Iets melden" (it works like the same window of Batterijplan Pro, under our own names).
  *
  * A bug, a wish or a new device. The message opens filled in on GitHub, or is copied for Discord; the user always presses send there. EV-Control Pro never sends anything itself.
  * With a message go the details for the developer: a short summary (GEGEVENS below) and, with a bug, the whole block: the data of the report "Anoniem om te delen" (export.maker, asked with hesc_v4/report/details). Everything can be read before anything
  * opens. Only numbers, yes or no, words of our own and names from our own lists go in it: never a name of a car, a sensor, a phone, a place or an address, never an entity id, never a text the user typed in the settings, and never when somebody leaves:
  * no ready time, no time of plugging in or out and no holiday. Does the block fit in the link, then all of it goes along; is it too long, then it goes by the clipboard to an empty place in the message.
- * release/test_hesc_melden.mjs and release/test_hesc_melden_gegevens.py fill every state with a secret and look for it. */
+ * The tests fill every state with a secret and look for it. */
 (function () {
   if (window.HescMelden) return;
   var LINK = 7000;  // GitHub refuses a link of about 8,000 characters. The address of GitHub: HescBasis.REPO
@@ -65,7 +65,7 @@
   // half an emoji (a text cut in the middle of one) makes encodeURIComponent stop with an error: it is left out
   function heel(tx) { return String(tx).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]|[\uD800-\uDFFF]/g, function (m) { return m.length === 2 ? m : ''; }); }
 
-  // the window itself is the code of Batterijplan Pro, as a copy of our own with our own names, texts and details; release/test_hesc_code_bp.py lays both next to each other.
+  // the window itself is built like that of Batterijplan Pro, with our own names, texts and details.
   // h: Home Assistant now; cfg: the settings card of the dashboard (for what differs from the standard)
   window.HescMelden = function (h, cfg) {
     if (document.querySelector('[data-hescmelden]')) return;

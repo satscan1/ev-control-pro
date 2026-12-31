@@ -1,4 +1,4 @@
-// EV-Control Pro's own dashboard cards (since 3.0.0): no button-card, apexcharts-card, card-mod or kiosk-mode
+// EV-Control Pro's own dashboard cards: no button-card, apexcharts-card, card-mod or kiosk-mode
 // needed. Loaded by the integration on every page (`/hesc_v4_frontend/hesc-cards.js?v=<version>`), so
 // the cards are in the card picker after a restart and a new version is loaded right after an update.
 //
@@ -115,7 +115,7 @@ const boot = () => {
     "This dashboard comes from the EV-Control Pro integration. Install EV-Control Pro (Marketplace → EV-Control Pro), add it under *Settings → Devices & services*, restart Home Assistant and open this page again.":
       "Dieses Dashboard kommt aus der Integration EV-Control Pro. Installiere EV-Control Pro (Marketplace → EV-Control Pro), füge es unter *Einstellungen → Geräte & Dienste* hinzu, starte Home Assistant neu und öffne diese Seite erneut.",
   };
-  // 17-12-2026: texts of the experiment window "Auto uit thuisbatterij" (card hesc-auto-batterij)
+  // Texts of the experiment window "Auto uit thuisbatterij" (card hesc-auto-batterij)
   Object.assign(TEXTS.nl, {
     "Tonight the car charges {kwh} kWh from the home battery ({van}-{tot}, up to {kw} kW), the rest from the grid.": "Vannacht laadt de auto {kwh} kWh uit de thuisbatterij ({van}-{tot}, tot {kw} kW), de rest van het net.",
     "That pays off because grid power is then more expensive than {prijs} ct.": "Dat loont omdat stroom van het net dan duurder is dan {prijs} ct.",
@@ -216,7 +216,7 @@ const boot = () => {
 
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const pad = (n) => String(n).padStart(2, "0");
-  // 18-12-2026: "charging on sun" has one green everywhere: the house green of Batterijplan Pro (--bp-groen)
+  // "charging on sun" has one green everywhere: the house green of Batterijplan Pro (--bp-groen)
   const SUN_GREEN = "var(--bp-groen,#66bb6a)";
   const hm = (d) => pad(d.getHours()) + ":" + pad(d.getMinutes());
   const fmtW = (v) => (Number.isFinite(v) ? Math.round(v).toLocaleString(LANG) + " W" : "—");
@@ -478,10 +478,10 @@ const boot = () => {
   class HescSolarChart extends HescChart {
     static getStubConfig() { return { title: "Solar forecast vs actual · EV", icon: "hesc:zon" }; }
     _watch() { return [this.id("pv_diag"), this.id("forecast_diag"), this.id("p_start"), this.id("solar_series")].concat(this._cars().map((c) => c.diag)); }
-    // decision 07-11-2026 22:52: one charging area per car, each in the car's own colour (the second only when it exists)
+    // One charging area per car, each in the car's own colour (the second only when it exists)
     _cars() {
       const st = (this._hass || {}).states || {}, nm = (k, d) => ((st[`text.hesc_v4_${k}_car_name`] || {}).state) || d;
-      // per car its own charging power (rekenchat caf95a0: sensor.hesc_v4_evN_ev_charging_power); the old v2 diagnostic as fallback
+      // per car its own charging power (sensor.hesc_v4_evN_ev_charging_power); the old v2 diagnostic as fallback
       const p1 = "sensor.hesc_v4_ev1_ev_charging_power", p2 = "sensor.hesc_v4_ev2_ev_charging_power";
       const out = [{ diag: st[p1] ? p1 : this.id("ev_diag"), col: this._evCol("ev1"), name: nm("ev1", tr("EV")), gid: this._gid + "a" }];
       if (st[p2]) out.push({ diag: p2, col: this._evCol("ev2"), name: nm("ev2", "EV 2"), gid: this._gid + "b" });
@@ -493,7 +493,7 @@ const boot = () => {
         { value: fmtW(v("pv_diag")), name: tr("Solar"), color: "#F59E0B" },
         { value: fmtW(v("forecast_diag")), name: tr("Forecast"), color: "#8B5CF6" },
       ].concat(this._cars().map((c) => { const x = Number((this._hass.states[c.diag] || {}).state); return { value: fmtW(Number.isFinite(x) ? x : NaN), name: this._cars().length > 1 ? c.name : tr("EV"), color: c.col }; })));
-      // 17-12-2026: the 5-minute means come from EV-Control Pro itself (sensor.hesc_v4_solar_series, attribute reeks): no history call at every opening.
+      // The 5-minute means come from EV-Control Pro itself (sensor.hesc_v4_solar_series, attribute reeks): no history call at every opening.
       // Only when that sensor is not there (a mix of versions) the chart asks the history as before.
       this._ser = this._reeks();
       if (this._ser) { this._draw(); return; }
@@ -515,7 +515,7 @@ const boot = () => {
         if (v === undefined) {
           const live = Number(((this._hass.states[id] || {}).state));
           v = b + step > now ? (Number.isFinite(live) && live >= 0 && live <= 50000 ? live : null) : null;  // a gap stays empty
-        } else if (v === null) v = 0;  // the series was there, this bucket had no value: zero, as before
+        } else if (v === null) v = 0;  // the series was there, this bucket had no value: zero
         out.push([Math.min(b + step / 2, now), v === null ? null : sign * v]);
       }
       return out;
@@ -567,7 +567,7 @@ const boot = () => {
     _chartOptions(width) {
       const x1 = Date.now(), x0 = x1 - 12 * 3600000;
       const series = [
-        // 11-11-2026: filled areas exactly as in v3 (forecast purple, sun orange, the car below the zero line); with
+        // Filled areas (forecast purple, sun orange, the car below the zero line); with
         // two cars each car gets its own colour, filled the same way
         { type: "area", color: "#8B5CF6", opacity: 0.45, points: this._pts("verwachting", this.id("forecast_diag"), x0, x1, 1) },
         { type: "area", color: "#F59E0B", opacity: 0.9, points: this._pts("zon", this.id("pv_diag"), x0, x1, 1) },
@@ -673,7 +673,7 @@ const boot = () => {
     }
     _update() {
       const src = (this.st("prices") || {}).attributes || {};
-      // v2.0.0: the unit in the title follows the currency (cents, öre, øre, pence); 3.0.0: also "(cent per kWh)"
+      // The unit in the title follows the currency (cents, öre, øre, pence); also "(cent per kWh)"
       const tt = this.shadowRoot.querySelector(".title .txt");
       const unit = /\((cents|cent|Cent) (per|pro) kWh\)/.exec(this._config.title || "");
       if (tt && unit) {
@@ -687,7 +687,7 @@ const boot = () => {
       this._draw();
     }
     _data() {
-      // the same rules as the control, as the previous price chart
+      // the same rules as the control
       const S = this._hass.states;
       const r = (S[this.id("plan")] || {}).attributes ? S[this.id("plan")].attributes.plan : null;
       let plan = null;
@@ -720,7 +720,7 @@ const boot = () => {
       };
       const sunW = (t) => { for (const x of rows) { const a = new Date(x.period_start).getTime(); if (t >= a && t < a + 1800000) return (parseFloat(x[fk]) || 0) * 1000; } return 0; };
       const src = (S[this.id("prices")] || {}).attributes || {};
-      const known = [...(src.allin_today || src.raw_today || []), ...(src.allin_tomorrow || src.raw_tomorrow || [])];  // 12-12-2026: the contract price, as the supplier shows it
+      const known = [...(src.allin_today || src.raw_today || []), ...(src.allin_tomorrow || src.raw_tomorrow || [])];  // The contract price, as the supplier shows it
       const last = known.length ? Math.max(...known.map((p) => new Date(p.end).getTime())) : 0;
       const fa = ((S[this.id("price_forecast")] || {}).attributes || {});
       const fc = (fa.forecast_allin || fa.forecast || [])
@@ -730,7 +730,7 @@ const boot = () => {
       const val = (p) => Math.round(p.value * 1000) / 10;
       const is = {
         grid: (p) => planned.has(tm(p)),
-        // 3.1.0: where the sun can start charging, the sun wins over a cheap chance (it is cheaper, and it is
+        // Where the sun can start charging, the sun wins over a cheap chance (it is cheaper, and it is
         // what EV-Control Pro really does), so that quarter is shown green only
         cheap: (p) => !p.fc && oppOn && !isNaN(thr) && p.value <= thr && !sunSkip(tm(p)) && !(sunW(tm(p)) >= start),
         sun: (p) => sunW(tm(p)) >= start,
@@ -757,7 +757,7 @@ const boot = () => {
         patterns: [{ id: "hescCheap", color: "#a855f7" }],
         series: [
           { type: "area", color: "#cbd5e1", opacity: 0.12, stroke: 2, points: s.price },
-          // 3.1.0: the expected (not yet published) prices get an almost empty area, so they read differently
+          // The expected (not yet published) prices get an almost empty area, so they read differently
           { type: "area", color: "#7b8494", opacity: 0.02, stroke: 2, dash: 5, points: s.expected },
           { type: "area", color: SUN_GREEN, opacity: 0.6, stroke: 0, points: s.sun },
           { type: "area", color: "#ff9800", opacity: 0.6, stroke: 0, points: s.hold },
@@ -868,11 +868,11 @@ const boot = () => {
       const vat = allIn ? 0 : sv(this.id("costs_vat"));
       const since = A.since ? new Date(A.since + "T00:00:00") : null;
       const today = new Date(); today.setHours(0, 0, 0, 0);
-      // 14-12-2026: charged outside the plan counts in the totals like any grid energy (the integration adds it to the days)
+      // Charged outside the plan counts in the totals like any grid energy (the integration adds it to the days)
       const conv = (r, dateStr) => ({ d: new Date(dateStr + "T12:00:00"), sun: Number(r[1]) || 0, grid: Number(r[2]) || 0,
-        gridCost: (r.length > 5 && r[5] !== null && isFinite(Number(r[5]))) ? Number(r[5]) : ((Number(r[3]) || 0) + (Number(r[2]) || 0) * mk) * (1 + vat / 100),  /* 21-11-2026: contract cost */ sunValue: (r.length > 6 && r[6] !== null && isFinite(Number(r[6]))) ? Number(r[6]) : (Number(r[1]) || 0) * feed /* 25-11-2026: contract feed-in */, noPrice: Number(r[4]) || 0,
+        gridCost: (r.length > 5 && r[5] !== null && isFinite(Number(r[5]))) ? Number(r[5]) : ((Number(r[3]) || 0) + (Number(r[2]) || 0) * mk) * (1 + vat / 100),  /* Contract cost */ sunValue: (r.length > 6 && r[6] !== null && isFinite(Number(r[6]))) ? Number(r[6]) : (Number(r[1]) || 0) * feed /* Contract feed-in */, noPrice: Number(r[4]) || 0,
       });
-      // decision 07-11-2026 23:31: with a second car its costs are added, and every total keeps the share per car
+      // With a second car its costs are added, and every total keeps the share per car
       const id2 = (this._config.entities || {}).costs2 || "sensor.hesc_v4_ev2_charging_costs";
       const A2 = states[id2] && (states[id2].attributes || {}).days ? states[id2].attributes : null;
       const carOf = (k) => ({ name: (states["text.hesc_v4_" + k + "_car_name"] || {}).state || k.toUpperCase(),
@@ -928,7 +928,7 @@ const boot = () => {
           const byDay = {}; days.forEach((x) => { if (x.d.getFullYear() === y && x.d.getMonth() === m) byDay[x.d.getDate()] = x; });
           const list = Object.values(byDay); const max = Math.max(...list.map((x) => x.sun + x.grid), 1);
           out += '<div style="font-size:14px;font-weight:600;margin-bottom:8px">' + MONTHS[m] + " " + y + "</div>";
-          // (voorstel A, replaces the 7-column calendar of 07-11-2026): the days of this month up
+          // The days of this month up
           // to today as the same tiles as Weeks/Months (at least 130 px wide), newest first, label "wo 25-11"
           out += '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px">';
           const p2 = (v) => String(v).padStart(2, "0");
@@ -971,7 +971,7 @@ const boot = () => {
       const avg = tot > 0 ? (a.gridCost + a.sunValue) / tot * 100 : 0;
       const box = (label, value, colour) => '<div style="flex:1;min-width:110px"><div style="font-size:11px;color:var(--secondary-text-color)">' + label +
         '</div><div style="font-size:20px;font-weight:700;color:' + colour + '">' + value + "</div></div>";
-      const how = (A.days || []).some((r) => r.length > 5) ? ({ nl: "energiecontract (all-in)", de: "Energievertrag (Endpreis)" }[String((this._hass.language || "en")).slice(0, 2)] || "energy contract (all-in)") /* 22-11-2026 */ : allIn ? tr("price as given by the price source (all-in)") : ("(" + lc(tr("Price")) + " + " + eur(mk) + " " + tr("mark-up") + ") × " + (1 + vat / 100).toFixed(3).replace(".", DEC) + " " + tr("VAT"));
+      const how = (A.days || []).some((r) => r.length > 5) ? ({ nl: "energiecontract (all-in)", de: "Energievertrag (Endpreis)" }[String((this._hass.language || "en")).slice(0, 2)] || "energy contract (all-in)")  : allIn ? tr("price as given by the price source (all-in)") : ("(" + lc(tr("Price")) + " + " + eur(mk) + " " + tr("mark-up") + ") × " + (1 + vat / 100).toFixed(3).replace(".", DEC) + " " + tr("VAT"));
       this._body.innerHTML = '<div style="font-size:12px;color:var(--secondary-text-color);margin-bottom:6px">' + tr("Totals") + " · " + scope +
         (since ? " · " + tr("counting since") + " " + since.toLocaleDateString(LANG === "de" ? "de-DE" : "nl-NL") : "") + "</div>" +
         '<div style="display:flex;flex-wrap:wrap;gap:12px">' +
@@ -1188,13 +1188,16 @@ const boot = () => {
     static getStubConfig() { return {}; }
     _watch() { return [this.id("ems_laadplan"), this.id("auto_exp"), this.id("shadow")]; }
     getCardSize() { return 6; }
+    // the shared plan is written only when there is news (or each quarter), so the age of Pro's value is counted on here
+    connectedCallback() { if (!this._klok) this._klok = setInterval(() => { if (this._hass) this._render(); }, 60000); }
+    disconnectedCallback() { clearInterval(this._klok); this._klok = null; }
     _render() {
       if (!this.shadowRoot) this.attachShadow({ mode: "open" });
       const S = this._hass.states, st = S[this.id("ems_laadplan")], aan = ((S[this.id("auto_exp")] || {}).state) === "on";
       const a = (st && st.state !== "unavailable" && st.state !== "unknown" && st.attributes) || null;
       const num = (x, d) => (typeof x === "number" && Number.isFinite(x) ? x.toLocaleString(LANG, { minimumFractionDigits: d, maximumFractionDigits: d }) : "–");
       const clock = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? "–" : hm(d); };
-      // 18-12-2026: consecutive quarters with the same source become one block from-to (as Batterijplan Pro's plan card does)
+      // Consecutive quarters with the same source become one block from-to (as Batterijplan Pro's plan card does)
       const blokken = (rows, keyOf) => {
         const out = [];
         rows.forEach((q) => {
@@ -1204,7 +1207,7 @@ const boot = () => {
         });
         return out;
       };
-      // 18-12-2026: the words Batterijplan Pro shares (Dutch codes) are shown in the language of the page
+      // The words Batterijplan Pro shares (Dutch codes) are shown in the language of the page
       const waarde = (x) => { const W = { actueel: "current", "niet-actueel": "not current", gezond: "healthy", geblokkeerd: "blocked", gefaald: "failed" }; return x ? tr(W[x] || x) : "–"; };
       const vak = (g, o, kleur) => '<div class="b" style="border-left:3px solid ' + kleur + '"><div class="g" style="color:' + kleur + '">' + esc(g) + '</div><div class="o">' + esc(o) + "</div></div>";
       const BAT = "#06b6d4", NET = "#94a3b8", MUTED = "var(--secondary-text-color)";
@@ -1222,7 +1225,7 @@ const boot = () => {
       if (!this._dl) { this._dl = true; const uit = (e) => { const x = e.target && e.target.closest ? e.target.closest("[data-i]") : null; if (x) { e.preventDefault(); this.dispatchEvent(new CustomEvent("hesc-uitleg", { bubbles: true })); } }; this.shadowRoot.addEventListener("click", uit); this.shadowRoot.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") uit(e); }); }
       let kop = kop0;
       if (a) {
-        // 17-12-2026: only what happens tonight, from the real values, and a status line when it only runs in shadow mode
+        // Only what happens tonight, from the real values, and a status line when it only runs in shadow mode
         const v0 = a.vrijgave && typeof a.vrijgave === "object" ? a.vrijgave : null;
         const bat = (Array.isArray(a.kwartieren) ? a.kwartieren : []).filter((q) => q.bron === "thuisbatterij");
         const REDEN = { experiment_uit: "the experiment is off", geen_pro: "Batterijplan Pro is not found", geen_waarde: "Batterijplan Pro shares no value yet", niet_actueel: "the value of Batterijplan Pro is not current",
@@ -1258,7 +1261,7 @@ const boot = () => {
         const vrij = Number(v.kwh) > 0;
         body += '<div class="r">' + vak(num(v.kwh, 2) + " kWh", tr("Free for the car"), vrij ? BAT : MUTED) + vak(clock(v.van) + " – " + clock(v.tot), tr("Time"), BAT) + "</div>";
         body += '<div class="w"><b>' + esc(tr("Quality")) + ":</b> " + esc(waarde(v.kwaliteit)) + " · <b>" + esc(tr("Health")) + ":</b> " + esc(waarde(v.gezondheid)) + " · <b>" + esc(tr("Age")) + ":</b> " +
-          (Number.isFinite(Number(v.leeftijd_s)) ? esc(num(Math.round(Number(v.leeftijd_s) / 60), 0) + " " + tr("min")) : "–") + "</div>";
+          (Number.isFinite(Number(v.leeftijd_s)) ? esc(num(Math.round((Number(v.leeftijd_s) + (Math.max(0, (Date.now() - new Date(a.laatst_berekend).getTime()) / 1000) || 0)) / 60), 0) + " " + tr("min")) : "–") + "</div>";
         const pk = Array.isArray(v.per_kwartier) ? v.per_kwartier : [];
         if (pk.length) {
           const bl = blokken(pk, () => "");
@@ -1304,7 +1307,7 @@ const boot = () => {
 
   // A dashboard opened while this file was still loading shows an (invisible) error card for each EV-Control Pro
   // card; Home Assistant replaces it once the card exists, but that signal is lost when the error card
-  // was not on the page yet at that moment. Ask those cards to rebuild for up to 60 seconds after loading (17-12-2026: was 10 seconds;
+  // was not on the page yet at that moment. Ask those cards to rebuild for up to 60 seconds after loading (10 seconds proved too short;
   // once per page for all EV-Control Pro files, also panel.js and the tile card).
   if (!window.__hescRescue) {
     window.__hescRescue = true;
