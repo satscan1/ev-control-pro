@@ -1,11 +1,11 @@
-"""Supplier profiles of the contract model (klus F): start values of the blocks per supplier. Data only, no Home Assistant imports.
+"""Supplier profiles of the contract model: start values of the blocks per supplier. Data only, no Home Assistant imports.
 
 A profile sets every block of the contract model in one go: what a profile does not name goes back to neutral (``NEUTRAL``). The values are start values of ``STAND``
 (a supplier changes them often): the screen calls them "automatisch" as long as the user does not change them, and "eigen waarde" after that. Amounts per kWh (EUR),
-percentages in %, limits in kWh per year. Prices of suppliers are as they publish them; Pro adds or removes no VAT on the feed-in side (docs 11).
+percentages in %, limits in kWh per year. Prices of suppliers are as they publish them; Pro adds or removes no VAT on the feed-in side.
 
-(22-12-2026, v1.2.0) ``PROFIELEN`` holds the values up to and including 31-12-2026, ``VANAF_2027`` only what changes on 1-1-2027 (``INGANG``). Nothing changes silently: only who chose the profile, or
-applied it again, since 1.2.0 (the hidden mark ``CONF_PROFILE_DAY``) gets the new values on that day, per quarter in local time, and only for a value that still is the one of the profile. Everybody else keeps
+``PROFIELEN`` holds the values up to and including 31-12-2026, ``VANAF_2027`` only what changes on 1-1-2027 (``INGANG``). Nothing changes silently: only who chose the profile, or
+applied it again, under these rules (the hidden mark ``CONF_PROFILE_DAY``) gets the new values on that day, per quarter in local time, and only for a value that still is the one of the profile. Everybody else keeps
 exactly what is stored and gets the proposal once (migrate.profile_proposal).
 """
 from __future__ import annotations
@@ -20,7 +20,7 @@ except ImportError:  # pragma: no cover
 STAND = "22-12-2026"
 INGANG = "2027-01-01"  # the first day (local) of the values in VANAF_2027
 
-# the blocks of the contract model at neutral: no bonus, one add-on, the basis market price plus add-on (what Pro did before the contract model)
+# the blocks of the contract model at neutral: no bonus, one add-on, the basis market price plus add-on
 NEUTRAL: dict[str, Any] = {
     "teruglever_basis": "markt_opslag", "teruglever_toeslag": 0.0, "toeslag_trap_kwh": 0, "toeslag_boven": 0.0, "teruglever_opslag_pct": 0.0,
     "bonus_aan": False, "teruglever_bonus": 0.0, "bonus_auto": False, "bonus_van": 8, "bonus_tot": 17, "bonus_alleen_positief": True, "bonus_max_kwh": 0, "bonus_jaar": "kalender", "bonus_max_basis": 0.0,
@@ -34,7 +34,7 @@ def _p(land: str, **kv: Any) -> dict[str, Any]:
 
 PROFIELEN: dict[str, dict[str, Any]] = {
     # ---- Nederland
-    # Zonneplan Dynamisch (published supplier tariff): afname = EPEX x 1,21 + inkoopvergoeding 0,02 incl. btw + energiebelasting; Pro telt btw op opslag en
+    # Zonneplan Dynamisch (contract): afname = EPEX x 1,21 + inkoopvergoeding 0,02 incl. btw + energiebelasting; Pro telt btw op opslag en
     # energiebelasting, dus hier zonder btw (0,02 / 1,21, op 5 decimalen). De energiebelasting staat niet in het profiel: die komt per jaar uit const.TAXES. Teruglevering = afnameprijs zonder energiebelasting (EPEX x 1,21 + 0,02), t/m 31-12-2026 plus de
     # energiebelasting tot het eigen verbruik (saldering). Zonnebonus 10 % van (EPEX + 0,02), zonsopkomst tot zonsondergang, alleen bij een positieve basis, tot 7500 kWh per kalenderjaar.
     # Vanaf 1-1-2027 is de teruglevering EPEX zonder btw; binnen de Zonnebonus (EPEX + 0,0165) x 1,10. Dat rekent prices.py uit de 0,02 incl. btw hieronder, voor iedereen met dit profiel.
@@ -48,7 +48,7 @@ PROFIELEN: dict[str, dict[str, Any]] = {
     "ANWB": _p("nl", teruglever_basis="markt"),
     "Coolblue": _p("nl", teruglever_basis="markt"),
     "Budget Energie": _p("nl", teruglever_basis="markt"),
-    "Vattenfall": _p("nl", teruglever_basis="markt"),  # (22-12-2026) new
+    "Vattenfall": _p("nl", teruglever_basis="markt"),  # new
     "Tibber": _p("nl", teruglever_basis="markt_opslag", teruglever_toeslag=-0.0248),
     "Vandebron": _p("nl", teruglever_basis="markt_opslag", teruglever_toeslag=-0.0136),
     "Eneco": _p("nl", teruglever_basis="markt_opslag", teruglever_toeslag=-0.0292),
@@ -58,7 +58,7 @@ PROFIELEN: dict[str, dict[str, Any]] = {
     "Energiek": _p("nl", teruglever_basis="markt_opslag", teruglever_toeslag=-0.0180),
     "Mega": _p("nl", teruglever_basis="markt_opslag", teruglever_toeslag=-0.0250),
     "Powerpeers": _p("nl", teruglever_basis="markt_opslag", teruglever_toeslag=-0.0248),
-    # ---- België: injectie op de maandindex van de beurs; Pro heeft geen bron voor die index, je vult hem zelf in (docs 11)
+    # ---- België: injectie op de maandindex van de beurs; Pro heeft geen bron voor die index, je vult hem zelf in
     "België: maandindex": _p("be", teruglever_basis="maandindex"),
     "Engie (België)": _p("be", teruglever_basis="maandindex", teruglever_bodem_aan=True, teruglever_bodem=0.0),
     "Luminus (België)": _p("be", teruglever_basis="maandindex", teruglever_bodem_aan=True, teruglever_bodem=0.0),
@@ -66,13 +66,13 @@ PROFIELEN: dict[str, dict[str, Any]] = {
     # ---- Duitsland: dynamisch met opslag; teruglevering tegen de vaste EEG-vergoeding (het bedrag staat in de instelling Vast terugleveringstarief)
     "Duitsland: dynamisch met EEG-vergoeding": _p("de", teruglever_basis="vast"),
 }
-# What changes in a profile on 1-1-2027 (F and I); a profile that is not here stays the same: Frank Energie without Slim Terugleveren, Greenchoice, Essent, ANWB, Coolblue, Vattenfall, ...
+# What changes in a profile on 1-1-2027; a profile that is not here stays the same: Frank Energie without Slim Terugleveren, Greenchoice, Essent, ANWB, Coolblue, Vattenfall, ...
 # Zonneplan is not here: its new rule goes in by itself on that day (prices.zonder_btw). Only settings that a price model reads per quarter (engine.price_model).
 VANAF_2027: dict[str, dict[str, Any]] = {
     "Frank Energie (met Slim Terugleveren)": {"teruglever_toeslag": 0.0150},
     "NextEnergy": {"bonus_aan": False},  # no Zonnebonus for a home with a battery
     "Budget Thuis (vanaf 2027)": {"bonus_ook_batterij": False},  # the bonus does not count for power from the battery
-    "Innova": {"teruglever_toeslag": 0.0050},  # up to 5,000 kWh; above it -0.02178 as it was
+    "Innova": {"teruglever_toeslag": 0.0050},  # up to 5,000 kWh; above it -0.02178
     "Tibber": {"teruglever_toeslag": 0.0},
     "Vandebron": {"teruglever_toeslag": -0.0213},
     "Eneco": {"teruglever_toeslag": -0.0224},
@@ -81,14 +81,14 @@ VANAF_2027: dict[str, dict[str, Any]] = {
     "Mega": {"teruglever_toeslag": -0.0303},
     "Powerpeers": {"teruglever_toeslag": -0.0121},
 }
-# (22-12-2026, , E1) The legal minimum of the feed-in price as the supplier applies it: (first day, last day, part of the bare supply tariff = market price + purchase fee, without VAT and energy tax). Zonneplan
+# The legal minimum of the feed-in price as the supplier applies it: (first day, last day, part of the bare supply tariff = market price + purchase fee, without VAT and energy tax). Zonneplan
 # applies it per quarter and not in a quarter with a negative market price. The law (Energiewet art. 2.34 lid 9, until 1-1-2030) holds for every supplier but names no period, and how the others apply it is not known:
 # a supplier that is not here has no such rule in Pro. This is no setting: it only counts together with the rule of the supplier itself (prices.zonder_btw).
 WETTELIJK_MIN: dict[str, tuple[str, str, float]] = {"Zonneplan": ("2027-01-01", "2029-12-31", 0.5)}
 
 
-# (23-12-2026) The kind of contract, only where the profile says so itself: Zonneplan Dynamisch (docs 11) and the German profile with "dynamisch" in its name. Every other profile only holds what is paid
-# for feed-in; the project does not say which kinds of contract such a supplier sells, so the screen asks and fills in nothing.
+# The kind of contract, only where the profile says so itself: Zonneplan Dynamisch and the German profile with "dynamisch" in its name. Every other profile only holds what is paid
+# for feed-in; which kinds of contract such a supplier sells is not known, so the screen asks and fills in nothing.
 SOORT: dict[str, str] = {"Zonneplan": "dynamisch", "Duitsland: dynamisch met EEG-vergoeding": "dynamisch"}
 
 
@@ -97,7 +97,7 @@ def wettelijk_min(naam: Any) -> tuple[str, str, float] | None:
     return next((v for k, v in WETTELIJK_MIN.items() if k.casefold() == n), None)
 
 
-# (22-12-2026) said with every amount that is not certain
+# said with every amount that is not certain
 ONZEKER = "De leverancier noemt dit bedrag niet openbaar of bronnen verschillen erover: vergelijk het met je eigen contract."
 NOTES: dict[str, str] = {
     "Frank Energie (met Slim Terugleveren)": "Het percentage is ongeveer 15 procent en geldt alleen als Slim Terugleveren aanstaat. " + ONZEKER,
@@ -109,7 +109,7 @@ NOTES: dict[str, str] = {
 }
 
 
-# (23-12-2026) one short line for the overview of Contract and prices: only what the values themselves do not say. The long NOTES are not on that screen any more.
+# one short line for the overview of Contract and prices: only what the values themselves do not say. The long NOTES are not shown there.
 KORT: dict[str, str] = {"Frank Energie (met Slim Terugleveren)": "De bonus geldt alleen als Slim Terugleveren aanstaat.",
                         "Budget Thuis (vanaf 2027)": "Dit contract begint in 2027.",
                         "Duitsland: dynamisch met EEG-vergoeding": "Niets krijgen bij een negatieve beursprijs geldt voor nieuwe installaties."}
@@ -151,7 +151,7 @@ def nieuw(opts: dict[str, Any]) -> dict[str, Any]:
 
 
 def nog(opts: dict[str, Any], dag: str) -> dict[str, Any]:
-    """What has to lie over the stored settings on day ``dag`` (ISO, local): the values from 1-1-2027, for who chose the profile since 1.2.0 and before that day. {} for everybody else."""
+    """What has to lie over the stored settings on day ``dag`` (ISO, local): the values from 1-1-2027, for who chose the profile under these rules and before that day. {} for everybody else."""
     gekozen = str(opts.get(CONF_PROFILE_DAY) or "")
     return nieuw(opts) if gekozen and gekozen < INGANG <= dag else {}
 

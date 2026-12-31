@@ -2,7 +2,7 @@
 
 Pro finds the price source by itself: it looks at the entities of the price integrations and says per source whether Pro can READ the prices now.
 
-* readable: a sensor that carries the price list in an attribute (Nord Pool from HACS, Energi Data Service, EPEX Spot, ENTSO-e, or a sensor of your own with such a list);
+* readable: a sensor that carries the price list in an attribute (Nord Pool from the Marketplace, Energi Data Service, EPEX Spot, ENTSO-e, or a sensor of your own with such a list);
 * found, read through an action: the integrations that hand out their prices only through an action (EnergyZero, EasyEnergy, Tibber, the official Nord Pool). Pro reads them with
   the one price call of ``pricefetch.py``; ``fetch_plan`` and ``fetch_rows`` here describe that call (nothing in this file makes it) and ``fetch_div`` the unit of the answer.
 
@@ -63,7 +63,7 @@ def detect(entities: list[dict[str, Any]]) -> list[dict[str, Any]]:
         for s in SOURCES:
             if e.get("platform") not in s.platforms or s.key in found:
                 continue
-            # does this sensor carry the price list of a readable source of the same integration? Then it is that source (Nord Pool from HACS), never the action-only one
+            # does this sensor carry the price list of a readable source of the same integration? Then it is that source (Nord Pool from the Marketplace), never the action-only one
             listed = any(a in attrs for r in SOURCES if r.readable and e.get("platform") in r.platforms for a in r.attrs)
             if s.readable and not any(a in attrs for a in s.attrs) or (not s.readable and listed):
                 continue
