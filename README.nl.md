@@ -18,7 +18,7 @@ te stellen, met een eigen paneel in Home Assistant en met **twee auto's en twee 
 
 <p align="center"><img src="https://raw.githubusercontent.com/satscan1/ev-control-pro/main/docs/images/infographic-nl.png" width="100%" alt="EV-Control Pro in één oogopslag"></p>
 
-> **Nieuw in 5.1.0 "Station to Station": de auto voorop.** Een nieuw hoofdscherm, instellingen in negen tegels, een nieuwe uitleg en een rapport dat bij je auto begint. Het schakelen van je laadpaal blijft hetzelfde, net als je instellingen, entiteiten en geschiedenis. Alles wat nieuw is, staat in de [CHANGELOG](CHANGELOG.md).
+> 🎆 **Gelukkig nieuwjaar!** · **Nieuw in 5.2.2 "Backbone": op tijd en geladen.** Met "Aansluiten op EMS" aan deelt EV-Control Pro per auto hoe vol hij is, wat hij deed en wat hij gaat doen. De grafiek is rustiger en het dashboard opent meteen donkerblauw. Alles wat nieuw is, staat in de [CHANGELOG](CHANGELOG.md).
 
 Het paneel volgt de taal van je Home Assistant-profiel: Nederlands, Duits, en Engels voor alle andere talen.
 
@@ -34,7 +34,7 @@ De bedragen op de plaat zijn voorbeeldcijfers.
 6. **Verwachte laadkosten samen**: wat het geplande laden kost, met daaronder het bedrag per auto.
 7. **Accu nu → doel**: laadniveau van elke auto nu en waar hij naartoe gaat.
 8. **Grafiek**: stroomprijs, accu van elke auto en de zonverwachting, van nu tot morgen.
-9. **Balk onder de grafiek**: per kwartier wanneer elke auto laadt, en wanneer er genoeg zon is.
+9. **Balken onder de grafiek**: per kwartier wanneer elke auto laadt.
 10. **Komende week**: per auto de vertrektijd en het gewenste laadniveau per dag.
 
 Ontbreekt er iets? Dan staat er boven de grafiek een regel met wat het is. Tik erop om het op te lossen.
@@ -182,7 +182,7 @@ het **voorstel** van EV-Control Pro. Na OK slaat EV-Control Pro het meteen op. D
 
 **Energiecontract** (*Instellingen › Contract en prijzen*): dynamisch of vast, leveranciersprofielen en terugleverregels. Planning en kosten rekenen met wat je echt betaalt. Met Batterijplan Pro en bij beide de EMS-koppeling aan vul en wijzig je het contract alleen in Batterijplan Pro; EV-Control Pro laat het zien.
 
-**Aansluiten op EMS** (standaard uit) deelt laadstatus, nog benodigde energie, waarde van nu laden, laadplan, prijs per dag en prijsverwachting met andere SatScan-apps. Dat werkt rechtstreeks tussen de apps; een extra app is niet nodig. De schakelaar staat in de knoppenrij naast *Sturen*. De stip toont of het delen werkt (grijs uit, groen alles in orde, oranje iets geblokkeerd of geen andere SatScan-app gevonden, rood niets gedeeld); houd de muis op de schakelaar of tik op de stip voor de uitleg. Uitzetten vraagt om bevestiging.
+**Aansluiten op EMS** (standaard uit) deelt met andere SatScan-apps per auto de laadstatus, of hij is aangesloten, de afgelopen 24 uur, het laadplan en de komende week, en ook de nog benodigde energie, waarde van nu laden, prijs per dag, prijsverwachting, open meldingen, de controle van je installatie en het rapport. Dat werkt rechtstreeks tussen de apps; een extra app is niet nodig. De schakelaar staat in de knoppenrij naast *Sturen*. De stip toont of het delen werkt (grijs uit, groen alles in orde, oranje iets geblokkeerd of geen andere SatScan-app gevonden, rood niets gedeeld); houd de muis op de schakelaar of tik op de stip voor de uitleg. Uitzetten vraagt om bevestiging.
 
 ![Aansluiten op EMS](docs/images/v4/nl/17-ems-koppeling.png)
 
