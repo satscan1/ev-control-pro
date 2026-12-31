@@ -1,4 +1,4 @@
-"""08-11: the charging-costs CSV as a download for the panel.
+"""The charging-costs CSV as a download for the panel.
 
 `GET /api/hesc_v4/costs/{car}/{kind}.csv` (`kind` = days or months) returns the file HESC's "Export charging
 costs (CSV)" wrote for that car. Only for a signed-in user (requires_auth): the costs are private, so they
@@ -71,7 +71,7 @@ class ReportView(HomeAssistantView):
 @websocket_api.require_admin
 @websocket_api.async_response
 async def ws_details(hass: HomeAssistant, connection: Any, msg: dict[str, Any]) -> None:
-    """The block "Gegevens voor de maker" of the window Iets melden (24-12-2026): the anonymous form of the report as data, only to
+    """The block "Gegevens voor de maker" of the window Iets melden: the anonymous form of the report as data, only to
     read on the screen; nothing is written and nothing is sent. For an administrator, as the export itself."""
     entries = [e for e in hass.config_entries.async_entries(DOMAIN) if getattr(e, "runtime_data", None)]
     if not entries:

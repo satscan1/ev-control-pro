@@ -4,10 +4,10 @@ Line-by-line port of v2.0.0's Node-RED function node "Home battery and EV (kicks
 input round). While the home batteries charge, a charger in solar mode sees no surplus and never
 starts: (1) kickstart: start the charger once the sun left today is clearly more than the home
 batteries still need; as soon as the home battery control sees the EV: pause, and once the pause has
-arrived, back to solar mode (v3, practice test 15-10-2026; v2 handed back without a pause); (2) when the EV charges
+arrived, back to solar mode (v2 handed back without a pause); (2) when the EV charges
 on sun and the sun left today is only just enough for the home batteries: pause, then back to
 solar mode. In shadow mode it only writes what it would do. Proven identical to the original node
-on random runs (`tests/integration/test_kickstart_parity.py`).
+on random runs.
 """
 from __future__ import annotations
 
@@ -34,15 +34,15 @@ from .price_forecast import date_parse
 _BINARY = re.compile(r"^(binary_sensor|switch|input_boolean)\.")
 BAD = ("unknown", "unavailable", "none", "")
 MARGIN = 3
-# Kickstart hand-back (v3, practice test 15-10-2026): pause at least PAUSE_MIN, the charger's start/stop
+# Kickstart hand-back: pause at least PAUSE_MIN, the charger's start/stop
 # switch off for PAUSE_SETTLE, at most PAUSE_MAX; press "back to solar" again once after RESUME_RETRY_S.
 PAUSE_MIN, PAUSE_SETTLE, PAUSE_MAX = 30000, 15000, 180000
 RESUME_RETRY_S = 180
 # Start command: second try / give up when the charger's power still shows nothing. v2 used 30 s / 120 s, but the
-# some cloud chargers show the charge in HA only after several minutes. Hence 90 s / 240 s; since 3.0.0 the give-up is
-# 360 s.
+# A charger's cloud integration can show a charge in HA only minutes after it started,
+# so the check waits long enough before it gives up: a short wait would stop a charge that did start.
 START_RETRY_S, START_FAIL_S = 90, 360
-STATUS_EVERY = 15 * 60000  # v2.0.1-dev2: numbers-only status changes at most this often
+STATUS_EVERY = 15 * 60000  # numbers-only status changes at most this often
 
 
 def _s(v: Any) -> str:
@@ -225,8 +225,8 @@ def run(S: dict[str, Any], flow: dict[str, Any], now: int) -> Result:
 
         v2 only presses the "back to solar" entity. On a Wallbox that entity resumes the
         schedule but does not undo the full-power charge that the kickstart's start command
-        triggered, so the EV keeps charging from the grid until it is full (seen in a practice
-        test: 11.1 kW for 46 min, 6.5 of 8.8 kWh from the grid). Selecting the eco
+        triggered, so the EV keeps charging from the grid until it is full (a long charge
+        from the grid at full power). Selecting the eco
         value on the mode entity is what actually returns the charger to solar charging.
         """
         if not C["modeEnt"]:
@@ -249,7 +249,7 @@ def run(S: dict[str, Any], flow: dict[str, Any], now: int) -> Result:
     else:
         K["evSince"] = None
 
-    # BUG-2026-11-24 (decision 15:09-15:11): "zonneladen gebeurt ALLEEN via HESC". When HESC
+    #: "zonneladen gebeurt ALLEEN via HESC". When HESC
     # switches the charger's solar mode itself (charger_order.py), the kickstart becomes the solar release: it only
     # decides whether HESC charges on sun now (K["release"]) and sends nothing to the charger; the charger order puts
     # the solar mode on and resumes the charger, and at the end puts the solar mode off and pauses it. Core rule:
@@ -257,7 +257,7 @@ def run(S: dict[str, Any], flow: dict[str, Any], now: int) -> Result:
     # the forecast now is at least the start power; it ends when the sun left is only just enough for the home
     # batteries, the forecast stays below the hold power for the allowed dip, the sun is down, the EV is full or
     # unplugged, or the plan takes the charger.
-    # 30-11-2026: the release does not depend on the kickstart switch (that switch is for the kickstart itself).
+    # The release does not depend on the kickstart switch (that switch is for the kickstart itself).
     # Without a home battery (no battery sensors and no size set) there is nothing to fill first: no "sun left today"
     # condition and no maximum per day (only the 30 minutes between two releases). A home battery that is half set up
     # or whose sensor is gone still blocks. The switch "Charge on sun" (default on) turns the release off. Without any
@@ -360,7 +360,7 @@ def run(S: dict[str, Any], flow: dict[str, Any], now: int) -> Result:
         elif q.get("phase") == "start":
             s = (now - q["t0"]) / 1000
             if s >= 20 and (hbc_sees_ev or ev_charging):
-                # v3 (seen with a cloud charger): the start command is a manual
+                # Wallbox Pulsar Plus: the start command is a manual
                 # full-power charge that "back to solar" alone does not undo. Pause first, then hand back
                 # to solar while the home battery control still holds the home batteries (see "pause").
                 sw("off")
@@ -378,12 +378,12 @@ def run(S: dict[str, Any], flow: dict[str, Any], now: int) -> Result:
         elif q.get("phase") == "pause":
             if q.get("kickPause"):
                 # Hand back as soon as the pause has really arrived at the charger (its start/stop switch off
-                # for PAUSE_SETTLE), not before: pressed too soon after the pause the charger stays paused.
-                # Not later either: the home battery control must still hold the home
+                # for PAUSE_SETTLE), not before: pressed 6 s after the pause the Wallbox stayed paused, 16 s
+                # after it worked. Not later either: the home battery control must still hold the home
                 # batteries, so the charger finds the surplus and charges on in its solar mode.
                 if st(C["startStop"]) != "on":
-                    # since 3.0.0: count from the moment Home Assistant saw the switch go off, not from
-                    # the round that noticed it (practice test 19-10: the hand-back came ~45 s late and
+                    # count from the moment Home Assistant saw the switch go off, not from
+                    # the round that noticed it (a round can come tens of seconds later and
                     # the home battery control had already let go of the home batteries)
                     seen = _dparse((S.get(C["startStop"]) or {}).get("last_changed"))
                     q["offSince"] = q.get("offSince") or (int(seen) if not math.isnan(seen) and seen <= now else now)
@@ -515,7 +515,7 @@ def run(S: dict[str, Any], flow: dict[str, Any], now: int) -> Result:
     counted = active and not (mode_by_hesc and not has_bat)  # no maximum per day: no "of N"
     state_txt = ("[shadow] " if C["shadow"] and active else "") + why + (
         " · today " + _s(K["count"]) + " of " + _s(C["maxDay"]) if counted and K["count"] else "")
-    # v2.0.1-dev2 (port of the v2.0.1 node, 12-10-2026): fewer writes to Home Assistant. A new situation is
+    # v2.0.1-dev2 (port of the v2.0.1 node): fewer writes to Home Assistant. A new situation is
     # written at once; when only the numbers in the text change (forecast, kWh, minutes), at most every 15 minutes.
     kind_txt = re.sub(r"[0-9]+([.,][0-9]+)?", "#", state_txt)
     if (K["last"].get("status", UNDEFINED) != state_txt and "input_text.hesc_kick_status" in S

@@ -1,4 +1,4 @@
-"""The settings of Batterijplan Pro as entities (numbers, selects, switches, texts), like the setting entities of Batterijplan 2.x.
+"""The settings of Batterijplan Pro as entities (numbers, selects, switches, texts), like the setting entities of the older Batterijplan.
 
 Every entity here only reads and writes Pro's OWN settings (the options of Pro's own config entry). None of them controls a battery,
 ESPHome, or any other entity: Pro stays a shadow. ``async_set_setting`` is the only function that writes, and it only writes Pro's entry.
@@ -81,7 +81,7 @@ SETTING_DEFS: tuple[SettingDef, ...] = (
     _n(C.CONF_FEED_IN_FEE, "mdi:transmission-tower-export", EUR, -0.5, 0.5, 0.00001), _n(C.CONF_FEED_IN_BONUS, "mdi:percent", "%", 0, 50, 1),
     _n(C.CONF_BONUS_FROM, "mdi:weather-sunny", "h", 0, 23, 1), _n(C.CONF_BONUS_TO, "mdi:weather-sunset", "h", 1, 24, 1),
     _n(C.CONF_FEED_IN_FIXED, "mdi:transmission-tower-export", EUR, 0, 0.5, 0.001),
-    # contract model (klus F): the blocks are switches or values that are neutral at 0
+    # contract model: the blocks are switches or values that are neutral at 0
     SettingDef(C.CONF_FIXED_KIND, "select", "mdi:calendar-sync-outline"), SettingDef(C.CONF_FEED_BASIS, "select", "mdi:transmission-tower-export"), SettingDef(C.CONF_BONUS_YEAR, "select", "mdi:calendar-range"),
     _n(C.CONF_FEED_MONTHLY, "mdi:calendar-month", EUR, 0, 1, 0.0001), _n(C.CONF_FEE_TIER_KWH, "mdi:stairs", "kWh", 0, 100000, 10), _n(C.CONF_FEE_ABOVE, "mdi:stairs-up", EUR, -0.5, 0.5, 0.00001),
     SettingDef(C.CONF_BONUS_ON, "switch", "mdi:percent-circle-outline"), SettingDef(C.CONF_BONUS_POSITIVE, "switch", "mdi:plus-circle-outline"), SettingDef(C.CONF_BONUS_BATTERY, "switch", "mdi:battery-arrow-down-outline"),
@@ -92,7 +92,7 @@ SETTING_DEFS: tuple[SettingDef, ...] = (
     _n(C.CONF_NET_FROM, "mdi:clock-start", "h", 0, 23, 1), _n(C.CONF_NET_TO, "mdi:clock-end", "h", 1, 24, 1),
     _n(C.CONF_FIXED_FEE, "mdi:cash-register", "EUR", 0, 200, 0.01), _n(C.CONF_FEED_LIMIT_PCT, "mdi:percent", "%", 0, 100, 1), _n(C.CONF_SOLAR_KWP, "mdi:solar-power", "kWp", 0, 100, 0.1),
     SettingDef(C.CONF_SHOW_ALL, "switch", "mdi:eye-outline"),
-    SettingDef(C.CONF_EMS_AANSLUITEN, "switch", "mdi:lan-connect"), SettingDef(C.CONF_EMS_GEVRAAGD, "switch", "mdi:help-network-outline"),  # koppeling v1.1 stap A
+    SettingDef(C.CONF_EMS_AANSLUITEN, "switch", "mdi:lan-connect"), SettingDef(C.CONF_EMS_GEVRAAGD, "switch", "mdi:help-network-outline"),  # connecting to the EMS
     # numbers: Flanders (own limit shown in kW, stored in W)
     _n(C.CONF_CAP_TARIFF, "mdi:chart-areaspline", "EUR/kW/jaar", 0, 200, 0.01),
     _n("eigen_grens", "mdi:speedometer", "kW", 0, 25, 0.1, option=C.CONF_OWN_LIMIT, scale=0.001),

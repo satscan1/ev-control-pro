@@ -18,7 +18,7 @@ class PlanSettingEntity(HescEntity, RestoreEntity):
     def __init__(self, coordinator: HescCoordinator, spec: Setting, ev: str = model.EV1) -> None:
         super().__init__(coordinator, spec.key, ev)
         self._spec = spec
-        if spec.extra.get("control"):  # v4: a control for every day (on the phone), not a setting
+        if spec.extra.get("control"):  # A control for every day (on the phone), not a setting
             self._attr_entity_category = None
 
     def _store(self, value: object) -> None:

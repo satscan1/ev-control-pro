@@ -10,7 +10,7 @@ day gets one summary line (rounds compared, decisions of v2 = changes of its val
 differences), also with 0 differences. Only reads v2; switches nothing.
 File: /config/hesc_v4/compare_log.jsonl (about 30 days).
 
-Since rc3: the sensor's counters (rounds, decisions) changed every round, so Home
+The sensor's counters (rounds) changed every round, so Home
 Assistant stored a new history row every 30 s (about 2,880 a day). The sensor now shows the
 counters as of the last refresh: at most every PUBLISH_ROUNDS rounds (15 min), and at once when
 the number of differences, the last difference or the day changes. The log file is unchanged.
@@ -47,7 +47,7 @@ class CompareLog:
     decisions: int = 0
     differences: int = 0
     last: dict[str, Any] | None = None
-    shown: dict[str, Any] | None = None  # what the sensor shows (rc3: refreshed at most every 15 min)
+    shown: dict[str, Any] | None = None  # what the sensor shows (refreshed at most every 15 min)
 
     def round(self, ts: str, day: str, values: dict[str, tuple[Any, Any, Any, Any]]) -> list[dict[str, Any]]:
         """values: part -> (v2 value, v3 value, v2 reason, v3 reason); None for v2 = not available.

@@ -1,10 +1,10 @@
 """Read HESC inputs from Home Assistant states, exactly as v2.0.0 does.
 
-Ported from the "Evaluate HESC" function node (reference/v2.0.0/hesc_flow.json):
+Ported from the "Evaluate HESC" function node of v2:
 the helpers st/attr/num/txt/on/low/list/pw, the C (configuration) and L (live values)
 blocks and the `missing` list. Only reading; nothing here changes anything in HA.
 
-Known differences with v2, on purpose (see docs/dev/integration.md):
+Known differences with v2, on purpose:
 - v2 reads its configuration from input_text/input_number helpers; v3 from the config entry.
 - v2 prefers its own template sensor `sensor.hesc_ev_soc` (battery level with fallbacks)
   when it holds a number; v3 has no such template yet and reads the chosen SoC sensor.
@@ -208,7 +208,7 @@ def read_inputs(get: StateGetter, cfg: Mapping[str, Any]) -> Inputs:
     pv_id = _txt(cfg, CONF_PV_POWER)
     grid_id = _txt(cfg, CONF_GRID_POWER)
     export_id = _txt(cfg, CONF_GRID_EXPORT_SENSOR)
-    # (option 1): the user's own choice always wins; HPVC's sensor only fills in a source left empty
+    # The user's own choice always wins; HPVC's sensor only fills in a source left empty
     # (HPVC's solar sensor is the part HPVC controls, e.g. only the Hoymiles, not the total).
     if cfg.get(CONF_USE_HPVC_SOURCES, False):
         pv_id = pv_id or _helper(r, HPVC_PV_HELPER)
@@ -218,7 +218,7 @@ def read_inputs(get: StateGetter, cfg: Mapping[str, Any]) -> Inputs:
 
     grid = r.pw(grid_id)
     if grid is not None and export_id:
-        # v4: separate import and export sensors -> import - export (both needed, else not known)
+        # Separate import and export sensors -> import - export (both needed, else not known)
         export_w = r.pw(export_id)
         grid = None if export_w is None else grid - export_w
     elif grid is not None and cfg.get(CONF_GRID_EXPORT_POSITIVE, False):
@@ -253,7 +253,7 @@ def read_inputs(get: StateGetter, cfg: Mapping[str, Any]) -> Inputs:
     )
 
     missing = inp.missing
-    no_solar = bool(cfg.get(CONF_NO_SOLAR, False))  # v4: no solar panels (first start "Solar: no")
+    no_solar = bool(cfg.get(CONF_NO_SOLAR, False))  # No solar panels (first start "Solar: no")
     if inp.fc_now is None and not no_solar:
         missing.append("forecast now")
     if inp.fc_30m is None and not no_solar:

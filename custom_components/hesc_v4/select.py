@@ -75,7 +75,7 @@ class NotifyPick(HescEntity, SelectEntity):
         super().__init__(coordinator, "notify_pick", ev)
 
     def _own(self) -> list[str]:
-        with self._car():  # v4: this car's phones (decision 31-10 06:51)
+        with self._car():  # This car's phones
             own = str(self.coordinator.plan.get("notify_services") or "")
         return [x.strip() for x in own.split(",") if x.strip()]
 
@@ -143,7 +143,7 @@ class ChargerType(HescEntity, SelectEntity):
 class ChargeNow(HescEntity, RestoreEntity, SelectEntity):
     """Since 3.0.0: "Charge now to" Off / 15 % .. 100 % (charge_now.py). Ends by itself at the goal,
     when the EV is unplugged or at its give-up time (attribute `until`). Kept over a restart.
-    v4 (decision 06-11-2026 13:23): it can be chosen with or without the EV plugged in; until the
+    It can be chosen with or without the EV plugged in; until the
     EV is plugged in and below the goal it waits (attribute `waiting`)."""
 
     _attr_options = list(charge_now.OPTIONS)
@@ -167,7 +167,7 @@ class ChargeNow(HescEntity, RestoreEntity, SelectEntity):
                 self.coordinator.charge_now = {"goal": int(last.state.rstrip("%")), "until": until}
         elif (last is not None and last.state in self._attr_options and last.state != charge_now.OFF
               and last.attributes.get("waiting")):
-            # a choice still waiting for the EV (decision 06-11-2026 13:23) is kept over a restart
+            # a choice still waiting for the EV is kept over a restart
             self._attr_current_option, self._waiting = last.state, True
             with self._car():
                 self.coordinator.charge_now_wish = int(last.state.rstrip("%"))

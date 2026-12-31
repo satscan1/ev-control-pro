@@ -1,6 +1,6 @@
-"""What the first start finds by itself (decisions 30-10-2026 nr 37 and 01-11-2026 10:17-10:42).
+"""What the first start finds by itself.
 
-The same searches as the first-start sketch on the proefbord: the charger brand via
+The same searches as the first start in the panel: the charger brand via
 its integration, the solar power and grid power now, the solar forecast, the price sources and the number
 of phases of the grid meter. Only reading: nothing is changed. A search returns candidates, best first;
 the setup screen fills a field in only when there is exactly one (v2 rule), else it asks.
@@ -26,7 +26,7 @@ GRID_CLOCK = "Grid Clock"
 LIST_IN_SENSOR = "Price list in sensor"
 PRICE_ACTIONS = {"energyzero": "EnergyZero / ANWB Energie", "anwb_energie": "EnergyZero / ANWB Energie",
                  "easyenergy": "EasyEnergy", "tibber": "Tibber"}
-# 11-11-2026: integrations with a price list in one sensor (prices.py reads them as "Price list in sensor"):
+# Integrations with a price list in one sensor (prices.py reads them as "Price list in sensor"):
 # platform -> (name shown, attributes that hold the list)
 LIST_PLATFORMS = {
     "epex_spot": ("EPEX Spot", ("data",)),
@@ -40,11 +40,11 @@ _GRID_CLOCK = re.compile(r"^sensor\.grid_clock_(.+)_prices$")
 _SKIP = re.compile(r"hesc_v3|hesc_v4|^sensor\.hesc_")
 _PV = re.compile(r"pv|solar|zon|omvormer|inverter", re.I)
 _NOT_PV = re.compile(r"forecast|verwacht|predict|solcast"
-                     # 08-11 (decision 09:27): not a battery, the house, the grid or a car ("HPVC Total HBC Charging
+                     # Not a battery, the house, the grid or a car ("HPVC Total HBC Charging
                      # Power" stood on top: "hpvc" contains "pv")
                      r"|hbc|charging|charge|battery|batter|accu|akku|consum|verbruik|load|house|huis|grid|export|import"
                      r"|wallbox|\bev\b|_ev_|car\b|auto\b"
-                     # 10-11 (more plug and play): control figures of HPVC and the like are no solar power
+                     # Control figures of HPVC and the like are no solar power
                      r"|error|_mae|_rms|limit|setpoint|diag", re.I)
 _GRID_PLATFORMS = re.compile(r"dsmr|homewizard|p1_monitor|slimmelezer")
 _GRID = re.compile(r"grid|\bnet\b|p1|netvermogen|power_consumption|active_power", re.I)
@@ -93,7 +93,7 @@ _IMPORT = re.compile(r"consumption|verbruik|afname|import|delivered|geleverd", r
 
 
 def _meter(hass: HomeAssistant, ent: er.RegistryEntry | None) -> bool:
-    """A sensor of the smart meter (decision 02-11 11:10 nr 8): DSMR, DSMR Reader, P1 monitor,
+    """A sensor of the smart meter: DSMR, DSMR Reader, P1 monitor,
     SlimmeLezer, HomeWizard only its P1 meter (not an Energy Socket or kWh meter)."""
     if ent is None:
         return False
@@ -110,7 +110,7 @@ def _meter(hass: HomeAssistant, ent: er.RegistryEntry | None) -> bool:
 
 
 def grid_choices(hass: HomeAssistant) -> list[dict[str, Any]]:
-    """Grid power now, best first (decision 02-11 11:10 nr 8). Only the smart meter's power sensors
+    """Grid power now, best first. Only the smart meter's power sensors
     (no plugs/sockets, nothing unavailable, nothing derived such as max/peak/1m/average, no inverter, no
     phase sensor). One sensor with + and - (import positive) comes first. When the meter only has a
     separate import and export sensor: one choice "import + export" ({"entity_id": import,
@@ -143,7 +143,7 @@ def grid_candidates(hass: HomeAssistant) -> list[str]:
 
 
 def meter_phases(hass: HomeAssistant) -> str | None:
-    """Decision 01-11 10:42 nr 2: power per phase L1/L2/L3 on the grid meter -> "3"; only L1 -> "1"."""
+    """Power per phase L1/L2/L3 on the grid meter -> "3"; only L1 -> "1"."""
     groups: dict[str, set[int]] = {}
     for st in hass.states.async_all("sensor"):
         m = _PHASE.match(st.entity_id)
@@ -171,7 +171,7 @@ def chargers_found(hass: HomeAssistant) -> list[dict[str, Any]]:
         item = out.setdefault(brand, {"brand": brand, "count": 0, "devices": [], "device_ids": []})
         item["count"] += 1
         item["devices"].append((dev and (dev.name_by_user or dev.name)) or brand)
-        item["device_ids"].append(dev_id)  # 07-11: for `hesc_v4/setup/charger` {device}
+        item["device_ids"].append(dev_id)  # For `hesc_v4/setup/charger` {device}
     return list(out.values())
 
 
@@ -215,12 +215,12 @@ def price_sources(hass: HomeAssistant) -> list[dict[str, Any]]:
         if ent.platform in PRICE_ACTIONS and PRICE_ACTIONS[ent.platform] not in seen:
             src = PRICE_ACTIONS[ent.platform]
             seen.add(src)
-            # fix 06-11-2026: the sensor is needed, else the price fetch has no config entry (no prices)
+            # The sensor is needed, else the price fetch has no config entry (no prices)
             sensor = action_source_sensor(hass, src)
             st = hass.states.get(sensor) if sensor else None
             out.append({"source": src, "sensor": sensor, "zone": None, "now": st.state if st else None})
         elif ent.platform in LIST_PLATFORMS:
-            # 11-11-2026: price sources per country - integrations that give a price list in one sensor
+            # Price sources per country - integrations that give a price list in one sensor
             st = hass.states.get(ent.entity_id)
             attrs = st.attributes if st else {}
             label, keys = LIST_PLATFORMS[ent.platform]
@@ -232,7 +232,7 @@ def price_sources(hass: HomeAssistant) -> list[dict[str, Any]]:
             st = hass.states.get(ent.entity_id)
             attrs = st.attributes if st else {}
             if any(k in attrs for k in ("raw_today", "prices_today", "prices")):
-                # 10-11-2026: show the integration's own name, not "Prijslijst in een sensor" (unclear for a Nord Pool user)
+                # Show the integration's own name, not "Prijslijst in een sensor" (unclear for a Nord Pool user)
                 out.append({"source": LIST_IN_SENSOR, "label": "Nord Pool (Marketplace)" if ent.platform == "nordpool" else "ENTSO-e",
                             "sensor": ent.entity_id, "zone": attrs.get("region") or attrs.get("area"),
                             "now": st.state if st else None})
@@ -244,7 +244,7 @@ def price_sources(hass: HomeAssistant) -> list[dict[str, Any]]:
 
 
 def tax_in_price(hass: HomeAssistant, source: str, sensor: str | None) -> str:
-    """Does the price of this source already include the energy tax: "ja", "nee", or "" when that is not certain (23-12-2026, only then ask).
+    """Does the price of this source already include the energy tax: "ja", "nee", or "" when that is not certain (only then ask).
     Certain are the sources HESC asks for one kind of price itself (pricefetch.py): EnergyZero, EasyEnergy and the official Nord Pool give the
     market price, Tibber the total price; Grid Clock gives the bare market price, Zonneplan the price you pay. In the other integrations and in
     a sensor of your own you can add costs yourself, so there it can be both."""
@@ -257,7 +257,7 @@ def tax_in_price(hass: HomeAssistant, source: str, sensor: str | None) -> str:
 
 
 def price_without_vat(source: str) -> bool:
-    """Is the price of this source without VAT for sure (24-12-2026)? The official Nord Pool and Grid Clock give the bare market price; EnergyZero and EasyEnergy are asked for the price with VAT."""
+    """Is the price of this source without VAT for sure? The official Nord Pool and Grid Clock give the bare market price; EnergyZero and EasyEnergy are asked for the price with VAT."""
     return source in ("Nord Pool (official)", GRID_CLOCK)
 
 
@@ -271,8 +271,8 @@ _NOT_CAPACITY = re.compile(r"charged|geladen|added|consum|verbruik|energy_today|
 
 
 def car_capacity(hass: HomeAssistant, soc_entity: str | None) -> float | None:
-    """The battery capacity the car's own integration reports (decision 01-11-2026 11:50: no model
-    table, "heb je integratie in HA dan lezen we die eerst uit"): a kWh sensor named capacity on the same
+    """The battery capacity the car's own integration reports (no model
+    table: what the integration knows comes first): a kWh sensor named capacity on the same
     device as the car's battery-level sensor. None when there is none; then the user fills it in."""
     reg = er.async_get(hass)
     ent = reg.async_get(str(soc_entity or "")) if soc_entity else None

@@ -3,7 +3,7 @@
 Each function is a line-by-line port of one template from v2's package and gives the state HA
 renders (binary sensors: 'on'/'off'; 'unavailable' when the template's availability is false).
 `get(entity_id)` returns (state, attributes) or None, as everywhere in v3. Proven identical to the
-templates rendered by Home Assistant (`tests/integration/test_diag_templates.py`).
+templates rendered by Home Assistant.
 """
 from __future__ import annotations
 
@@ -132,7 +132,7 @@ OWN = "sensor.hesc_v4_internal_"  # the app's own stand-ins (forecast.py): they 
 
 
 def _bad(get: Getter, e: str) -> bool:
-    if e.startswith(OWN):  # 23-12-2026: with Forecast.Solar, Open-Meteo or a lux meter the logic reads a stand-in; it is there when it has a value
+    if e.startswith(OWN):  # With Forecast.Solar, Open-Meteo or a lux meter the logic reads a stand-in; it is there when it has a value
         return _states(get, e) in BAD
     return e in BAD or _attr(get, e, "friendly_name") is None or _states(get, e) == "unavailable"
 

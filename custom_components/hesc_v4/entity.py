@@ -30,16 +30,16 @@ def load_english_names() -> None:
     })
 
 
-# 11-11-2026: HA 2027.8 drops `via_device` (identifiers); the sub devices point to the main device by its
+# HA 2027.8 drops `via_device` (identifiers); the sub devices point to the main device by its
 # registry id. __init__ creates the main device first and puts its id here.
 MAIN_DEVICE_IDS: dict[str, str] = {}
 
 
 def device_fields(entry_id: str, part: str | None = None) -> dict[str, Any]:
-    """The fields of a device: one device "HESC v4" for the shared entities; since v4 also one per car ("HESC v4 EV1") and per
+    """The fields of a device: one device "HESC v4" for the shared entities; also one per car ("HESC v4 EV1") and per
     charger ("HESC v4 Charger1"), linked to the main device. The device name gives the entity ids
     their ev1_/charger1_ part (model.unique_id).
-    24-12-2026: a plain dict. Since Home Assistant 2026.12 a DeviceInfo is a dataclass, and reading or filling it as a dict stops working in 2027.12."""
+    A plain dict. Since Home Assistant 2026.12 a DeviceInfo is a dataclass, and reading or filling it as a dict stops working in 2027.12."""
     fields: dict[str, Any] = {
         "identifiers": {(DOMAIN, f"{entry_id}_{part}" if part else entry_id)},
         "name": f"{NAME} {model.OWNER_LABEL.get(part, part)}" if part else NAME,
@@ -71,7 +71,7 @@ class HescEntity(CoordinatorEntity[HescCoordinator]):
     def __init__(self, coordinator: HescCoordinator, key: str, ev: str = model.EV1) -> None:
         super().__init__(coordinator)
         entry_id = coordinator.config_entry.entry_id
-        # v4: the car this entity works for (its own key, or the first car on its charger); EV1 for shared
+        # The car this entity works for (its own key, or the first car on its charger); EV1 for shared
         self._ev = ev
         charger = model.charger_of(coordinator.nested, ev)
         self._attr_unique_id = model.unique_id(entry_id, key, ev, charger)
@@ -84,7 +84,7 @@ class HescEntity(CoordinatorEntity[HescCoordinator]):
 
     @property
     def suggested_object_id(self) -> str | None:
-        """A new entity gets its id from the English name, in every language (since 3.0.0, which adds
+        """A new entity gets its id from the English name, in every language (which adds
         translations). Home Assistant would otherwise take it from the translated name (Dutch, German,
         ...), while the dashboard, the guide and other integrations (e.g. HBC) use the English ids.
         Ids that already exist never change; only the name shown follows the language."""

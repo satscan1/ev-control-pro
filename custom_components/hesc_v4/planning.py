@@ -1,17 +1,17 @@
-"""The v4 planning model per car (step 4, decision 12): rhythm, only this time, calendar.
+"""The v4 planning model per car: rhythm, only this time, calendar.
 
 * **Rhythm**: v3's repeating plan (its days, time and goal), with an own time and goal per weekday
-  (step 4A, `plan.next_repeating` / `plan.repeating_goal`).
-* **Only this time** (`once`, step 4B): for one day, skip it, or charge with another time and/or goal;
+  (`plan.next_repeating` / `plan.repeating_goal`).
+* **Only this time** (`once`): for one day, skip it, or charge with another time and/or goal;
   also on a day the rhythm does not charge. It is bound to that day and replaces the rhythm on it; it
   goes when the day is over, so the car goes back to the rhythm by itself. Replaces v3's "plan for one day" and
   "skip one day".
-* **Calendar** (step 4C): days off, extra days (with the standard time and goal) and a vacation as a
+* **Calendar**: days off, extra days (with the standard time and goal) and a vacation as a
   period from-to (`to` empty: until it is stopped). Replaces v3's holiday switch and "holiday until".
-  Decision 10-11-2026: an extra day can have its own time and/or goal (`own`: {date: {time, goal}}),
+  An extra day can have its own time and/or goal (`own`: {date: {time, goal}}),
   set by double-tapping a day in the calendar.
 
-HESC keeps this per car itself (decision 31-10-2026 17:25) and the dashboard changes it through
+HESC keeps this per car itself and the dashboard changes it through
 HESC actions. The plan (`plan.deadline`) reads it from the car's view as the attribute `planning` of
 `ENTITY`; without it (the simulator's v3 days) the plan works exactly as v3.
 
@@ -166,7 +166,7 @@ def next_moment(p: dict[str, Any], get: Getter, now: datetime) -> tuple[datetime
 
 
 def coming_week(p: dict[str, Any], get: Getter, now: datetime) -> list[dict[str, Any]]:
-    """Today and the six days after (decision 13: "Komende week"), for the dashboard."""
+    """Today and the six days after, for the dashboard."""
     today = dt_util.as_local(now).date()
     out = []
     for i in range(WEEK):
@@ -175,7 +175,7 @@ def coming_week(p: dict[str, Any], get: Getter, now: datetime) -> list[dict[str,
         out.append({"date": day.isoformat(), "weekday": WDS[day.weekday()], "kind": kind,
                     "time": t.strftime("%H:%M") if t else None, "goal": int(goal.rstrip("%")) if goal else None,
                     "passed": bool(t and t <= now),
-                    # 07-11: a rhythm day with its own time and/or goal
+                    # "Komende week": a rhythm day with its own time and/or goal
                     "own": (kind == RHYTHM and _own_day(get, day)) or (kind == EXTRA and day.isoformat() in (p.get("own") or {}))})
     return out
 
@@ -215,7 +215,7 @@ def clear_once(p: dict[str, Any]) -> dict[str, Any]:
 def set_day(p: dict[str, Any], day: date, what: str, time: str | None = None,
             goal: int | None = None) -> dict[str, Any]:
     """Calendar: `what` is "off" (no charging), "extra" (charge; with the standard, or with its own `time`
-    and/or `goal`, decision 10-11-2026) or "rhythm" (back to what the rhythm says)."""
+    and/or `goal`) or "rhythm" (back to what the rhythm says)."""
     p = clean(p)
     iso = day.isoformat()
     p["off"] = [d for d in p["off"] if d != iso]
@@ -241,7 +241,7 @@ def clear_vacation(p: dict[str, Any]) -> dict[str, Any]:
 
 
 def from_v3(get: Getter, now: datetime, one_off_deadline: datetime | None) -> dict[str, Any]:
-    """What v3's own fields hold, in the v4 model (decision 2, 17:25): an active "plan for one day" →
+    """What v3's own fields hold, in the v4 model: an active "plan for one day" →
     only this time on its day; "skip one day" → a day off; holiday mode (until) → a vacation from today."""
     p = empty()
     today = dt_util.as_local(now).date()

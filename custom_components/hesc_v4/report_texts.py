@@ -196,7 +196,7 @@ NL: dict[str, str] = {
     "IRRADIANCE": "ZONLICHT",
     "Weather station": "Weerstation",
     "none": "geen",
-    # the state of the charger (24-12-2026, report_car.STATUS)
+    # the state of the charger (report_car.STATUS)
     "Charging": "Laadt",
     "Paused": "Gepauzeerd",
     "Finished": "Klaar",
@@ -218,7 +218,7 @@ NL: dict[str, str] = {
     "Fault": "Storing",
     "Not reachable": "Niet bereikbaar",
     "Unknown": "Onbekend",
-    # the car first (24-12-2026, report_car.py)
+    # the car first (report_car.py)
     "from the sun": "van de zon",
     "charging ended": "laden gestopt",
     "ev full": "auto vol",
@@ -474,7 +474,7 @@ DE: dict[str, str] = {
     "IRRADIANCE": "EINSTRAHLUNG",
     "Weather station": "Wetterstation",
     "none": "keine",
-    # the state of the charger (24-12-2026, report_car.STATUS)
+    # the state of the charger (report_car.STATUS)
     "Charging": "Lädt",
     "Paused": "Pausiert",
     "Finished": "Fertig",
@@ -496,7 +496,7 @@ DE: dict[str, str] = {
     "Fault": "Störung",
     "Not reachable": "Nicht erreichbar",
     "Unknown": "Unbekannt",
-    # the car first (24-12-2026, report_car.py)
+    # the car first (report_car.py)
     "from the sun": "von der Sonne",
     "charging ended": "Laden beendet",
     "ev full": "Auto voll",

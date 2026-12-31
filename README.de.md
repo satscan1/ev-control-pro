@@ -18,7 +18,7 @@ einzurichten, mit einem eigenen Panel in Home Assistant und mit **zwei Autos und
 
 <p align="center"><img src="https://raw.githubusercontent.com/satscan1/ev-control-pro/main/docs/images/infographic-de.png" width="100%" alt="EV-Control Pro auf einen Blick"></p>
 
-> **Neu in 5.1.0 "Station to Station": das Auto zuerst.** Ein neuer Hauptbildschirm, Einstellungen in neun Kacheln, eine neue Anleitung und ein Bericht, der bei deinem Auto beginnt. Wie deine Wallbox geschaltet wird, bleibt gleich, ebenso deine Einstellungen, Entitäten und dein Verlauf. Alles Neue steht im [CHANGELOG](CHANGELOG.md).
+> 🎆 **Frohes neues Jahr!** · **Neu in 5.2.2 "Backbone": pünktlich und geladen.** Mit „Mit EMS verbinden“ an teilt EV-Control Pro je Auto, wie voll es ist, was es getan hat und was es tun wird. Das Diagramm ist ruhiger und das Dashboard öffnet sofort in Dunkelblau. Alles Neue steht im [CHANGELOG](CHANGELOG.md).
 
 Das Panel folgt der Sprache deines Home-Assistant-Profils: Niederländisch, Deutsch, und Englisch für alle anderen Sprachen.
 
@@ -34,7 +34,7 @@ Die Beträge im Bild sind Beispielzahlen.
 6. **Erwartete Ladekosten zusammen**: was das geplante Laden kostet, darunter der Betrag pro Auto.
 7. **Akku jetzt → Ziel**: Ladestand jedes Autos jetzt und wohin es geht.
 8. **Diagramm**: Strompreis, Akku jedes Autos und die Solarprognose, von jetzt bis morgen.
-9. **Balken unter dem Diagramm**: pro Viertelstunde, wann jedes Auto lädt und wann es genug Sonne gibt.
+9. **Balken unter dem Diagramm**: pro Viertelstunde, wann jedes Auto lädt.
 10. **Kommende Woche**: pro Auto die Abfahrtszeit und der gewünschte Ladestand pro Tag.
 
 Fehlt etwas? Dann steht über dem Diagramm eine Zeile, was es ist. Tippe darauf, um es zu beheben.
@@ -182,7 +182,7 @@ der **Vorschlag** von EV-Control Pro. Nach OK speichert EV-Control Pro sofort. D
 
 **Stromvertrag** (*Einstellungen › Vertrag und Preise*): dynamisch oder fest, Anbieterprofile und Einspeiseregeln. Planung und Kosten rechnen mit dem, was du wirklich zahlst. Mit Batterijplan Pro und aktiver EMS-Verbindung in beiden gibst du den Vertrag nur in Batterijplan Pro ein und änderst ihn auch nur dort; EV-Control Pro zeigt ihn.
 
-**Mit EMS verbinden** (standardmäßig aus) teilt Ladestatus, benötigte Energie, Wert des Ladens jetzt, Ladeplan, Preis pro Tag und Preisprognose mit anderen SatScan-Apps. Das funktioniert direkt zwischen den Apps; eine zusätzliche App ist nicht nötig. Der Schalter steht in der Knopfleiste neben *Steuern*. Der Punkt zeigt, ob das Teilen funktioniert (grau aus, grün alles in Ordnung, orange etwas blockiert oder keine andere SatScan-App gefunden, rot nichts geteilt); halte die Maus auf den Schalter oder tippe auf den Punkt für die Erklärung. Ausschalten fragt nach einer Bestätigung.
+**Mit EMS verbinden** (standardmäßig aus) teilt mit anderen SatScan-Apps je Auto den Ladestatus, ob es angeschlossen ist, die letzten 24 Stunden, den Ladeplan und die kommende Woche, und auch die benötigte Energie, den Wert des Ladens jetzt, den Preis pro Tag, die Preisprognose, offene Meldungen, die Prüfung deiner Installation und den Bericht. Das funktioniert direkt zwischen den Apps; eine zusätzliche App ist nicht nötig. Der Schalter steht in der Knopfleiste neben *Steuern*. Der Punkt zeigt, ob das Teilen funktioniert (grau aus, grün alles in Ordnung, orange etwas blockiert oder keine andere SatScan-App gefunden, rot nichts geteilt); halte die Maus auf den Schalter oder tippe auf den Punkt für die Erklärung. Ausschalten fragt nach einer Bestätigung.
 
 ![Mit EMS verbinden](docs/images/v4/de/de-17-ems-verbindung.png)
 

@@ -1,6 +1,6 @@
 """Setup screen (config flow) and options flow for HESC v4.
 
-v4 first start: how many cars -> how many
+First start: how many cars -> how many
 chargers (two cars) -> per charger its brand and entities -> per car its name, battery and battery-level
 sensor -> two cars on one charger: taking turns -> house connection and load balancer -> solar (yes: the
 sources and HPVC; no: only the grid meter) -> prices -> summary. HESC v3 installed: "take over" first.
@@ -113,10 +113,10 @@ def schema_sources(v: dict[str, Any]) -> vol.Schema:
             _field(CONF_PV_POWER, v): _ENTITY,
             _field(CONF_GRID_POWER, v): _ENTITY,
             _bool(CONF_GRID_EXPORT_POSITIVE, v): _BOOL,
-            _field(CONF_GRID_POWER_L1, v): _PHASE_POWER,  # rc3: phase advice (optional)
+            _field(CONF_GRID_POWER_L1, v): _PHASE_POWER,  # Phase advice (optional)
             _field(CONF_GRID_POWER_L2, v): _PHASE_POWER,
             _field(CONF_GRID_POWER_L3, v): _PHASE_POWER,
-            _field(CONF_FORECAST_NOW, v): _ENTITY,  # optional since 16-10 (no forecast = level C)
+            _field(CONF_FORECAST_NOW, v): _ENTITY,  # optional (no forecast = level C)
             _field(CONF_FORECAST_30M, v): _ENTITY,
             _field(CONF_FORECAST_ATTRIBUTE, v): _TEXT,
             _field(CONF_SOLAR_TODAY, v): _ENTITY,
@@ -222,7 +222,7 @@ def validate(hass: HomeAssistant, step: str, user_input: dict[str, Any]) -> dict
             errors[CONF_PV_POWER] = "pv_required"
         if user_input.get(CONF_USE_IRRADIANCE) and not user_input.get(CONF_IRRADIANCE):
             errors[CONF_IRRADIANCE] = "irradiance_required"
-        # rc3: grid power per phase: all three (different sensors) or none
+        # Grid power per phase: all three (different sensors) or none
         phases = [str(user_input.get(k) or "").strip() for k in CONF_GRID_POWER_PHASES]
         filled = [p for p in phases if p]
         if filled and (len(filled) != 3 or len(set(filled)) != 3):
@@ -233,7 +233,7 @@ def validate(hass: HomeAssistant, step: str, user_input: dict[str, Any]) -> dict
         step = "charger"  # v4 first start: the same rules as v3's charger step
     current = str(user_input.get(CONF_CHARGER_CURRENT) or "")
     if step == "charger" and current and safety.is_installer_setting(current):
-        errors[CONF_CHARGER_CURRENT] = "installer_setting"  # hard rule 30-10-2026 (safety.py)
+        errors[CONF_CHARGER_CURRENT] = "installer_setting"  # hard rule (safety.py)
     if step == "charger" and not str(user_input.get(CONF_CHARGER_ECO_VALUES, "")).strip():
         errors[CONF_CHARGER_ECO_VALUES] = "eco_values_required"
     if step == "hpvc" and not user_input.get(CONF_STANDALONE):
@@ -300,7 +300,7 @@ _NOT_NET = re.compile(r"(production|consumption|levering|teruglevering|returned|
 
 
 def phase_power_suggestions(hass: HomeAssistant) -> dict[str, str]:
-    """rc3: one complete set of grid power sensors per phase (net, W or kW; e.g. HomeWizard
+    """One complete set of grid power sensors per phase (net, W or kW; e.g. HomeWizard
     ``..._power_phase_1``, a P1 meter ``..._vermogen_fase_1``), only when exactly one set exists.
     Meters that split import and export per phase (two sensors per phase) are not offered."""
     groups: dict[str, dict[int, str]] = {}
@@ -334,7 +334,7 @@ def apply_charger_type(hass: HomeAssistant, values: dict[str, Any], old_type: st
     Brand values are only replaced when the charger type changes from one brand to another
     (or the field is empty); entity fields are only filled when empty.
 
-    v2.0.1 fix (`first_choice` in hesc_apply_charger_type): when the first brand is
+    Only on the first choice (`first_choice` in hesc_apply_charger_type): when the first brand is
     chosen (previous type "Not chosen") and the solar mode value still holds the first-install
     default "eco_mode", the brand's own value is filled in. It does not apply at start, on a
     later change or "search again". v2.0.1 dev4 adds `stale_default` (see below), which does.
@@ -479,7 +479,7 @@ def second_charger(hass: HomeAssistant, values: dict[str, Any], charger_type: st
 
 def installer_max(hass: HomeAssistant, current_entity: Any) -> int:
     """The installer's maximum when the charger lets HESC read it (the `max` of its charging-current
-    entity, decision 31-10-2026 09:58 question 3), else 16 A."""
+    entity,), else 16 A."""
     st = hass.states.get(str(current_entity or "")) if current_entity else None
     try:
         hi = float((st.attributes or {}).get("max")) if st is not None else None
@@ -508,7 +508,7 @@ CHARGER_REQUIRED = (CONF_EV_CONNECTED, CONF_EV_POWER, CONF_CHARGER_MODE, CONF_CH
 
 
 class HescConfigFlow(ConfigFlow, domain=DOMAIN):
-    """Set up HESC v4 (one per Home Assistant). Decision 01-11-2026 12:44 ("B"): the HA window only
+    """Set up HESC v4 (one per Home Assistant). ("B"): the HA window only
     asks "Install HESC v4?" (with v3 present first: take over v3's settings); the first start itself runs
     in HESC's own panel (setup_wizard.py). The entry starts in shadow mode, the first start not finished."""
 
@@ -534,7 +534,7 @@ class HescConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_create_entry(title=DISPLAY_NAME, data=nested)
 
     async def async_step_from_v3(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """v4 alpha next to v3 (decision 30-10-2026): take over v3's settings (v3 is only read). v3's setup
+        """v4 alpha next to v3: take over v3's settings (v3 is only read). v3's setup
         choices become EV1 + charger 1 + shared right away; v3's own setting values and history follow
         at the first start (coordinator.async_take_over_from_v3). Taken over = the first start is done;
         not taken over: the first start in the panel."""
@@ -554,7 +554,7 @@ class HescConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 def v3_live_values(hass: HomeAssistant, setup: dict[str, Any]) -> dict[str, Any]:
-    """v3's setup choices with what v3 uses now (decision 09-11-2026, bug in beta.1): a source changed in v3
+    """v3's setup choices with what v3 uses now: a source changed in v3
     after its install lives in v3's own helper (`input_text.hesc_<key>`, `input_boolean.hesc_<key>`, ...),
     not in its config entry. A helper with a usable value wins; an empty or unknown helper keeps the setup choice."""
     out = dict(setup)
@@ -578,7 +578,7 @@ def v3_live_values(hass: HomeAssistant, setup: dict[str, Any]) -> dict[str, Any]
 
 class HescOptionsFlow(_Steps, OptionsFlowWithReload):
     """Change EV1's sources and charger later (v3: charger type + 'search again'). A second car is added
-    in HESC's own panel (decision 01-11-2026 12:44)."""
+    in HESC's own panel."""
 
     def __init__(self) -> None:
         self._values: dict[str, Any] = {}

@@ -8,7 +8,7 @@ Same search as the v2 template sensor `sensor.hesc_charger_profile` (hesc_config
    else the brand's pattern, else a status-like sensor), solar switch, start/stop and resume.
 Like v2, a field is only filled in when exactly one candidate was found.
 
-Since rc3 (tested against real charger integrations): a solar value such as "on" (Ohme,
+Tested against real charger integrations): a solar value such as "on" (Ohme,
 Easee) or "4" (go-e) also appears in other select/switch entities in the house, so several mode
 candidates are found and none is suggested. When the brand has a mode pattern, only the candidates
 that also match it are kept (if any do). Likewise for power: a charger with several power sensors
@@ -43,7 +43,7 @@ class ChargerProfile:
     switch: list[str] = field(default_factory=list)
     startstop: list[str] = field(default_factory=list)
     resume: list[str] = field(default_factory=list)
-    current: list[str] = field(default_factory=list)  # charging current (number), 16-10
+    current: list[str] = field(default_factory=list)  # charging current (number)
 
     def single(self, key: str) -> str | None:
         """The candidate for a field, only when there is exactly one (v2 rule)."""
@@ -59,7 +59,7 @@ def _attr_is(hass: HomeAssistant, entity_id: str, name: str, value: Any) -> bool
 def charger_profile(hass: HomeAssistant, charger_type: str, device_id: str | None = None) -> ChargerProfile:
     """Run the v2 charger search for `charger_type` on the current states.
 
-    v4 (decision 07-11-2026 22:59, two chargers of one brand): with `device_id` the search looks only at that
+    v4 (two chargers of one brand): with `device_id` the search looks only at that
     charger's own entities, so its mode select is found even when another charger has one too (v2 needs
     exactly one) and the other charger's entities never turn up. Without it: exactly v2."""
     p = CHARGER_TABLE.get(charger_type)

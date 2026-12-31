@@ -1,4 +1,4 @@
-"""Two v2.0.0 package template sensors the battery-level and kickstart parts read, as Python.
+"""Two package template sensors of v2 the battery-level and kickstart parts read, as Python.
 
 - "HESC EV battery backup sensor" (`sensor.hesc_ev_battery_backup_sensor`): another battery sensor
   (%, device class battery) on a device with the same car name as the device of the battery-level
@@ -7,7 +7,7 @@
   from now to the end of the day, in kWh.
 
 Proven identical to the original templates rendered by Home Assistant
-(`tests/integration/test_package_templates.py`).
+(same outcome as the v2 templates).
 """
 from __future__ import annotations
 

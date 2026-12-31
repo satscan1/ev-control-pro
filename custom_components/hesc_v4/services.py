@@ -1,6 +1,6 @@
-"""HESC actions for phones, Siri, the Apple Watch (since 3.0.0) and the v4 dashboard.
+"""HESC actions for phones, Siri, the Apple Watch and the v4 dashboard.
 
-v4 step 4 (planning.py, decision 31-10-2026 17:25): the actions change the car's planning, which
+(planning.py): the actions change the car's planning, which
 HESC keeps itself. Every action takes an optional `car` (ev1, ev2; default ev1).
 
 * `set_charge_plan` (day, time, goal) and `only_this_time` (date, skip, time, goal): only this time, for
@@ -45,8 +45,8 @@ SERVICE_RESTORE = "restore_backup"
 
 _OPTIONS = {s.key: s.options for s in SETTINGS if s.kind == "select"}
 DAYS = ("Today", "Tomorrow", *planning.WDS)
-TIMES = _OPTIONS["rep_time"]  # every quarter (v4, decision 15)
-GOALS = tuple(int(g.rstrip("%")) for g in _OPTIONS["rep_goal"])  # from 15 % (v4, decision 21)
+TIMES = _OPTIONS["rep_time"]  # every quarter 
+GOALS = tuple(int(g.rstrip("%")) for g in _OPTIONS["rep_goal"])  # from 15 % 
 CAR = vol.Optional("car", default=model.EV1)
 CARS = vol.In((model.EV1, model.EV2))
 
@@ -66,7 +66,7 @@ ONCE_SCHEMA = vol.Schema({
 CAR_SCHEMA = vol.Schema({CAR: CARS})
 SKIP_SCHEMA = vol.Schema({CAR: CARS, vol.Optional("date"): cv.date})
 DAY_SCHEMA = vol.Schema({CAR: CARS, vol.Required("date"): cv.date, vol.Required("what"): vol.In(("off", "extra", "rhythm")),
-                         # decision 10-11-2026: an extra day with its own time and/or goal
+                         # An extra day with its own time and/or goal
                          vol.Optional("time"): cv.string, vol.Optional("goal"): vol.All(vol.Coerce(int), vol.Range(min=10, max=100))})
 VACATION_SCHEMA = vol.Schema({CAR: CARS, vol.Required("start"): cv.date, vol.Optional("end"): cv.date})
 LEVEL_SCHEMA = vol.Schema({CAR: CARS, vol.Required("level"): vol.All(vol.Coerce(float), vol.Range(min=1, max=100))})
@@ -126,7 +126,7 @@ async def _apply(c: Any, ev: str, fn: Any, *args: Any, **kw: Any) -> None:
 
 
 async def _set_plan(call: ServiceCall) -> None:
-    """v3's one-off plan (day, time, goal) as only this time on that day (v4 step 4B)."""
+    """v3's one-off plan (day, time, goal) as only this time on that day."""
     c, ev = _car(call.hass, call)
     data: dict[str, Any] = call.data
     with c.as_car(ev):
@@ -199,7 +199,7 @@ async def _vacation_stop(call: ServiceCall) -> None:
 
 
 async def _battery_level(call: ServiceCall) -> None:
-    """v4 step 4E (decision 31-10 18:55): the battery level now, entered by hand (a car without a
+    """E: the battery level now, entered by hand (a car without a
     battery-level sensor); counts for this plug-in."""
     c, ev = _car(call.hass, call)
     with c.as_car(ev):
@@ -211,18 +211,18 @@ async def _battery_level(call: ServiceCall) -> None:
 
 
 async def _export(call: ServiceCall) -> ServiceResponse:
-    """v4 step 8: the report in one of three forms (full back-up, anonymous to share, short for a bug)."""
+    """the report in one of three forms (full back-up, anonymous to share, short for a bug)."""
     return await _coordinator(call.hass).async_export(call.data["form"])
 
 
 async def _restore(call: ServiceCall) -> ServiceResponse:
-    """v4 step 8: put back the full back-up (settings, planning, learned charging power per car)."""
+    """put back the full back-up (settings, planning, learned charging power per car)."""
     return await _coordinator(call.hass).async_restore_backup()
 
 
 async def _charge_now(call: ServiceCall) -> None:
     c, ev = _car(call.hass, call)
-    with c.as_car(ev):  # v4: per car
+    with c.as_car(ev):  # Per car
         c.start_charge_now(int(call.data["goal"]))
 
 

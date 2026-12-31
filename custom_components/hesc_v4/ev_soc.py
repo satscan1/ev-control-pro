@@ -5,7 +5,7 @@ input round) and of the template "HESC diag EV connected". Order of sources: the
 sensor from the settings, an automatically found backup sensor of the same car, the last
 known level of this plug-in session plus what was charged since, and the usual level at
 plug-in over the last 14 days. Proven identical to the original node on random runs
-(`tests/integration/test_evsoc_parity.py`).
+(same outcome as v2 for the same history).
 """
 from __future__ import annotations
 
@@ -223,7 +223,7 @@ def run(S: dict[str, Any], flow: dict[str, Any], context: dict[str, Any], now: i
     typical = recent[math.floor((len(recent) - 1) * 0.25)] if len(recent) >= 5 else None
     if soc is None and connected and main_id and typical is not None:
         soc, source, src_name, estimated = typical, "typical", "usual level at plug-in (last 14 days)", True
-        if sess and sess["kwh"] > 0:  # 19-12-2026: what was charged this session counts, as with "last_known"
+        if sess and sess["kwh"] > 0:  # What was charged this session counts, as with "last_known"
             soc = min(100, typical + sess["kwh"] * EFF / cap * 100)
 
     out1 = None

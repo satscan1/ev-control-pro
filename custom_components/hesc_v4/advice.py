@@ -1,13 +1,13 @@
 """Start threshold advice from the own history (+ apply automatically), and the seasonal start threshold.
 
-Line-by-line ports of v2.0.0's Node-RED function nodes "Advice: when to run" (gate: 90 s after
+Line-by-line ports of v2's Node-RED function nodes "Advice: when to run" (gate: 90 s after
 start, daily after 21:35, when the auto switch changes, and when the published sensor is gone)
 and "Start threshold advice (+ auto apply)" (method A: sun share; method B: lasting sessions;
 auto: one step of at most 200 W per 7 days), plus v2's package automations "HESC - Seasonal
 start threshold" and "HESC - Auto advice and seasonal threshold exclude each other".
 The two nodes are proven identical to the originals on random runs
-(`tests/integration/test_advice_parity.py`); the seasonal values against HA's own template
-engine (`tests/integration/test_advice_seasonal.py`).
+(parity); the seasonal values give the same result as HA's own template
+engine.
 """
 from __future__ import annotations
 
@@ -138,11 +138,11 @@ def _sort_by(rows: list[Any], key) -> list[Any]:
 
 def run(S: dict[str, Any], history_text: Any, topic: str | None, flow: dict[str, Any], now: int,
         floor_w: float | None = None, limited_only: bool = False) -> Result:
-    """Since rc3: ``floor_w`` = the charger's start level (charger_specs.py).
+    """``floor_w`` = the charger's start level (charger_specs.py).
     The advice never goes below it: a lower threshold only gives releases the charger cannot use.
     None = no floor (v2 behaviour, used by the parity tests).
 
-    Since 3.0.0: ``limited_only`` = only learn from solar sessions that started while HPVC limited
+    ``limited_only`` = only learn from solar sessions that started while HPVC limited
     the panels. Only then did the start threshold decide anything (the release request); sessions
     the charger started on surplus by itself say nothing about the threshold. Without HPVC
     (standalone) there is no advice. False = v2 behaviour (all sessions, parity tests)."""
@@ -255,7 +255,7 @@ def run(S: dict[str, Any], history_text: Any, topic: str | None, flow: dict[str,
 
     def step() -> Any:
         v = _r50(cur_start + math.copysign(1, diff) * min(STEP, abs(diff)))
-        return v if floor is None else max(floor, v)  # rc3: the floor holds for every step too
+        return v if floor is None else max(floor, v)  # The floor holds for every step too
 
     enough_any = adv_start is not None
     standalone = limited_only and st("input_boolean.hesc_standalone") == "on"
@@ -331,7 +331,7 @@ def seasonal_actions(S: dict[str, Any], month: int, floor_w: float | None = None
         return []
     out = []
     start, hold = seasonal_thresholds(month)
-    if floor_w is not None and start < floor_w:  # rc3: never below the charger's start level
+    if floor_w is not None and start < floor_w:  # Never below the charger's start level
         start = int(math.ceil(floor_w / 50) * 50)
         hold = int(round(start * 0.75 / 50, 0) * 50)
     for eid, v in zip(("input_number.hesc_p_start", "input_number.hesc_p_hold"), (start, hold)):

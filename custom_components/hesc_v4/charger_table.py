@@ -6,12 +6,12 @@ Each entry gives the suggestions the setup screen offers for one brand:
   mode/conn/power/switch/startstop/resume  regular expressions to find the entities
   tested     whether the brand was tested with v2
 
-Since rc3 (manufacturer documentation and the
-Dutch translations shipped with Home Assistant 2026.10.1): Home Assistant in Dutch creates Dutch
+From (manufacturer documentation and the
+Dutch translations shipped with Home Assistant 2026.10): Home Assistant in Dutch creates Dutch
 entity ids, so the Wallbox and Peblar patterns also match the Dutch names (e.g.
 `number.<charger>_maximale_laadstroom`); Wallbox "Locked" means no car; Peblar start/stop and
 charging current; evcc 0.316+ calls its solar mode "smart" (old name "pv" kept).
-Since 3.0.0 (German release): the German names from HA 2026.10.1's de.json for Wallbox, Peblar
+The German names from HA 2026.10's de.json for Wallbox, Peblar
 and Ohme as well (e.g. `select.<charger>_pv_aufladung`, `number.<charger>_maximaler_ladestrom`).
 """
 

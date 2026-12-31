@@ -23,13 +23,13 @@ HESC itself keeps working, and the error is logged.
 When the address is already taken (for instance by a dashboard the user created by hand at
 /hesc-v4), HESC leaves it alone and shows a repair notice.
 
-Since 3.0.0 the same dashboard is also a dashboard strategy (`strategy: type: custom:hesc`, in
+The same dashboard is also a dashboard strategy (`strategy: type: custom:hesc`, in
 frontend/hesc-cards.js): *Settings → Dashboards → Add dashboard* lists it, and a user can make an
 own copy at any address with one click, or take control of it to change it. The strategy asks
 HESC for the config over the websocket (`hesc/dashboard`), with the links set to its own address.
 
-Since 3.0.0 the dashboard also comes in other languages (`hesc_v4_dashboard.<lang>.yaml`, made from the
-English one by tools/dashboard_translate.py; only the texts differ). Since 3.1.0 the sidebar dashboard
+The dashboard also comes in other languages (`hesc_v4_dashboard.<lang>.yaml`, made from the
+English one; only the texts differ). The sidebar dashboard
 follows the language each user chose in the profile, like the one-click dashboard (before: the language
 of Home Assistant, Settings → System → General, which is still the fallback). A language without its own
 file gets the English dashboard.
@@ -62,7 +62,7 @@ from .const import (
 _LOGGER = logging.getLogger(__name__)
 
 DASHBOARD_URL = "hesc-v4"
-DASHBOARD_TITLE = "EV-Control Pro"  # 14-12-2026: the new name; the address /hesc-v4 stays
+DASHBOARD_TITLE = "EV-Control Pro"  # The new name; the address /hesc-v4 stays
 DASHBOARD_ICON = "hesc:ev-zon"
 DASHBOARD_FILE = Path(__file__).parent / "dashboard" / "hesc_v4_dashboard.yaml"
 ISSUE_URL_TAKEN = "dashboard_url_taken"
@@ -192,7 +192,7 @@ class HescDashboard:
         return self._lang_configs[code]
 
     async def async_json_for(self, lang: str | None, force: bool = False) -> Any:
-        """The sidebar dashboard as JSON in `lang` (3.1.0: each user's own language)."""
+        """The sidebar dashboard as JSON in `lang` (each user's own language)."""
         from homeassistant.helpers.json import cached_json_fragment
 
         _, data = await self.async_config(force)
@@ -209,7 +209,7 @@ class HescDashboard:
         The lovelace websocket command runs inside the asking connection, so the user is known.
         The frontend keeps the profile language in the user's frontend data (key "language").
         Anything unexpected gives None: the dashboard then follows Home Assistant's language,
-        as in 3.0.0."""
+        as before."""
         try:
             from homeassistant.components.frontend.storage import async_user_store
             from homeassistant.components.websocket_api import current_connection
@@ -272,7 +272,7 @@ class HescDashboard:
     async def async_register(self) -> None:
         """Register the dashboard once, or raise a repair notice when the address is taken."""
         if self.panel_registered:
-            # 22-11-2026: read the board files again on every (re)load of HESC, so a board change needs no HA restart
+            # Read the board files again on every (re)load of HESC, so a board change needs no HA restart
             await self.async_load_files()
             return
         if "lovelace" not in self.hass.config.components or "frontend" not in self.hass.config.components:

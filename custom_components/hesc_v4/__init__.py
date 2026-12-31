@@ -25,7 +25,7 @@ from homeassistant.helpers.typing import ConfigType
 from homeassistant.util import dt as dt_util
 
 from .config_flow import apply_charger_type
-from . import export, model
+from . import check, export, model
 from .const import CONF_CHARGER_START_STOP, CONF_CHARGER_TYPE, CONF_EV_SOC, DISPLAY_NAME, DOMAIN
 from .coordinator import REPORT_WEBHOOK, HescConfigEntry, HescCoordinator
 from .entity import ENGLISH_NAMES, load_english_names
@@ -46,7 +46,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     # entry is set up, and the kiosk page finds it right after an HA restart
     await async_setup_dashboard(hass)
     if "websocket_api" in hass.config.components:
-        async_setup_websocket(hass)  # since 3.0.0: the one-click dashboard (strategy) asks HESC for its config
+        async_setup_websocket(hass)  # the one-click dashboard (strategy) asks HESC for its config
     from .setup_wizard import async_setup_websocket as setup_ws
 
     from homeassistant.components import websocket_api
@@ -54,10 +54,11 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     from .ids import ws_ids
     from .switch_v3 import async_setup_websocket as switch_ws
 
-    switch_ws(hass)  # RC1 (11-11): back to v3 from Expert
+    switch_ws(hass)  # Back to v3 from Expert
     websocket_api.async_register_command(hass, ws_ids)  # the cards ask which of HESC's ids differ from the default ones
-    setup_ws(hass)  # v4 (01-11): the first start in HESC's own panel (registered also before the websocket loads)
-    async_setup_services(hass)  # since 3.0.0: set_charge_plan / charge_plan_off (phones, Siri, Watch)
+    check.register(hass)  # the cards read the result of "Check my installation" here
+    setup_ws(hass)  # The first start in HESC's own panel (registered also before the websocket loads)
+    async_setup_services(hass)  # set_charge_plan / charge_plan_off (phones, Siri, Watch)
     # the report used to be kept in /config/www/hesc_v4; it now lives in the integration's own folder (see export.py)
     await hass.async_add_executor_job(
         export.move_old_public_folder, Path(hass.config.path("www", DOMAIN)), Path(hass.config.path(DOMAIN, "_weg")),
@@ -67,7 +68,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     if getattr(hass, "http", None) is not None:
         from .downloads import async_register
 
-        async_register(hass)  # 08-11: the charging-costs CSV as a download (signed-in users only)
+        async_register(hass)  # The charging-costs CSV as a download (signed-in users only)
     if "frontend" not in hass.config.components or getattr(hass, "http", None) is None:
         return True
     from homeassistant.components.frontend import add_extra_js_url
@@ -85,35 +86,35 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     kiosk_js = ICONS_DIR / "hesc-kiosk-reload.js"
     kiosk_version = await hass.async_add_executor_job(lambda: hashlib.sha256(kiosk_js.read_bytes()).hexdigest()[:8])
     add_extra_js_url(hass, f"{ICONS_URL}/hesc-kiosk-reload.js?v={kiosk_version}")
-    # Since 3.0.0: HESC's own dashboard cards and the one-click dashboard (no HACS cards needed).
+    # HESC's own dashboard cards and the one-click dashboard (no extra cards needed).
     cards_js = ICONS_DIR / "hesc-cards.js"
     cards_version = await hass.async_add_executor_job(lambda: hashlib.sha256(cards_js.read_bytes()).hexdigest()[:8])
     add_extra_js_url(hass, f"{ICONS_URL}/hesc-cards.js?v={cards_version}")
-    # 23-12-2026: the colours and the shared parts of every window and setting (a copy of Batterijplan Pro's under names of our own)
+    # The colours and the shared parts of every window and setting (a copy of Batterijplan Pro's under names of our own)
     basis_js = ICONS_DIR / "hesc-v4-basis.js"
     basis_version = await hass.async_add_executor_job(lambda: hashlib.sha256(basis_js.read_bytes()).hexdigest()[:8])
     add_extra_js_url(hass, f"{ICONS_URL}/hesc-v4-basis.js?v={basis_version}")
     # The settings tiles in the house style. HESC has its own file, element names and icons (frontend/img/): it works without
-    # any other app (decision 30-11-2026).
+    # any other app.
     tegels_js = ICONS_DIR / "hesc-v4-tegelkaart.js"
     tegels_version = await hass.async_add_executor_job(lambda: hashlib.sha256(tegels_js.read_bytes()).hexdigest()[:8])
     add_extra_js_url(hass, f"{ICONS_URL}/hesc-v4-tegelkaart.js?v={tegels_version}")
-    # 23-12-2026: the settings in nine tiles (indeling.py makes the card, this file draws it)
+    # The settings in nine tiles (indeling.py makes the card, this file draws it)
     indeling_js = ICONS_DIR / "hesc-v4-indeling.js"
     indeling_version = await hass.async_add_executor_job(lambda: hashlib.sha256(indeling_js.read_bytes()).hexdigest()[:8])
     add_extra_js_url(hass, f"{ICONS_URL}/hesc-v4-indeling.js?v={indeling_version}")
-    # 23-12-2026: the window Iets melden (a bug, a wish or a new device, with anonymous details)
+    # The window Iets melden (a bug, a wish or a new device, with anonymous details)
     melden_js = ICONS_DIR / "hesc-v4-melden.js"
     melden_version = await hass.async_add_executor_job(lambda: hashlib.sha256(melden_js.read_bytes()).hexdigest()[:8])
     add_extra_js_url(hass, f"{ICONS_URL}/hesc-v4-melden.js?v={melden_version}")
-    # v4 (decision 01-11-2026 12:44 "B"): the first start in HESC's own panel
+    # The first start in HESC's own panel
     uitleg_js = ICONS_DIR / "hesc-v4-uitleg.js"
     uitleg_version = await hass.async_add_executor_job(lambda: hashlib.sha256(uitleg_js.read_bytes()).hexdigest()[:8])
     add_extra_js_url(hass, f"{ICONS_URL}/hesc-v4-uitleg.js?v={uitleg_version}")
     fs_js = ICONS_DIR / "hesc-first-start.js"
     fs_version = await hass.async_add_executor_job(lambda: hashlib.sha256(fs_js.read_bytes()).hexdigest()[:8])
     add_extra_js_url(hass, f"{ICONS_URL}/hesc-first-start.js?v={fs_version}")
-    # v4 (decision 02-11-2026 12:48): the proefbord layout as HESC's own panel (button row + windows)
+    # HESC's own panel in the sidebar (button row + windows)
     panel_js = ICONS_DIR / "hesc-v4-panel.js"
     panel_version = await hass.async_add_executor_job(lambda: hashlib.sha256(panel_js.read_bytes()).hexdigest()[:8])
     add_extra_js_url(hass, f"{ICONS_URL}/hesc-v4-panel.js?v={panel_version}")
@@ -127,7 +128,7 @@ PLATFORMS: list[Platform] = [
 
 
 def _remove_gone_entities(hass: HomeAssistant, entry: HescConfigEntry, coordinator: HescCoordinator) -> None:
-    """v4 step 4 (decision 2, 31-10 17:25): the entities of v3's plan for one day, skip one day and
+    """: the entities of v3's plan for one day, skip one day and
     holiday mode are gone (plan_settings.GONE); their values went to the planning (take over from v3)."""
     from homeassistant.helpers import entity_registry as er
 
@@ -145,14 +146,14 @@ def _remove_gone_entities(hass: HomeAssistant, entry: HescConfigEntry, coordinat
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: HescConfigEntry) -> bool:
-    # 14-12-2026 (GitHub #1): the dashboard first, so it opens also when this setup fails further on
+    # The dashboard first, so it opens also when this setup fails further on
     await async_setup_dashboard(hass)
-    if entry.title != DISPLAY_NAME:  # 14-12-2026: the new name also for an install that exists
+    if entry.title != DISPLAY_NAME:  # The new name also for an install that exists
         hass.config_entries.async_update_entry(entry, title=DISPLAY_NAME)
     _search_empty_charger_fields(hass, entry)
     coordinator = HescCoordinator(hass, entry)
     _remove_gone_entities(hass, entry, coordinator)
-    for ev in coordinator.ev_ids():  # v4: each car its own files (cars.py)
+    for ev in coordinator.ev_ids():  # Each car its own files (cars.py)
         await coordinator.async_load_flags(ev)
         await coordinator.async_load_current(ev)
         await coordinator.async_load_planning(ev)
@@ -183,7 +184,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: HescConfigEntry) -> bool
                 await coordinator.async_take_over_from_v3()
             finally:
                 coordinator.store_settings({"take_over_v3_pending": False})
-            # RC1 (11-11-2026): only one HESC may steer the charger; v3 is paused, not removed
+            # Only one HESC may steer the charger; v3 is paused, not removed
             from .switch_v3 import async_pause_v3
 
             await async_pause_v3(hass)
@@ -195,7 +196,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: HescConfigEntry) -> bool
 
 
 async def async_migrate_entry(hass: HomeAssistant, entry: HescConfigEntry) -> bool:
-    """Version 1 (v3: one flat dict) -> 2 (v4: shared / EV1 / charger 1, model.py). Decision 9: the v3
+    """Version 1 (v3: one flat dict) -> 2 (v4: shared / EV1 / charger 1, model.py). The v3
     settings become EV1 plus the shared settings, EV1 named after the car in HA."""
     if entry.version > model.ENTRY_VERSION:
         return False
@@ -221,7 +222,7 @@ async def async_migrate_entry(hass: HomeAssistant, entry: HescConfigEntry) -> bo
 
 
 async def _migrate_car_entities(hass: HomeAssistant, entry: HescConfigEntry) -> None:
-    """Step 2 part B: some entities became a car's (status, plan, battery level, costs, morning summary
+    """Some entities became a car's (status, plan, battery level, costs, morning summary
     and phones; model.EV_ENTITY_KEYS / EV_KEYS). Move EV1's existing ones to their new unique id and
     to `..._hesc_v4_ev1_...`, so no orphan is left and EV1 keeps its history."""
     from homeassistant.helpers import entity_registry as er
@@ -280,10 +281,10 @@ def _schedule(hass: HomeAssistant, entry: HescConfigEntry, c: HescCoordinator) -
     # v2 "Morning summary": every minute
     on(async_track_time_interval(hass, c.async_morning_summary, timedelta(minutes=1)))
 
-    # since 3.0.0: the kickstart hands back to solar mode 15 s after the charger's start/stop switch
+    # the kickstart hands back to solar mode 15 s after the charger's start/stop switch
     # turned off; run a round right then instead of waiting for the next one (up to 30 s later)
     start_stop = [str(model.flatten(c.nested, ev).get(CONF_CHARGER_START_STOP) or "").strip() for ev in c.ev_ids()]
-    start_stop = sorted({e for e in start_stop if e})  # v4: every charger's switch
+    start_stop = sorted({e for e in start_stop if e})  # Every charger's switch
     if start_stop:
 
         @callback
@@ -301,7 +302,7 @@ def _schedule(hass: HomeAssistant, entry: HescConfigEntry, c: HescCoordinator) -
 
     # like v2's "homeassistant start" triggers: once HA has started (other integrations loaded)
     async def _started(_hass: HomeAssistant) -> None:
-        # since rc3: at boot HESC is set up before the charger and the meter have their
+        # At boot HESC is set up before the charger and the meter have their
         # entities, so the search for empty fields finds nothing. Search again once HA has started.
         _search_empty_charger_fields(hass, entry)
         c.update_backup_sensor()
@@ -363,11 +364,11 @@ def _search_empty_charger_fields(hass: HomeAssistant, entry: HescConfigEntry) ->
     if not charger_type:
         return
     updated = apply_charger_type(hass, current, charger_type, charger_type)
-    # rc3: the grid power per phase (phase advice), only when all three are empty and one set is found
+    # The grid power per phase (phase advice), only when all three are empty and one set is found
     from .config_flow import phase_power_suggestions
     from .const import CONF_GRID_POWER_PHASES
 
-    # offered once: a user who empties the fields later keeps them empty (review rc3)
+    # offered once: a user who empties the fields later keeps them empty
     if not updated.get("phase_fields_offered") and not any(str(updated.get(k) or "").strip() for k in CONF_GRID_POWER_PHASES):
         found = phase_power_suggestions(hass)
         if found:

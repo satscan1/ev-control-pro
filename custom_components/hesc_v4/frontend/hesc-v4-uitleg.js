@@ -1,7 +1,7 @@
-/* EV-Control Pro: the guide (24-12-2026). One source for the button "Uitleg", for the three pages /hesc-v4/guide, guide-nl and guide-de, and for the tests.
+/* EV-Control Pro: the guide. One source for the button "Uitleg", for the three pages /hesc-v4/guide, guide-nl and guide-de, and for the tests.
  *
- * A card of our own, without any card of Home Assistant in it: before, the window only held a button of Home Assistant that went to a page, and a window that stands on the page itself does not reach Home Assistant with that.
- * [[Name]] is a name that stands on the screen exactly like that; with › the way to it: [[Instellingen › Laden › Minimumlading]]. release/test_hesc_uitleg.py looks up every one of them on the screens, in the three languages. */
+ * A card of our own, without any card of Home Assistant in it: a window that stands on the page itself does not reach Home Assistant with a button of Home Assistant.
+ * [[Name]] is a name that stands on the screen exactly like that; with › the way to it: [[Instellingen › Laden › Minimumlading]]. A test looks up every one of them on the screens, in the three languages. */
 (function () {
   if (window.HescHandleiding) return;
   var README = { nl: 'README.nl.md', en: 'README.md', de: 'README.de.md' };

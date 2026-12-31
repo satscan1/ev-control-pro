@@ -1,6 +1,6 @@
 /* EV-Control Pro: the colours and the shared parts of every window and every setting.
  *
- * TAKEN OVER from Batterijplan Pro, branch stable, commit eaea0f09 (version 1.2.1), 23-12-2026, file batterijplanpro-card.js: the drawing that keeps what is
+ * Works the same way as batterijplanpro-card.js of Batterijplan Pro: the drawing that keeps what is
  * on the screen (bewaarRoot), the explanation window, the question window, the safe edges of a phone, the number fields (GETAL), the field that is being
  * typed in (TYP), the notice when Home Assistant refuses a change (DIENST) and the colours. The same code under EV-Control Pro's own names; nothing is
  * shared with another app: no file, no element, no name on the page.
@@ -11,7 +11,7 @@
   var uiL = function (lg) { return function (nl, en, de) { return lg === 'en' ? en : lg === 'de' ? de : nl; }; };
   var Z_VENSTER = 2147483000, Z_POP = 2147483100;
   var REPO = 'https://github.com/satscan1/ev-control-pro';  // the only place in the code with the address where a message goes
-  // (24-12-2026) a window closes by a tap next to it only when the finger or the mouse went down AND came up there. Selecting text and letting go next to the window, or the click a browser gives after a
+  // a window closes by a tap next to it only when the finger or the mouse went down AND came up there. Selecting text and letting go next to the window, or the click a browser gives after a
   // list of choices, a date or a time was used, closes nothing. e: the click, el: the dark layer around the window. A click made by a script (not by a hand) has no down and up.
   var NEER = null, OP = null, wijst = function (e) { return (e.composedPath && e.composedPath()[0]) || e.target; };
   if (typeof window !== 'undefined' && window.addEventListener) { window.addEventListener('pointerdown', function (e) { NEER = wijst(e); OP = null; }, true); window.addEventListener('pointerup', function (e) { OP = wijst(e); }, true); }
@@ -44,7 +44,7 @@
     }
     while (oud.childNodes.length > nn.length) oud.removeChild(oud.lastChild);
   }
-  // (1.2.0, 23-12-2026) a card of Home Assistant in the colours of EV-Control Pro; without those (light theme, or follow Home Assistant) exactly the colours ha-card gives itself. It goes before the style of the card, so a card can still differ
+  // A card of Home Assistant in the colours of EV-Control Pro; without those (light theme, or follow Home Assistant) exactly the colours ha-card gives itself. It goes before the style of the card, so a card can still differ
   var HAKAART = '<style>ha-card{background:var(--evc-kaart,var(--ha-card-background,var(--card-background-color,#fff)));color:var(--evc-tekst,var(--primary-text-color,#e1e1e1));border-color:var(--evc-lijn,var(--ha-card-border-color,var(--divider-color,#e0e0e0)))}</style>';
   function bewaarRoot(root) {
     if (!root || root.__bewaard) return root;
@@ -78,7 +78,7 @@
       zetBack(st);
       if (st.foc) {
         var fl = root.querySelectorAll('input,textarea,select'), e = fl[st.foc.i], act = root.activeElement;
-        if (st.foc.k && (!e || sleutel(e) !== st.foc.k)) {  // (23-12-2026) fields were added or left out above it: the typed text goes with its own field, never into another one
+        if (st.foc.k && (!e || sleutel(e) !== st.foc.k)) {  // fields were added or left out above it: the typed text goes with its own field, never into another one
           e = Array.prototype.filter.call(fl, function (x) { return sleutel(x) === st.foc.k; })[0];
           if (act && act !== e && act.tagName === 'INPUT') act.value = act.getAttribute('value') || '';
         }
@@ -101,9 +101,9 @@
     document.addEventListener('keydown', k); document.body.appendChild(sc);  // on the body, above the window it was opened from
     return sc;
   }
-  // (22-12-2026) an iPhone zooms in on a field with letters below 16 px: with a finger every field to type or choose in is 16 px, also where the size stands with the field itself
+  // an iPhone zooms in on a field with letters below 16 px: with a finger every field to type or choose in is 16 px, also where the size stands with the field itself
   var VELD16 = '@media (pointer:coarse){input,select,textarea{font-size:16px!important}}';
-  // (23-12-2026) a window stays clear of the edges a phone keeps for itself: the clock and the camera at the top, the line at the bottom, the sides when it is turned. The dark layer gets a see-through border
+  // a window stays clear of the edges a phone keeps for itself: the clock and the camera at the top, the line at the bottom, the sides when it is turned. The dark layer gets a see-through border
   // as wide as that edge: what scrolls is cut off there (nothing shows behind the clock), a tap on it is still a tap next to the window, and on a computer the border is 0, so nothing changes there.
   var RAND = 'border-style:solid;border-color:transparent;border-width:' + ['top', 'right', 'bottom', 'left'].map(function (k) { return 'var(--safe-area-inset-' + k + ',env(safe-area-inset-' + k + ',0px))'; }).join(' ');
   var RAND_O = 'var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px))', RAND_LR = 'var(--safe-area-inset-left,env(safe-area-inset-left,0px)) - var(--safe-area-inset-right,env(safe-area-inset-right,0px))';  // for what floats at the bottom
@@ -112,8 +112,8 @@
   var TIK = '@media (pointer:coarse){.evc-tik{position:relative}.evc-tik::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}' +
     '.evc-balk{min-height:44px}.evc-kop{position:sticky;top:calc(-1*var(--bt,0px));z-index:6;display:flex;align-items:center;min-height:48px;box-sizing:border-box;margin-top:calc(-1*var(--bp,0px));margin-left:calc(-1*var(--bz,0px));margin-right:calc(-1*var(--bz,0px));padding:0 var(--bz,0px);background:inherit;border-radius:16px 16px 0 0}}';
   function tikStijl(sc) { var s = document.createElement('style'); s.textContent = TIK; sc.appendChild(s); }  // the same for a window on the page that is built element by element
-  // (1.2.0, P and R) the question before a button changes something, in a window of EV-Control Pro itself (never one of the browser): only what really changes, from old to new. Cancel is the
-  // standard: it has the focus, and Esc, the cross and a tap next to the window are Cancel too. v: {L, licht, kop, tekst: [lines], rijen: function () -> [text], ja, rood, klaar: function (yes)}; without ``ja``
+  // The question before a button changes something, in a window of EV-Control Pro itself (never one of the browser): only what really changes, from old to new. Cancel is the
+  // standard: it has the focus, and Esc, the cross and a tap next to the window are Cancel too. v: {L, licht, kop, tekst: [lines], rijen: function -> [text], ja, rood, klaar: function (yes)}; without ``ja``
   // it only tells something. Gives {ververs, dicht}.
   function vraagVenster(v) {
     var L = v.L, sc = document.createElement('div'), R = sc.attachShadow({ mode: 'open' }), t0 = Date.now(), uit = false, sluit = L('Annuleren', 'Cancel', 'Abbrechen');
@@ -156,11 +156,11 @@
     if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
     return y + '-' + ('0' + mo).slice(-2) + '-' + ('0' + d).slice(-2);
   }
-  // (22-11-2026) amounts per kWh (unit EUR/kWh) are shown in ct/kWh with two decimals (11,16 ct/kWh, 2,00 ct/kWh): the value of the setting stays in EUR with its full precision (0,11161 stays 0,11161
+  // amounts per kWh (unit EUR/kWh) are shown in ct/kWh with two decimals (11,16 ct/kWh, 2,00 ct/kWh): the value of the setting stays in EUR with its full precision (0,11161 stays 0,11161
   // until it is changed), the plus and minus steps are 0,01 ct (0,0001 EUR), and a typed number is in ct/kWh. One way for every amount in the settings.
   function ctAttr(a) { return !!a && a.unit_of_measurement === 'EUR/kWh'; }
   function eurAttr(a) { return !!a && a.unit_of_measurement === 'EUR'; }  // an amount in euro (a monthly fee): two decimals, steps of 0,01
-  // GETAL-START (23-12-2026) what is typed in a number field: one check for every number field. The limits and the unit come from the setting itself; nothing is converted by itself: what looks like
+  // GETAL-START what is typed in a number field: one check for every number field. The limits and the unit come from the setting itself; nothing is converted by itself: what looks like
   // another unit becomes a question. a: the attributes of the setting; o: {L, loc, k: the short name of the setting, ct: the field shows cents while the setting keeps euros}. leesGetal gives {v: value for the setting}, or
   // {leeg}, or {fout: what may be filled in, vraag: "Do you mean ...?", doel: value for the setting after Yes, ja: text of Yes, zo: value when it was meant as typed, nee: text of that button}.
   function getalSoort(a, o) {
@@ -210,7 +210,7 @@
     return '<div class="nfout" data-numfout="1" role="alert"><div>' + esc([r.fout, r.vraag].filter(Boolean).join(' ')) + '</div><div class="btns">' + (r.doel !== undefined ? knop('ja', r.ja, 'ja', r.doel) : '') + (r.zo !== undefined ? knop('ja', r.nee, '', r.zo) : '') +
       (r.doel !== undefined ? knop('zelf', L('Zelf aanpassen', 'Change it myself', 'Selbst ändern'), '') : '') + knop('laat', L('Niet wijzigen', 'Leave as it was', 'Nicht ändern'), '') + '</div></div>';
   }
-  // TYP (23-12-2026) what is being typed is never lost. On an iPhone a tap on Back, on the cross or next to the window does not leave the field first, so nothing would be stored. The card that has an open field
+  // TYP what is being typed is never lost. On an iPhone a tap on Back, on the cross or next to the window does not leave the field first, so nothing would be stored. The card that has an open field
   // puts it here: {el, klaar: processes it, false = it is not right and the field stays open, eigen(path): a tap on what belongs to the field}. A tap anywhere else is only passed on after klaar(); after false it is not.
   var TYP = { veld: null, wijst: false, tm: null };
   function typTop(el) {  // the window (a child of the page) or, on the dashboard, the outermost card of EV-Control Pro around a field
@@ -231,7 +231,7 @@
     }, true);
   }
   function typTekst(v, loc) { return String(v === undefined || v === null ? '' : v).replace('.', /^en/.test(loc) ? '.' : ','); }
-  // DIENST (23-12-2026) every change goes through evRoep: when Home Assistant refuses it, or the connection is gone, the app says so, also when the window is closed already.
+  // DIENST every change goes through evRoep: when Home Assistant refuses it, or the connection is gone, the app says so, also when the window is closed already.
   function evNaam(h, x) { var s = ((h || {}).states || {})[(x || {}).entity_id]; return s ? String((s.attributes || {}).friendly_name || '').replace(/^EV-Control Pro /, '') : ''; }
   function evWeg() { if (typeof document === 'undefined' || !document.querySelectorAll) return; var x = document.querySelectorAll('[data-evcmelding]'); for (var i = 0; i < x.length; i++) x[i].remove(); }
   function evZeg(h, c, namen, e, hoog) {  // the notice on the page itself. e: what Home Assistant said; e.geen: there was no connection, nothing was sent; e.stil: no answer yet
@@ -278,8 +278,8 @@
   }
 
   function terugTekst(L) { return '‹ ' + L('Terug', 'Back', 'Zurück'); }
-  // (24-12-2026, the code of Batterijplan Pro itself, as a copy of our own with our own names; release/test_hesc_code_bp.py lays both next to each other) the small round button, the dark layer and the panel of the window Iets melden, and the window
-  // that a button of the button row opens: Back and the cross above the card, o: {h: hass, titel: for a screen reader, breed: px, klaar: function () after closing}. Gives {el, pan, body, dicht}, as popVenster.
+  // (built the same way as in Batterijplan Pro, under our own names) the small round button, the dark layer and the panel of the window Iets melden, and the window
+  // that a button of the button row opens: Back and the cross above the card, o: {h: hass, titel: for a screen reader, breed: px, klaar: function after closing}. Gives {el, pan, body, dicht}, as popVenster.
   var uiPil = 'font:inherit;font-size:13px;padding:4px 14px;border-radius:999px;cursor:pointer;border:1px solid var(--evc-lijn,var(--divider-color,rgba(148,163,184,.25)));background:transparent;color:var(--evc-tekst,var(--primary-text-color,#e1e1e1))';
   var uiPopStijl = 'position:fixed;inset:0;z-index:' + Z_POP + ';background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:40px 16px;' + RAND;
   var uiPanStijl = 'position:relative;width:min(560px,100%);background:var(--evc-kaart,var(--card-background-color,#1f2128));border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.5);padding:14px 16px;box-sizing:border-box;color:var(--evc-tekst,var(--primary-text-color,#e1e1e1))';
@@ -309,13 +309,13 @@
     if (!RAPPORT_PAD.test(pad)) { if (w) w.close(); return Promise.reject(new Error(pad)); }
     return h.callWS({ type: 'auth/sign_path', path: pad, expires: 120 }).then(function (x) { if (w) w.location.href = x.path; else window.location.href = x.path; }).catch(function (e) { if (w) w.close(); throw e; });
   }
-  // (24-12-2026, the code of Batterijplan Pro itself) the title and the (i) of a window stand in the card, as in its windows Batterijen and Auto uit thuisbatterij: the head of the card (.k, .tt, .eb), and the (i)
+  // The title and the (i) of a window stand in the card, as in its windows Batterijen and Auto uit thuisbatterij: the head of the card (.k, .tt, .eb), and the (i)
   function infoIc(extra, titel) { return '<span class="i" ' + extra + ' title="' + esc(titel) + '" role="button" tabindex="0" style="display:inline-block;flex:none;font-size:13px;font-weight:400;line-height:1.45;letter-spacing:normal;white-space:nowrap;vertical-align:baseline;cursor:pointer;color:var(--evc-info,#8ab4f8)">(i)</span>'; }
   var KOP_CSS = 'ha-card{padding:8px 12px}.k{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap;margin-bottom:2px}.tt{font-size:15px;font-weight:600;color:var(--evc-tekst,var(--primary-text-color,#e1e1e1))}' +
     '.eb{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#06b6d4;border:1px solid #06b6d4;border-radius:10px;padding:1px 8px}' +
     // our own: the cards inside that card have no second frame and no second inner edge
     'ha-card{display:block;box-sizing:border-box}.in{--ha-card-border-width:0px;--ha-card-box-shadow:none;--evc-kaartrand:0 0 10px;min-width:0}.tt{min-width:0;overflow-wrap:anywhere}@media (pointer:coarse){.k .i{position:relative}.k .i::after{content:"";position:absolute;inset:-13px -16px}}';
-  // a window with a title for a part of the app that has its own card (adding a car, the first start again): the window of knopVenster, with the title in the card. o: {h: hass, titel, breed: px, klaar: function () after closing}. Gives {el, pan, body, dicht}.
+  // a window with a title for a part of the app that has its own card (adding a car, the first start again): the window of knopVenster, with the title in the card. o: {h: hass, titel, breed: px, klaar: function after closing}. Gives {el, pan, body, dicht}.
   function popVenster(o) {
     var p = knopVenster({ h: o.h, titel: o.titel, breed: o.breed || 640, klaar: o.klaar }), vak = document.createElement('div'), R = vak.attachShadow({ mode: 'open' });
     vak.setAttribute('data-evcinhoud', '1');
@@ -340,28 +340,70 @@
   var LICHT = { '--evc-oranje': '#ca8208', '--evc-info': '#047f94', '--evc-groen': '#1dab52', '--evc-groentekst': '#15803d', '--evc-link': '#047f94', '--evc-terug': '#047f94', '--evc-paars': '#7c4dff', '--evc-cyaan': '#047f94' };
   var BLAUW = { '--evc-bord': '#111827', '--evc-kaart': '#1f2937', '--evc-vlak': '#2b3442', '--evc-tekst': '#e5e7eb', '--evc-gedempt': '#9ca3af', '--evc-lijn': 'rgba(148,163,184,.25)', '--evc-accent': '#03a9f4', '--evc-rood': '#f87171', '--evc-knop': '#0e7490', '--evc-link': '#38bdf8', '--evc-vaag': '.62' };
   var THEMA = { '--primary-text-color': '#e5e7eb', '--secondary-text-color': '#9ca3af', '--divider-color': 'rgba(148,163,184,.25)', '--card-background-color': '#1f2937', '--ha-card-background': '#1f2937', '--ha-card-border-color': 'rgba(148,163,184,.25)', '--secondary-background-color': '#2b3442', '--primary-background-color': '#111827', '--lovelace-background': '#111827', 'background': '#111827' };
-  var VOLG = 'switch.hesc_v4_follow_the_colours_of_home_assistant', bord = null, aangekleed = [], laatst = null;
+  var VOLG = 'switch.hesc_v4_follow_the_colours_of_home_assistant', aangekleed = [], laatst = null;
   var blauw = function (h) { var H = h && window.hescHass ? window.hescHass(h) : h; return !!(H && H.themes && H.themes.darkMode === true && ((H.states || {})[VOLG] || {}).state !== 'on'); };
   var zetNamen = function (st, lijst, aan) { Object.keys(lijst).forEach(function (k) { if (aan) { if (st.getPropertyValue(k) !== lijst[k]) st.setProperty(k, lijst[k]); } else if (st.getPropertyValue(k)) st.removeProperty(k); }); };
   var POP_THEMA = Object.assign({}, THEMA); delete POP_THEMA.background; delete POP_THEMA['--lovelace-background'];
-  function eigenBord(ha) {  // the view of our own dashboard: at its own address, or a dashboard of the user made with our strategy
-    var in1 = function (el, q) { return (el && el.shadowRoot && el.shadowRoot.querySelector(q)) || null; }, root = in1(in1(in1(ha, 'home-assistant-main'), 'ha-panel-lovelace'), 'hui-root'); if (!root) return null;
-    var ll = root.lovelace || {}, s = ((ll.rawConfig || {}).strategy || {}).type;
-    return /^\/hesc-v4(\/|$)/.test(window.location.pathname) || s === 'custom:hesc' ? in1(root, 'hui-view-container,#view') : null;
+  // Blue from the first picture: the loading screen and the board get the colour the moment they are put on the page (a MutationObserver runs before the browser draws), not at the next look.
+  // LAAD: only the background names, on ha-panel-lovelace (its loading screen and every board built in it again inherit them) and on a loading screen Home Assistant shows before that panel is there.
+  var LAAD = { '--primary-background-color': '#111827', '--lovelace-background': '#111827', 'background': '#111827' };
+  var ONTHOUD = 'hesc-v4-blauw', gekleurd = [], gehoord = typeof WeakSet === 'function' ? new WeakSet() : null, gehaakt = false;
+  var in1 = function (el, q) { return (el && el.shadowRoot && el.shadowRoot.querySelector(q)) || null; };
+  // what was true the last time, per browser: aan = our dark blue was on, borden = dashboards of the user that are made with our strategy
+  function onthouden() { try { var x = JSON.parse(window.localStorage.getItem(ONTHOUD)); if (x && typeof x === 'object') return { aan: x.aan === true, borden: Array.isArray(x.borden) ? x.borden : [] }; } catch (e) { /* no storage */ } return { aan: false, borden: [] }; }
+  function onthoud(o) { try { var t = JSON.stringify(o); if (window.localStorage.getItem(ONTHOUD) !== t) window.localStorage.setItem(ONTHOUD, t); } catch (e) { /* no storage */ } }
+  function donkerVerwacht() {  // what Home Assistant will choose, before it has said so
+    try { var t = JSON.parse(window.localStorage.getItem('selectedTheme')); if (t && typeof t.dark === 'boolean') return t.dark; } catch (e) { /* none chosen */ }
+    return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  }
+  var zeker = function (h) { return !!(h && h.themes && (h.themes.darkMode === false || (h.themes.darkMode === true && h.states))); };
+  function hoor(el) {  // listen for what is put inside this element of Home Assistant
+    var r = el && el.shadowRoot; if (!r || !gehoord || !window.MutationObserver || gehoord.has(r)) return false;
+    gehoord.add(r); new window.MutationObserver(nuKleuren).observe(r, { childList: true, subtree: true }); return true;
+  }
+  var onsPad = function (pad, m) { return pad === 'hesc-v4' || m.borden.indexOf(pad) >= 0; };
+  // the parts to colour: [element, names]. The view of our own dashboard: at its own address, or a dashboard of the user made with our strategy. Nothing of another dashboard or page is ever in the list.
+  function delen(ha, m) {
+    var uit = [], main = in1(ha, 'home-assistant-main'), adres = String(window.location.pathname).split('/')[1] || '';
+    hoor(ha); if (hoor(main)) gehaakt = true;
+    var scherm = in1(main, 'partial-panel-resolver > hass-loading-screen'); if (scherm && onsPad(adres, m)) uit.push([scherm, LAAD]);
+    var paneel = in1(main, 'ha-panel-lovelace'); if (!paneel) return uit;
+    hoor(paneel);
+    var pad = (paneel.panel && paneel.panel.url_path) || adres, root = in1(paneel, 'hui-root'), ll = (root && root.lovelace) || null, ons = pad === 'hesc-v4';
+    if (!ons) {
+      if (ll && ll.rawConfig) { ons = ((ll.rawConfig.strategy || {}).type) === 'custom:hesc'; var i = m.borden.indexOf(pad); if (ons && i < 0) m.borden.push(pad); else if (!ons && i >= 0) m.borden.splice(i, 1); }
+      else ons = m.borden.indexOf(pad) >= 0;
+    }
+    if (!ons) return uit;
+    hoor(root); uit.push([paneel, LAAD]);
+    var bord = in1(root, 'hui-view-container,#view'); if (bord) uit.push([bord, THEMA]);
+    return uit;
   }
   function zetKleur(h) {
-    var th = h && h.themes; if (!th || typeof document === 'undefined') return; laatst = h;
-    var b = blauw(h), nu = b ? eigenBord(document.querySelector('home-assistant')) : null;
+    if (typeof document === 'undefined') return;
+    var th = h && h.themes, m = onthouden(), b = zeker(h) ? blauw(h) : m.aan && donkerVerwacht();
+    if (zeker(h)) m.aan = b;
+    var ha = document.querySelector('home-assistant'), nu = ha ? delen(ha, m) : [];
+    if (zeker(h) || m.borden.length) onthoud(m);
+    if (!b) nu = [];
+    gekleurd.forEach(function (x) { if (!nu.some(function (y) { return y[0] === x[0]; })) zetNamen(x[0].style, x[1], false); });
+    nu.forEach(function (y) { zetNamen(y[0].style, y[1], true); }); gekleurd = nu;
+    if (!th) return; laatst = h;
     zetNamen(document.documentElement.style, LICHT, th.darkMode === false); zetNamen(document.documentElement.style, BLAUW, b);
-    if (bord && bord !== nu) zetNamen(bord.style, THEMA, false); if (nu) zetNamen(nu.style, THEMA, true); bord = nu;
     aangekleed = aangekleed.filter(function (e) { return e.isConnected; }); aangekleed.forEach(function (e) { zetNamen(e.style, POP_THEMA, b); });
   }
+  function nuKleuren() { var ha = document.querySelector('home-assistant'); if (ha) zetKleur(ha.hass); }
   function kleed(el) { if (aangekleed.indexOf(el) < 0) aangekleed.push(el); if (laatst) zetNamen(el.style, POP_THEMA, blauw(laatst)); return el; }
   window.HescKleur = { zet: zetKleur, blauw: blauw, kleed: kleed, kleuren: BLAUW };
+  var inKijk = false;  // a test screen may run a picture at once: never call ourselves from inside
   var kijk = function () {
+    if (inKijk) { setTimeout(kijk, 100); return; }
     var ha = typeof document !== 'undefined' && document.querySelector && document.querySelector('home-assistant'); if (!ha) return;
-    zetKleur(ha.hass); setTimeout(kijk, ha.hass && ha.hass.themes ? 1000 : 100);
+    zetKleur(ha.hass);
+    // until the screen of Home Assistant can be listened to: on our own address every picture, elsewhere ten times a second. After that once a second, as a safety net
+    if (!gehaakt && window.requestAnimationFrame && /^\/hesc-v4(\/|$)/.test(window.location.pathname)) { inKijk = true; window.requestAnimationFrame(kijk); inKijk = false; } else setTimeout(kijk, gehaakt && ha.hass && ha.hass.themes ? 1000 : 100);
   };
+  if (window.addEventListener) { window.addEventListener('location-changed', nuKleuren); window.addEventListener('popstate', nuKleuren); }
 
   window.HescBasis = { REPO: REPO, uiPil: uiPil, uiPopStijl: uiPopStijl, uiPanStijl: uiPanStijl, knopVenster: knopVenster, infoIc: infoIc, KOP_CSS: KOP_CSS, toonRapport: toonRapport, ernaast: ernaast, esc: esc, md: md, eenvoudigeTekst: eenvoudigeTekst, licht: licht, taalVan: taalVan, uiL: uiL, bewaarRoot: bewaarRoot, infoVenster: infoVenster, vraagVenster: vraagVenster, popVenster: popVenster, balk: balk, balkWeg: balkWeg, terugTekst: terugTekst,
     VELD16: VELD16, RAND: RAND, RAND_O: RAND_O, RAND_LR: RAND_LR, TIK: TIK, Z_POP: Z_POP, Z_VENSTER: Z_VENSTER, vandaagIso: vandaagIso, isoNaarEu: isoNaarEu, euNaarIso: euNaarIso, datumFmt: datumFmt, ctAttr: ctAttr, eurAttr: eurAttr,

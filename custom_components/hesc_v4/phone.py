@@ -1,4 +1,4 @@
-"""Phones, Siri and the Apple Watch (since 3.0.0): the one-line summary and the widget refresh.
+"""Phones, Siri and the Apple Watch: the one-line summary and the widget refresh.
 
 `summary()` gives sensor "Summary for phone and watch". iOS refreshes its home-screen widgets only
 every 15 minutes or so; the lock-screen (Details / Gauge) widgets of the Companion app refresh at once
@@ -26,7 +26,7 @@ MESSAGE = "update_widgets"
 
 def summary(soc: Any, plan_raw: Any, state: Any, now: datetime, plan_status: Any = None,
             plugged_in: bool | None = None) -> tuple[str | None, dict[str, Any]]:
-    """One line for a phone widget or the Apple Watch, from values HESC already has (since 3.0.0).
+    """One line for a phone widget or the Apple Watch, from values HESC already has.
 
     "EV 72% → 80% by Sat 24-10 07:00 · Charging on sun · grid Fri 02:00" (plan active), "EV 91% · Idle"."""
     try:
@@ -76,7 +76,7 @@ _FIRST = re.compile(r"^(EV|Auto)(?= )")
 
 def named(text: str | None, name: str | None) -> str | None:
     """The line with the car's name first instead of "EV" (or "Auto" once translated), for every car,
-    also with one car (decision 31-10-2026 20:58: "altijd eerst naam")."""
+    also with one car: the name always comes first."""
     if not text or not str(name or "").strip():
         return text
     return _FIRST.sub(lambda _m: str(name).strip(), text, count=1)[:255]

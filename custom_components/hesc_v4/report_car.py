@@ -1,4 +1,4 @@
-"""The first parts of the report: the car (24-12-2026). Per car: how it stands now, its charge plan, what was charged and what it cost, and the charger.
+"""The first parts of the report: the car. Per car: how it stands now, its charge plan, what was charged and what it cost, and the charger.
 
 Pure (no Home Assistant). Everything shown here is something the app already keeps: the charge plan, the costs per day (costs.py), the history of this car
 and the last answer of the charger guard. Nothing is worked out anew; what is not kept (kWh and amount per grid charge) is said to be not kept.

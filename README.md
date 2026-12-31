@@ -18,7 +18,7 @@ up, with its own panel in Home Assistant and with **two cars and two chargers**.
 
 <p align="center"><img src="https://raw.githubusercontent.com/satscan1/ev-control-pro/main/docs/images/infographic-en.png" width="100%" alt="EV-Control Pro at a glance"></p>
 
-> **New in 5.1.0 "Station to Station": the car first.** A new main screen, settings in nine tiles, a new guide and a report that starts with your car. How your charger is switched stays the same, and so do your settings, entities and history. Everything that is new is in the [CHANGELOG](CHANGELOG.md).
+> 🎆 **Happy New Year!** · **New in 5.2.2 "Backbone": on time and charged.** With "Connect to EMS" on, EV-Control Pro shares per car how full it is, what it did and what it will do. The chart is calmer and the dashboard opens in dark blue at once. Everything that is new is in the [CHANGELOG](CHANGELOG.md).
 
 The panel follows the language of your Home Assistant profile: Dutch, German, and English for every other language.
 
@@ -34,7 +34,7 @@ The amounts in the picture are sample figures.
 6. **Expected charging costs together**: what the planned charging costs, with the amount per car below it.
 7. **Battery now → goal**: each car's charge level now and where it is going.
 8. **Chart**: electricity price, each car's battery and the solar forecast, from now until tomorrow.
-9. **Bar below the chart**: per quarter when each car charges, and when there is enough sun.
+9. **Bars below the chart**: per quarter when each car charges.
 10. **Coming week**: per car the departure time and desired charge level per day.
 
 Is something missing? Then a line appears above the chart with what it is. Tap it to solve it.
@@ -182,7 +182,7 @@ Nine tiles; tap a tile to open it:
 
 **Energy contract** (*Settings › Contract and prices*): dynamic or fixed, supplier profiles and feed-in rules. All prices in planning and costs are what you really pay. With Batterijplan Pro and the EMS connection on both, you enter and change the contract in Batterijplan Pro only; EV-Control Pro shows it.
 
-**Connect to EMS** (off by default) shares the charge state, energy still needed, value of charging now, charge plan, price per day and price forecast with other SatScan apps. It works directly between the apps; no extra app is needed. The switch sits in the button row next to *Steer*. Its dot shows whether sharing works (grey off, green all fine, orange something blocked or no other SatScan app found, red nothing shared); hover over the switch or tap the dot for the explanation. Turning it off asks for confirmation.
+**Connect to EMS** (off by default) shares with other SatScan apps, per car, the charge state, whether it is plugged in, the last 24 hours, the charge plan and the coming week, and also the energy still needed, value of charging now, price per day, price forecast, open messages, the check of your installation and the report. It works directly between the apps; no extra app is needed. The switch sits in the button row next to *Steer*. Its dot shows whether sharing works (grey off, green all fine, orange something blocked or no other SatScan app found, red nothing shared); hover over the switch or tap the dot for the explanation. Turning it off asks for confirmation.
 
 ![Connect to EMS](docs/images/v4/en/en-17-ems-connection.png)
 

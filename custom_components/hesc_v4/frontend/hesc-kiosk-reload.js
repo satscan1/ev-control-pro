@@ -1,5 +1,5 @@
 // EV-Control Pro kiosk screen (a tablet on the wall).
-// 1. Since 3.0.0: on EV-Control Pro's Kiosk page the Home Assistant menu (sidebar) and the top bar are hidden, so
+// 1. On EV-Control Pro's Kiosk page the Home Assistant menu (sidebar) and the top bar are hidden, so
 //    the kiosk-mode card is no longer needed. Only on the Kiosk page of a EV-Control Pro dashboard (also a copy
 //    made with "Add dashboard"); add ?disable_km to the address to keep the menu.
 // 2. Reload the page once after Home Assistant has restarted: a page that was opened before the restart

@@ -1,11 +1,10 @@
-/* EV-Control Pro · First start in EV-Control Pro's own panel (decision 01-11-2026 12:44 "B").
+/* EV-Control Pro · First start in EV-Control Pro's own panel.
  *
  * custom:hesc-v4-first-start — shown at the top of the EV-Control Pro dashboard while the first start is not done
  * (sensor.hesc_v4_setup, attribute setup_done). Part 1 asks what a user knows without looking anything up,
  * part 2 only shows what EV-Control Pro could not find, then "Klaar" saves everything in one go.
  * Talks to the integration over the websocket: hesc_v4/setup/find, hesc_v4/setup/charger, hesc_v4/setup/save
- * (setup_wizard.py; answers format in docs/dev/v4-first-start.md). Texts NL/EN/DE, house style as the proefbord.
- * Decisions in the texts: 01-11 10:17-10:42, 11:50, 12:49 (order), 12:55 (amps per phase), 12:58 (Klaar).
+ * (setup_wizard.py). Texts NL/EN/DE, in the house style.
  */
 
 const FS_TXT = {
@@ -100,13 +99,13 @@ const FS_TXT = {
     fields: { ev_connected_sensor: "Auto angesteckt", ev_disconnected_values: "Werte für 'kein Auto'", ev_power_sensor: "Ladeleistung", charger_mode_entity: "Modus der Wallbox", charger_eco_values: "Wert(e) für PV-Laden", charger_solar_switch_entity: "Schalter PV-Laden", charger_start_stop_entity: "Start/Stopp", charger_resume_entity: "Fortsetzen", charger_current_entity: "Ladestrom", ev_green_energy_sensor: "Grüne Energie" },
   },
 };
-// "Auto toevoegen" (decision 06-11-2026 19:25): the same card in add mode adds a second car
+// "Auto toevoegen": the same card in add mode adds a second car
 Object.assign(FS_TXT.nl, { addHow: "Waar laadt de tweede auto?", addSame: "Aan dezelfde laadpaal", addSameSub: "om de beurt met de eerste auto", addOwn: "Aan een eigen laadpaal", addTitle: "Auto toevoegen", addDone: "Toevoegen", addFull: "Je hebt al twee auto's. Meer kan EV-Control Pro niet.", addReadySub: "EV-Control Pro voegt de tweede auto toe en herlaadt. De schaduwmodus blijft zoals hij is." });
 Object.assign(FS_TXT.en, { addHow: "Where does the second car charge?", addSame: "At the same charger", addSameSub: "taking turns with the first car", addOwn: "At its own charger", addTitle: "Add a car", addDone: "Add", addFull: "You already have two cars. EV-Control Pro handles no more.", addReadySub: "EV-Control Pro adds the second car and reloads. Shadow mode stays as it is." });
 Object.assign(FS_TXT.de, { addHow: "Wo lädt das zweite Auto?", addSame: "An derselben Wallbox", addSameSub: "abwechselnd mit dem ersten Auto", addOwn: "An einer eigenen Wallbox", addTitle: "Auto hinzufügen", addDone: "Hinzufügen", addFull: "Du hast schon zwei Autos. Mehr kann EV-Control Pro nicht.", addReadySub: "EV-Control Pro fügt das zweite Auto hinzu und lädt neu. Der Schattenmodus bleibt, wie er ist." });
 const FS_BRANDS = ["Wallbox", "Alfen Eve", "Peblar", "myenergi Zappi", "go-e Charger", "Fronius Wattpilot", "SMA EV Charger", "evcc (any charger)", "Ohme", "Easee", "Other (manual)"];
 const FS_COLORS = ["#3fc8f4", "#ff8a65"];
-// decision 02-11 10:59: four car colours that mean nothing else on the dashboard
+// Four car colours that mean nothing else on the dashboard
 const FS_PALETTE = [["light_blue", "#3fc8f4"], ["salmon", "#ff8a65"], ["pink", "#f06292"], ["copper", "#b87333"]];
 const FS_REQUIRED = ["ev_connected_sensor", "ev_power_sensor", "charger_mode_entity", "charger_eco_values"]; // config_flow.CHARGER_REQUIRED
 const FS_CSS = `
@@ -162,7 +161,7 @@ class HescV4FirstStart extends HTMLElement {
     // Done only when something says so. The sensor is a hint (it can still be "unknown" right after installing, or have another
     // id than expected); hesc_v4/setup/find has the truth. A missing sensor is never read as "done".
     const done = !!(st && st.attributes && st.attributes.setup_done === true) || !!(this._find && this._find.setup_done === true);
-    if (this._config && (this._config.add || this._config.redo)) this._force = true; // redo: 11-11-2026, run the first start again
+    if (this._config && (this._config.add || this._config.redo)) this._force = true; // redo: run the first start again
     if (done && !this._force) { if (this.style.display !== "none") { this.style.display = "none"; if (this.shadowRoot) this.shadowRoot.innerHTML = ""; } return; }
     this.style.display = "";
     if (first || !this._find) this._load();
@@ -170,7 +169,7 @@ class HescV4FirstStart extends HTMLElement {
 
   get t() { const l = (this._hass && (this._hass.locale?.language || this._hass.language) || "en").slice(0, 2); return FS_TXT[l] || FS_TXT.en; }
 
-  async _load() { // 14-12-2026 (GitHub #1): the first start never ends as an empty card; it says what went wrong
+  async _load() { // The first start never ends as an empty card; it says what went wrong
     try { await this._load1(); } catch (e) { this._loading = false; this._broken(e); }
   }
 
@@ -193,7 +192,7 @@ class HescV4FirstStart extends HTMLElement {
     if (this._find.setup_done && !this._add() && !(this._config && this._config.redo)) { this._loading = false; this.style.display = "none"; this.shadowRoot.innerHTML = ""; return; }
     const f = this._find, one = (l) => (l && l.length === 1 ? l[0] : null);
     const brands = (f.chargers || []).flatMap((c) => (c && c.brand ? Array(c.count || 1).fill(c.brand) : [c])); // [{brand, count, devices}] or names
-    this._a = { // answers, pre-filled (decision 10:42)
+    this._a = { // answers, pre-filled
       how: "one", phases: f.phases === "1" || f.phases === "3" ? f.phases : "", amps: "", lb: "",
       solar: f.solar, dynamic: f.dynamic, brand: [brands[0] || "", brands[1] || brands[0] || ""], max_a: [16, 16],
       cars: [0, 1].map((j) => { const c = (f.cars || [])[j] || {}; return { name: c.car_name || "", capacity: c.capacity || "", soc: c.entity_id, colour: FS_PALETTE[j][0] }; }),
@@ -217,15 +216,15 @@ class HescV4FirstStart extends HTMLElement {
   }
 
   _add() { return !!(this._config && this._config.add); }
-  _addC() { return !!(this._config && this._config.add === "charger"); } // 08-11: a second charger for EV2, that shares charger 1
+  _addC() { return !!(this._config && this._config.add === "charger"); } // A second charger for EV2, that shares charger 1
   _carIdx() { return this._add() ? [1] : Array.from({ length: this._n() }, (_, j) => j); }
   _chIdx() { return this._add() ? (this._a.add === "own" ? [1] : []) : Array.from({ length: this._nCh() }, (_, j) => j); }
   _n() { return this._a.how === "one" ? 1 : 2; }
   _hex(k) { return (FS_PALETTE.find((p) => p[0] === k) || FS_PALETTE[0])[1]; }
-  _found(brand) { // decision 02-11 10:55: one green tick per charger found (find may list a brand once per charger device)
+  _found(brand) { // One green tick per charger found (find may list a brand once per charger device)
     return (this._find.chargers || []).reduce((n, c) => n + ((c && c.brand ? c.brand : c) === brand ? (c && c.count) || 1 : 0), 0);
   }
-  _kw(amps) { // decision 02-11 10:54: 16 A = 11 kW, 32 A = 22 kW (3 phases); 1 phase 3.7 / 7.4 kW
+  _kw(amps) { // 16 A = 11 kW, 32 A = 22 kW (3 phases); 1 phase 3.7 / 7.4 kW
     const ph = this._a.phases === "1" ? 1 : 3, kw = (amps * 230 * ph) / 1000;
     return `${(ph === 3 ? Math.round(kw) : Math.round(kw * 10) / 10).toString().replace(".", this.t === FS_TXT.en ? "." : ",")} kW`;
   }
@@ -249,16 +248,16 @@ class HescV4FirstStart extends HTMLElement {
     if (this._srcAsk().length) st.push("sources");
     if (f.hpvc) st.push("hpvc");
     if (a.dynamic && (f.prices || []).length !== 1) st.push("price");
-    if (a.dynamic && f.tax_question && a.price && !a.price.tax) st.push("tax"); // 23-12-2026: only when EV-Control Pro does not know it for sure
+    if (a.dynamic && f.tax_question && a.price && !a.price.tax) st.push("tax"); // Only when EV-Control Pro does not know it for sure
     st.push("done");
     return st;
   }
 
-  _srcAsk() { // only what is missing (decision 10:28)
+  _srcAsk() { // only what is missing
     const f = this._find, a = this._a, ask = [];
-    // 11-11-2026: EV-Control Pro's own suggestion beats HPVC's solar sensor (HPVC may measure only part of the panels)
+    // EV-Control Pro's own suggestion beats HPVC's solar sensor (HPVC may measure only part of the panels)
     if (a.solar && ((f.pv || []).length !== 1 && !f.pv_from_hpvc || (f.pv_suggested && f.pv_from_hpvc && f.pv_suggested !== f.pv_from_hpvc))) ask.push("pv_power_sensor");
-    if ((f.grid || []).length !== 1 && !f.grid_from_hpvc) ask.push("grid_power_sensor"); // 02-11 #9: taken from HPVC
+    if ((f.grid || []).length !== 1 && !f.grid_from_hpvc) ask.push("grid_power_sensor"); // Taken from HPVC
     if (a.solar && !(f.forecast && f.forecast.forecast_now_sensor)) ask.push("forecast_now_sensor", "forecast_30m_sensor");
     return ask;
   }
@@ -280,7 +279,7 @@ class HescV4FirstStart extends HTMLElement {
     return `<select data-ent="${key}"><option value="">${none || this.t.choose}</option>${all.map((c) => `<option value="${fsEsc(c.entity_id)}"${c.entity_id === val ? " selected" : ""}>${lab(c)}</option>`).join("")}</select>`;
   }
 
-  _gridPick() { // 02-11 #8: only smart-meter sensors, the recommended one on top, the rest folded away
+  _gridPick() { // Only smart-meter sensors, the recommended one on top, the rest folded away
     const t = this.t, a = this._a, g = this._find.grid || [], cur = a.src.grid_power_sensor;
     const lab = (c) => c.combined ? `${fsEsc(c.name)} + ${fsEsc(c.export_name)} — ${t.now} ${fsEsc(c.state)} / ${fsEsc(c.export_state)} ${fsEsc(c.unit || "")}` : `${fsEsc(c.name)} — ${t.now} ${fsEsc(c.state)} ${fsEsc(c.unit || "")}`;
     const btn = (c, k) => `<button class="pickrow${cur === c.entity_id ? " on" : ""}" data-grid="${k}">${c.recommended ? `<span class="ok">✓ ${t.recommended}</span> ` : ""}${lab(c)}</button>`;
@@ -352,7 +351,7 @@ class HescV4FirstStart extends HTMLElement {
       const j = +id.slice(3);
       body = `<h3>${t.soc(fsEsc(a.cars[j].name || t.carN(j + 1)))}</h3><p class="sub">${t.socSub}</p>${this._pickEnt(`soc.${j}`, a.soc[j], f.cars || [], ["sensor"], t.socNone)}`;
     } else if (id === "sources") {
-      if (!a.src.pv_power_sensor && f.pv_suggested) a.src.pv_power_sensor = f.pv_suggested; // 10-11: EV-Control Pro's suggestion ready
+      if (!a.src.pv_power_sensor && f.pv_suggested) a.src.pv_power_sensor = f.pv_suggested; // EV-Control Pro's suggestion ready
       const lab = { pv_power_sensor: t.pv, grid_power_sensor: t.grid, forecast_now_sensor: t.fcNow, forecast_30m_sensor: t.fc30 };
       const cand = { pv_power_sensor: f.pv, grid_power_sensor: f.grid };
       const hp = f.pv_suggested && f.pv_from_hpvc && f.pv_suggested !== f.pv_from_hpvc;
@@ -432,7 +431,7 @@ class HescV4FirstStart extends HTMLElement {
       const dev = (this._a.device || [])[j];
       if (this._chg[j] && this._chg[j].brand === this._a.brand[j] && (!dev || this._chg[j].device === dev)) continue;
       try {
-        // per charger only the entities of that one device (two of the same brand; rekenchat caf95a0)
+        // per charger only the entities of that one device (two of the same brand)
         const other = j && !this._add() ? (this._a.device || [])[0] || (this._chg[0] || {}).device : undefined;
         this._chg[j] = await this._hass.callWS({ type: "hesc_v4/setup/charger", brand: this._a.brand[j], ...(j ? { charger: "charger2" } : {}),
           ...(dev ? { device: dev } : {}), ...(other ? { other_device: other } : {}) });
@@ -490,7 +489,7 @@ class HescV4FirstStart extends HTMLElement {
     if (res && res.ok && this._add()) { this._find = null; this.shadowRoot.innerHTML = `<style>${FS_CSS}</style><ha-card><h3>✓ ${this.t.ready}</h3><p class="sub">${this.t.addReadySub}</p></ha-card>`; window.dispatchEvent(new CustomEvent("hesc-v4-close")); return; }
     if (res && res.ok) {
       this._force = false; this._find = null; this.style.display = "none"; this.shadowRoot.innerHTML = "";
-      // decision 11-11-2026: after the first start, the home battery step by step (same menu as in the tile)
+      // After the first start, the home battery step by step (same menu as in the tile)
       if (window.hv4OpenBatWizPopup) window.hv4OpenBatWizPopup();
       return;
     } // the integration reloads; setup_done turns true

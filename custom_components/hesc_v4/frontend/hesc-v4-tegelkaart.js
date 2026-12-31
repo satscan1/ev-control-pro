@@ -1,5 +1,5 @@
-// Versie: 17-11-2026 (Batterijplan Pro 1.0.0 - schaduwkaart en Live-venster: vermogen per batterij, stroomverdeling, laatste minuten, dagoverzicht)
-// Project tag: [BATTERIJPLAN PRO]
+// Tegelkaart (schaduwkaart en Live-venster: vermogen per batterij, stroomverdeling, laatste minuten, dagoverzicht)
+// The main screen, its windows and the settings tiles.
 // Kaart "hesc-v4t-card". Config: taal: nl|en|de (default: profiel), entities (optioneel):
 //   plan (sensor.hesc_v4t_plan), vandaag (sensor.hesc_v4t_verschil_vandaag), totaal (sensor.hesc_v4t_verschil_totaal).
 // De kaart leest alleen de staat van deze sensoren. Ze roept geen service, geen websocket en geen API aan: Pro stuurt niets.
@@ -11,7 +11,7 @@
     if (er()) { fn(); return; }
     t = setInterval(function () { if (er() || ++n > 400) { clearInterval(t); fn(); } }, 50);
   };
-  // (21-11-2026) The layers of windows and pop-ups. Everything that covers the page sits on the body (never inside a card: a card in Home Assistant can sit in a parent with a transform or containment,
+  // The layers of windows and pop-ups. Everything that covers the page sits on the body (never inside a card: a card in Home Assistant can sit in a parent with a transform or containment,
   // and on a phone a fixed window there is cut off or hidden), and a pop-up always above the window it was opened from (a tile pop-up above the window Instellingen).
   var Z_VENSTER = 2147483000, Z_POP = 2147483100;
   var TXT = {
@@ -175,7 +175,7 @@
     root.__hv4tBewaard = true;
     return root;
   }
-  window.hescV4BewaarRoot = bewaarRoot;  // the copied 2.x cards (hesc-v4t2-*.js) use it too
+  window.hescV4BewaarRoot = bewaarRoot;  // other card files use it too
 
   class BatterijplanProCard extends HTMLElement {
     static get bewaar() { return bewaarRoot; }
@@ -283,7 +283,7 @@
       var a = (this._p && this._p.attributes) || {}, i = a.instellingen;
       if (!i || typeof i !== 'object') return '';
       var f = function (x, d) { var n = Number(x); return isFinite(n) ? n.toLocaleString(t.loc, { minimumFractionDigits: d, maximumFractionDigits: d }) : '–'; };
-      var eur = function (x) { return f(Number(x) * 100, 2) + ' ct'; }, p = i.prijzen  /* (22-11-2026) amounts per kWh in ct with two decimals, like in the settings */ || {}, b = i.batterij || null, r = [];
+      var eur = function (x) { return f(Number(x) * 100, 2) + ' ct'; }, p = i.prijzen  /* amounts per kWh in ct with two decimals, like in the settings */ || {}, b = i.batterij || null, r = [];
       var kop = (i.contract === 'vast' ? t.vast + ' · ' + (i.tarief === 'dubbel' ? t.dubbel : t.enkel) : t.dyn + ' · ' + (t.basis[p.basis] || ''));
       r.push([t.iContract, kop]);
       if (i.contract === 'vast') {
@@ -354,14 +354,14 @@
       '.b{border:1px solid rgba(148,163,184,.25);border-radius:12px;padding:8px 12px}.g{font-size:22px;font-weight:600}.o{font-size:13px;color:var(--primary-text-color)}.s{font-size:12px;color:var(--secondary-text-color)}' +
       '.w{font-size:12px;color:var(--secondary-text-color);margin-top:8px}.mb{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.3px;border:2px solid;border-radius:12px;padding:3px 10px;margin:0 0 6px}.nu{font-size:18px;font-weight:600;margin:2px 0 8px}.nu i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}';
   }
-  // ---- 17-11-2026: main screen like Batterijplan 2.x, but Pro against 2.x (status card, briefing and plan, big chart)
+  // ---- Main screen (status card, briefing and plan, big chart)
   var TX2 = {
     nl: { rModus: 'Modus', verwachtW: 'verwacht', wachtPlan: 'het plan wordt opnieuw berekend', rAdvies: 'Advies', adviesKlaar: 'Pro leerde zijn instellingen zelf', adviesBezig: 'Pro leert nog', adviesZie: 'zie Advies', i_advies: 'Het **Advies** laat zien hoe Pro zijn eigen instellingen leerde en koos: welke kwartieren hij goedkoop of duur vindt, hoeveel zon voor het huis blijft en hoeveel reserve hij houdt.\n\nVoor een nieuwe gebruiker leert Pro eerst 7 dagen je verbruik; tot dan zijn de keuzes voorlopig. Handelen op prijs doet Pro alleen als na het verlies door rendement minstens 2 ct per kWh overblijft.\n\nHet is alleen inzicht: er wordt niets mee gestuurd of ingesteld. Tik op de knop Advies voor het hele venster.', rLeren: 'Verbruik leren', overn: 'overgenomen uit de vorige versie op', zelfLeert: 'Pro leert zelf, vanaf', rBat: 'Batterij', bruikbaar: 'bruikbaar', nominaal: 'nominaal', gemeten: 'gemeten', i_bat: 'De **bruikbare** capaciteit is wat je echt kunt gebruiken: de nominale capaciteit maal (hoogste lading min laagste lading). De ondergrens verschilt per merk en type en komt per eenheid uit de eigen entiteit (bijvoorbeeld de ontlaadgrens); aanpassen kan onder Instellingen. Pro rekent zijn plan en de kWh en procenten in dit paneel met de bruikbare capaciteit.\n\nDe **gemeten** capaciteit is wat de Batterijmonitor werkelijk meet. Staat Batterijplan Pro aangesloten op het EMS en is die meting actueel, dan rekent Pro (plan, sturing, ruimte, reserve en voorspelling) met de gemeten capaciteit (via EMS); anders met de eigen waarde.', rContract: 'Contract', rKwartier: 'Komend kwartier', hoeLees: 'Hoe lees je dit?',
       mSchaduwK: 'schaduw', mSchaduwL: 'rekent mee, stuurt niet', mSturenK: 'sturen', mSturenL: 'Pro stuurt de batterijen', mGeblK: 'sturen geblokkeerd', mWacht: 'wacht op batterijen',
       klaar: 'klaar met leren', bezig: 'aan het leren', grof: 'grof geleerd', dag: 'dag', van: 'van', voorsp: 'voorspelling', uren: 'van 24 uren al gezien',
       oordeel: { uitstekend: 'uitstekend', 'zeer goed': 'zeer goed', goed: 'goed', redelijk: 'redelijk', wisselvallig: 'wisselvallig', 'nog aan het meten': 'nog aan het meten' },
       dynK: 'Dynamisch', vastK: 'Vast', geenPlanKw: 'nog geen plan', zelfde: 'hetzelfde', anders: 'anders', proDoet: 'Pro', prijsNu: 'prijs nu',
-      i_modus: '**Schaduw**: Pro rekent mee en laat zien wat hij zou doen, maar stuurt niets.\n\n**Sturen**: Pro stuurt de batterijen zelf. Stuurt er iets anders de batterij, dan stuurt Pro niet; dat herkent hij zelf. Neemt iets anders het over terwijl Pro stuurt, dan stapt Pro uit en begint na 30 rustige minuten vanzelf weer, hooguit één keer per dag. Gebeurt het die dag nog eens, zet dan de schakelaar opnieuw op Sturen.\n\nSchakelen doe je met de knop Schaduw / Sturen bovenaan. Pro onthoudt je keuze na een herstart: bij Sturen wacht hij met sturen tot Home Assistant is gestart en de controles kloppen.',
+      i_modus: '**Schaduw**: Pro rekent mee en laat zien wat hij zou doen, maar stuurt niets.\n\n**Sturen**: Pro stuurt de batterijen zelf. Stuurt er iets anders de batterij, dan stuurt Pro niet; dat herkent hij zelf. Neemt iets anders het over terwijl Pro stuurt, dan stopt Pro met sturen en begint na 30 rustige minuten vanzelf weer, hooguit één keer per dag. Gebeurt het die dag nog eens, zet dan de schakelaar opnieuw op Sturen.\n\nSchakelen doe je met de knop Schaduw / Sturen bovenaan. Pro onthoudt je keuze na een herstart: bij Sturen wacht hij met sturen tot Home Assistant is gestart en de controles kloppen.',
       i_lerenNa: 'Pro leert per uur van de dag hoeveel je huis gebruikt en leert elke dag bij; onder het kopje staat sinds wanneer.\n\nDe **voorspelling** zegt hoe goed het geleerde verbruik het echte verbruik raakt:\n- wisselvallig: minder dan 55 %\n- redelijk: 55 tot 65 %\n- goed: 65 tot 75 %\n- zeer goed: 75 tot 85 %\n- uitstekend: 85 % of meer',
       i_leren: 'Pro leert per uur van de dag hoeveel je huis gebruikt. Bij de eerste start nam hij eenmalig over wat de vorige versie al had geleerd (als die er is; die blijft ongewijzigd) en leert zelf door; onder het kopje staat sinds wanneer.\n\nDe **voorspelling** zegt hoe goed het geleerde verbruik het echte verbruik raakt:\n- wisselvallig: minder dan 55 %\n- redelijk: 55 tot 65 %\n- goed: 65 tot 75 %\n- zeer goed: 75 tot 85 %\n- uitstekend: 85 % of meer',
       i_contract: 'Het energiecontract waarmee Pro rekent: dynamisch (Nord Pool) of vast, met de prijs van dit kwartier. Aanpassen kan onder Instellingen, tabblad Contract.',
@@ -373,7 +373,7 @@
       klaar: 'done learning', bezig: 'still learning', grof: 'roughly learned', dag: 'day', van: 'of', voorsp: 'forecast', uren: 'of 24 hours seen',
       oordeel: { uitstekend: 'excellent', 'zeer goed': 'very good', goed: 'good', redelijk: 'fair', wisselvallig: 'variable', 'nog aan het meten': 'still measuring' },
       dynK: 'Dynamic', vastK: 'Fixed', geenPlanKw: 'no plan yet', zelfde: 'the same', anders: 'different', proDoet: 'Pro', prijsNu: 'price now',
-      i_modus: '**Shadow**: Pro calculates along and shows what it would do, but controls nothing.\n\n**Steer**: Pro controls the batteries itself. When something else steers the battery, Pro does not steer; it notices that by itself. When something else takes over while Pro steers, Pro steps out and starts again by itself after 30 quiet minutes, at most once a day. If it happens again that day, set the switch to Steer again.\n\nSwitch with the Shadow / Steer button at the top. Pro remembers your choice after a restart: with Steer it waits until Home Assistant has started and the checks are fine.',
+      i_modus: '**Shadow**: Pro calculates along and shows what it would do, but controls nothing.\n\n**Steer**: Pro controls the batteries itself. When something else steers the battery, Pro does not steer; it notices that by itself. When something else takes over while Pro steers, Pro stops steering and starts again by itself after 30 quiet minutes, at most once a day. If it happens again that day, set the switch to Steer again.\n\nSwitch with the Shadow / Steer button at the top. Pro remembers your choice after a restart: with Steer it waits until Home Assistant has started and the checks are fine.',
       i_lerenNa: 'Pro learns per hour of the day how much your house uses and keeps learning every day; the date is shown below the heading.\n\nThe **forecast** says how well the learned use matches the real use:\n- variable: less than 55 %\n- fair: 55 to 65 %\n- good: 65 to 75 %\n- very good: 75 to 85 %\n- excellent: 85 % or more',
       i_leren: 'Pro learns per hour of the day how much your house uses. At the first start it took over once what the previous version had already learned (if there is one; it stays untouched) and keeps learning on its own; the date is shown below the heading.\n\nThe **forecast** says how well the learned use matches the real use:\n- variable: less than 55 %\n- fair: 55 to 65 %\n- good: 65 to 75 %\n- very good: 75 to 85 %\n- excellent: 85 % or more',
       i_contract: 'The energy contract Pro calculates with: dynamic (Nord Pool) or fixed, with the price of this quarter. Change it under Settings, tab Contract.',
@@ -385,7 +385,7 @@
       klaar: 'fertig gelernt', bezig: 'lernt noch', grof: 'grob gelernt', dag: 'Tag', van: 'von', voorsp: 'Prognose', uren: 'von 24 Stunden schon gesehen',
       oordeel: { uitstekend: 'ausgezeichnet', 'zeer goed': 'sehr gut', goed: 'gut', redelijk: 'ordentlich', wisselvallig: 'schwankend', 'nog aan het meten': 'noch beim Messen' },
       dynK: 'Dynamisch', vastK: 'Fest', geenPlanKw: 'noch kein Plan', zelfde: 'dasselbe', anders: 'anders', proDoet: 'Pro', prijsNu: 'Preis jetzt',
-      i_modus: '**Schatten**: Pro rechnet mit und zeigt, was er täte, steuert aber nichts.\n\n**Steuern**: Pro steuert die Batterien selbst. Steuert etwas anderes die Batterie, steuert Pro nicht; das erkennt er selbst. Übernimmt etwas anderes, während Pro steuert, steigt Pro aus und beginnt nach 30 ruhigen Minuten von selbst wieder, höchstens einmal am Tag. Passiert es an dem Tag noch einmal, stelle den Schalter erneut auf Steuern.\n\nUmgeschaltet wird mit dem Knopf Schatten / Steuern oben. Pro merkt sich deine Wahl nach einem Neustart: bei Steuern wartet er, bis Home Assistant gestartet ist und die Prüfungen stimmen.',
+      i_modus: '**Schatten**: Pro rechnet mit und zeigt, was er täte, steuert aber nichts.\n\n**Steuern**: Pro steuert die Batterien selbst. Steuert etwas anderes die Batterie, steuert Pro nicht; das erkennt er selbst. Übernimmt etwas anderes, während Pro steuert, hört Pro auf zu steuern und beginnt nach 30 ruhigen Minuten von selbst wieder, höchstens einmal am Tag. Passiert es an dem Tag noch einmal, stelle den Schalter erneut auf Steuern.\n\nUmgeschaltet wird mit dem Knopf Schatten / Steuern oben. Pro merkt sich deine Wahl nach einem Neustart: bei Steuern wartet er, bis Home Assistant gestartet ist und die Prüfungen stimmen.',
       i_lerenNa: 'Pro lernt je Stunde des Tages, wie viel dein Haus verbraucht, und lernt jeden Tag weiter; das Datum steht unter der Überschrift.\n\nDie **Prognose** sagt, wie gut der gelernte Verbrauch den echten trifft:\n- schwankend: unter 55 %\n- ordentlich: 55 bis 65 %\n- gut: 65 bis 75 %\n- sehr gut: 75 bis 85 %\n- ausgezeichnet: 85 % oder mehr',
       i_leren: 'Pro lernt je Stunde des Tages, wie viel dein Haus verbraucht. Beim ersten Start übernahm er einmalig, was die Vorversion schon gelernt hatte (falls vorhanden; sie bleibt unverändert), und lernt selbst weiter; das Datum steht unter der Überschrift.\n\nDie **Prognose** sagt, wie gut der gelernte Verbrauch den echten trifft:\n- schwankend: unter 55 %\n- ordentlich: 55 bis 65 %\n- gut: 65 bis 75 %\n- sehr gut: 75 bis 85 %\n- ausgezeichnet: 85 % oder mehr',
       i_contract: 'Der Energievertrag, mit dem Pro rechnet: dynamisch (Nord Pool) oder fest, mit dem Preis dieser Viertelstunde. Ändern unter Einstellungen, Tab Vertrag.',
@@ -394,7 +394,7 @@
       prijsNuK: 'Preis jetzt', kostenTot: 'Stromkosten bis', batNu: 'Jetzt in der Batterie', actie: 'Aktion', laadKwh: 'Ladung', zonKw: 'Sonne erwartet', prijsCt: 'Preis', tikVandaag: 'Tippen für den Unterschied pro Tag' }
   };
   ['nl', 'en', 'de'].forEach(function (l) { Object.assign(TXT[l], TX2[l]); });
-  // 17-11-2026: Pro compares with references it calculates itself: Zero on the Meter (on top) and grid only (below); nothing of 2.x
+  // Pro compares with references it calculates itself: Zero on the Meter (on top) and grid only (below)
   var TX8 = {
     nl: { vraag: 'Haalt Pro meer uit de batterij dan Nul op de Meter?', refKort: 'Nul op de Meter', refNaam: 'Nul op de Meter', refZou: 'Nul op de Meter zou', hetzelfdeRef: 'hetzelfde als Nul op de Meter', bovZonder: 'tegenover alleen net',
       i_kwartier: 'Wat Pro in dit kwartier doet, in dezelfde woorden als de strook Pro op Meters, naast wat Nul op de Meter zou doen (een batterij die alleen zonoverschot opslaat en een tekort dekt):\n- **Nul op de Meter**: de batterij houdt het net zo dicht mogelijk bij 0.\n- **laden van het net**: de batterij wordt van het net geladen.\n- **terugleveren**: de batterij levert aan het net.\n- **vasthouden**: Pro bewaart de lading bewust voor een duurder moment.\n- **batterijen leeg** / **batterijen vol**: de batterijen staan op hun laagste of hoogste stand.\n- **auto laadt**: de batterijen ontladen niet in de auto.',
@@ -419,7 +419,7 @@
   function getal(t, x, d) { var n = Number(x); return isFinite(n) && x !== null && x !== '' ? n.toLocaleString(t.loc, { minimumFractionDigits: d, maximumFractionDigits: d }) : '–'; }
   function euro(t, x) { return isFinite(Number(x)) && x !== null && x !== '' ? '€ ' + getal(t, x, 2) : '–'; }
   function licht(h) { return !!(h && h.themes && h.themes.darkMode === false); }
-  // what the battery holds above the cut-off of the units (the same count as Batterijplan 2.x): the one kWh figure of this screen
+  // what the battery holds above the cut-off of the units: the one kWh figure of this screen
   function bruikbaarNu(S) { var b = S['sensor.hesc_v4t_batterij']; var v = b && b.attributes ? Number(b.attributes.bruikbaar) : NaN; return isFinite(v) ? v : null; }
   function eenvoudigeTekst(s) { return String(s).split('\n\n').map(function (par) { var lijst = par.split('\n'); if (lijst[0].charAt(0) === '-') return '<ul>' + lijst.map(function (r) { return '<li>' + md(r.replace(/^-\s*/, '')) + '</li>'; }).join('') + '</ul>'; return '<p>' + lijst.map(md).join('<br>') + '</p>'; }).join(''); }
   function md(s) { return esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'); }
@@ -460,11 +460,11 @@
       var adviesW = prima ? '<b>' + esc(t.adviesKlaar) + '</b> · ' + esc(t.adviesZie) : '<b>' + esc(t.adviesBezig) + '</b> · ' + esc(t.dag) + ' ' + dg + ' ' + esc(t.van) + ' 7 · ' + esc(t.adviesZie);
       var contract = '<b>' + esc(inst.contract === 'vast' ? t.vastK + ' · ' + (inst.tarief === 'dubbel' ? t.dubbel : t.enkel) : t.dynK + ' · ' + ((t.basis || {})[(inst.prijzen || {}).basis] || 'Nord Pool')) + '</b>' + (first ? ' · ' + esc(t.prijsNu) + ' ' + esc(euro(t, first[1])) : '');
       var kw = '<b>—</b>'; var p2 = lijstPts(pa.referentie);
-      if (first) {  // (26-11-2026) the scenario in the same words as the strip of Meters: what Pro does now (sensor Uitvoering), else the letter of the plan
+      if (first) {  // the scenario in the same words as the strip of Meters: what Pro does now (sensor Uitvoering), else the letter of the plan
         var q2 = p2.filter(function (q) { return q[0] === first[0]; })[0], scNu = ((S['sensor.hesc_v4t_uitvoering'] || {}).attributes || {}).scenario, PLAN_SC = { L: 'laden_net', V: 'terugleveren', H: 'vasthouden', O: 'nom', Z: 'nom' };
         var ap = scNu || PLAN_SC[first[6]] || first[6], a2x = q2 ? (q2[1] === 'O' || q2[1] === 'Z' ? q2[1] : PLAN_SC[q2[1]] || q2[1]) : null, n = function (x) { return (t.lvModus || {})[x] || (t.act || {})[x] || x; };
         if (q2 && ap === 'nom' && (first[6] === q2[1])) a2x = ap;  // Pro does the same as the reference: Nul op de Meter
-        if (ap === 'leeg' && a2x === 'O') a2x = ap;  // (26-11-2026) the reference starts from the same charge: empty, so it cannot discharge either
+        if (ap === 'leeg' && a2x === 'O') a2x = ap;  // the reference starts from the same charge: empty, so it cannot discharge either
         kw = a2x === null || a2x === undefined ? '<b>' + esc(n(ap)) + '</b>' : ap === a2x ? '<b>' + esc(n(ap)) + '</b> — ' + esc(t.hetzelfdeRef) : esc(t.proDoet) + ': <b>' + esc(n(ap)) + '</b> · ' + esc(t.refKort) + ': ' + esc(n(a2x)); }
       else kw = esc(t.geenPlanKw);
       var rij = function (icoon, naam, w, info) { return '<div class="r">' + icoon + '<span class="n">' + esc(naam) + '</span><span class="w">' + w + '</span>' + infoIc('data-i="' + info + '"', t.hoeLees) + '</div>'; };
@@ -476,7 +476,7 @@
       this.shadowRoot.querySelectorAll('[data-i]').forEach(function (b) { b.addEventListener('click', function () { infoVenster(self.shadowRoot, t, t.hoeLees, t[b.dataset.i]); }); });
     }
   }
-  // ---- plan card: weergave 'briefing' (sentence, rules, where Pro differs) or 'samen' (the chart): Batterijplan 2.x against Pro
+  // ---- plan card: weergave 'briefing' (sentence, rules, where Pro differs) or 'samen' (the chart)
   class BatterijplanProPlan extends HTMLElement {
     setConfig(c) { this._c = Object.assign({ weergave: 'samen', taal: '' }, c || {}); this.style.display = 'block'; if (!this.shadowRoot) bewaarRoot(this.attachShadow({ mode: 'open' })); this._sig = null; this._uit = null; this._solo = null; }
     getCardSize() { return 5; }
@@ -640,7 +640,7 @@
       var tw = D.tw || {}, q0 = R[0], v = typeof tw.voordeel === 'number' ? tw.voordeel : null, okc = v === null ? 'var(--secondary-text-color)' : v > 0.005 ? ACT.O : v < -0.005 ? ACT.H : 'var(--secondary-text-color)';
       var eindT = R.length ? this._eind(R[R.length - 1].t, t, loc) : '', lvN = D.lvNu !== null ? D.lvNu : (q0 ? q0.lp : null);
       var vw = D.verwacht, batNuHtml = '<div class="g" style="color:' + K.BGT + '">' + (lvN === null ? '–' : f(lvN, 2)) + '<small> kWh</small></div><div class="o">' + esc(t.batNu) + '</div>';
-      if (isFinite(vw) && vw > D.onder + 0.05 && D.lvNu !== null) {  // like 2.x: what the plan expected for now, and how far the battery is from it (green ok, purple more, orange less, red much less)
+      if (isFinite(vw) && vw > D.onder + 0.05 && D.lvNu !== null) {  // what the plan expected for now, and how far the battery is from it (green ok, purple more, orange less, red much less)
         var ev = Math.max(vw - D.onder, 0), dev = (D.lvNu - ev) / Math.max(ev, 1), dk = dev > 0.10 ? '#a855f7' : dev < -0.25 ? '#ef4444' : dev < -0.10 ? '#f97316' : '#1dab52', pc = Math.round(dev * 100);
         batNuHtml = '<div class="g" style="color:' + dk + '">' + f(D.lvNu, 2) + '<small> kWh</small></div><div class="o">' + esc(t.batNu) + '</div><div class="o" style="color:' + dk + ';text-decoration:none">' + esc(t.verwachtW) + ' ' + f(ev, 2) + ' kWh (' + (pc > 0 ? '+' : '') + pc + ' %)</div>';
       }
@@ -681,7 +681,7 @@
       this.shadowRoot.innerHTML = '<style>' + stijlen() + '</style><ha-card><div class="k"><span class="tt">' + esc(t.kwTitel) + '</span><span class="dt">' + esc(t.kwSub) + '</span></div>' + body + '</ha-card>';
     }
   }
-  // ---- button row that opens windows (like the buttons of Batterijplan 2.x, without a Live switch: Pro only shadows)
+  // ---- button row that opens windows (without a Live switch: Pro only shadows)
   class BatterijplanProKnoppen extends HTMLElement {
     setConfig(c) { this._c = Object.assign({ taal: '', knoppen: [], uitvoering: 'sensor.hesc_v4t_uitvoering' }, c || {}); this._open = null; this._modusBedraad = false; this._kaarten = []; if (!this.shadowRoot) bewaarRoot(this.attachShadow({ mode: 'open' })); this._key = null; if (this._h) this._teken(); }
     getCardSize() { return 1; }
@@ -727,8 +727,8 @@
       var ml = this.shadowRoot.querySelector('.mld'); if (ml && ml.textContent !== (this._melding || '')) ml.textContent = this._melding || '';
       var nb = this.shadowRoot.querySelector('.nieuw'); if (nb.hidden === !!this._nieuw) nb.hidden = !this._nieuw;
       if (pillen !== this._pilHtml) { this._pilHtml = pillen; this._rij.innerHTML = pillen; }
-      // MELDINGEN-LINK-START (klus H, ; demo board first)
-      if (!this._dl && this._c.knoppen.length) {  // (klus H) a tap on a message from the mobile app opens this dashboard with ?venster=<name of a button>: that window opens, once
+      // MELDINGEN-LINK-START
+      if (!this._dl && this._c.knoppen.length) {  // a tap on a message from the mobile app opens this dashboard with ?venster=<name of a button>: that window opens, once
         this._dl = true;
         try {
           var q = new URLSearchParams(window.location.search).get('venster'), ix = -1;
@@ -779,7 +779,7 @@
     connectedCallback() { if (this._scherm && this._open != null && this._esc) document.addEventListener('keydown', this._esc); }
     disconnectedCallback() { var self = this; document.removeEventListener('keydown', this._esc); setTimeout(function () { if (!self.isConnected && self._scherm) { self._weg(); self._open = null; self._kaarten = []; } }, 0); }
   }
-  // ---- 17-11-2026: Live window (button Live): head with what Pro does, meters per unit and of the grid, time remaining, power flow, last minutes, day overview
+  // ---- Live window (button Live): head with what Pro does, meters per unit and of the grid, time remaining, power flow, last minutes, day overview
   // The card only draws what the sensors Live and Day overview say (all calculation is done in Pro's engine); it reads states only.
   var TX4 = {
     nl: { lvTitel: 'Live', lvGeen: 'Nog geen live gegevens: Pro wacht op de eerste meting.', lvBijg: 'bijgewerkt', lvHuis: 'Huis', lvZon: 'Zon', lvNet: 'Net', lvBat: 'Batterij', lvAfname: 'afname', lvTerug: 'teruglevering', lvEV: 'waarvan laadpaal',
@@ -834,7 +834,7 @@
   Object.assign(TXT.de, { hvVoorbeeld: 'Beispieldaten', lvGeenMeting: 'keine Messung', lvBatSamen: 'Batterien zusammen', lvStandby: 'Standby', lvActief: 'arbeitet', lvVoorbeeld: 'Beispiel', hvTitel: 'So verbraucht dein Haus', hvTrend: 'Trend', hvVandaag: 'Heute', hvGisteren: 'Gestern', hvGelijk: 'gleich', hvLoopt: 'läuft noch',
     hvNaam: { nacht: 'Nacht', ochtend: 'Morgen', dag: 'Tag', avond: 'Abend' }, hvNoot: 'Hausverbrauch ohne Wallbox in kWh, pro Tagesabschnitt. Links das Neueste, nach rechts zurück in der Zeit. Schräg = läuft noch, ~ = nicht alle Viertelstunden gemessen. Der Trend vergleicht den neuesten vollen Abschnitt mit dem Mittel der früheren.',
     iLiveHuis: 'Hier steht, wie viel Strom dein Haus in vier Tagesabschnitten verbraucht: **Nacht** 00-06, **Morgen** 06-12, **Tag** 12-18 und **Abend** 18-24 Uhr. Links steht heute, nach rechts geht es zurück in der Zeit. Der **Trend** stellt den neuesten vollen Abschnitt neben das Mittel der früheren Tage: ▲ mehr, ▼ weniger, ► gleich (innerhalb 10 %). Ein Abschnitt, der noch läuft oder dem Viertelstunden fehlen, zählt nicht für den Trend. Es ist der Hausverbrauch ohne Wallbox.' });
-  // BLOKKEN-START (20-11-2026): "Zo verbruikt je huis" = three fixed parts with the average house use per day (demo board first; the expensive blocks of the engine are not used any more)
+  // BLOKKEN-START: "Zo verbruikt je huis" = three fixed parts with the average house use per day (worked out from the learned hour profile)
   Object.assign(TXT.nl, {
     hvNoot: 'Gemiddeld huisverbruik per deel van de dag, zonder laadpaal.', hvDrie: { dag: 'Dag', avond: 'Avond', nacht: 'Nacht' }, hvOver1: 'Gemiddelde over 1 dag.', hvOverN: 'Gemiddelde over {n} dagen.',
     iLiveHuisC: 'Hier staat hoeveel stroom je huis gemiddeld per dag verbruikt, in drie vaste delen van de dag en zonder de laadpaal: **dag** 07-18, **avond** 18-23 en **nacht** 23-07 uur.\n\nPro middelt wat je huis verbruikte in de periode waarin Pro heeft geleerd. Onder de tabel staat over hoeveel dagen dat gemiddelde gaat. Hoe meer dagen, hoe betrouwbaarder het getal.\n\nWeet Pro nog niet genoeg van een deel van de dag, dan staat er een streepje.' });
@@ -844,7 +844,7 @@
   Object.assign(TXT.de, {
     hvNoot: 'Durchschnittlicher Hausverbrauch pro Tagesabschnitt, ohne Wallbox.', hvDrie: { dag: 'Tag', avond: 'Abend', nacht: 'Nacht' }, hvOver1: 'Durchschnitt über 1 Tag.', hvOverN: 'Durchschnitt über {n} Tage.',
     iLiveHuisC: 'Hier steht, wie viel Strom dein Haus im Durchschnitt pro Tag verbraucht, in drei festen Tagesabschnitten und ohne Wallbox: **Tag** 07-18, **Abend** 18-23 und **Nacht** 23-07 Uhr.\n\nPro mittelt, was dein Haus in der Zeit verbraucht hat, in der Pro gelernt hat. Unter der Tabelle steht, über wie viele Tage der Durchschnitt geht. Je mehr Tage, desto verlässlicher die Zahl.\n\nWeiß Pro über einen Tagesabschnitt noch nicht genug, steht dort ein Strich.' });
-  function lvVbProfiel() {  // sample learned hour profile (W per hour of the day, from 00 to 23): the three parts add up to about 9,2 + 4,7 + 3,4 kWh (BLOKKEN: demo board only)
+  function lvVbProfiel() {  // sample learned hour profile (W per hour of the day, from 00 to 23): the three parts add up to about 9,2 + 4,7 + 3,4 kWh (BLOKKEN: example data only)
     return [420, 380, 360, 360, 380, 420, 520, 700, 760, 780, 800, 820, 800, 780, 800, 860, 960, 1100, 1250, 1100, 950, 800, 640, 520];
   }
   // BLOKKEN-EINDE
@@ -860,10 +860,10 @@
   ['nl', 'en', 'de'].forEach(function (l) { TXT[l].iLiveFlowAuto = TXT[l].iLiveFlow + '\n\n' + TXT[l].iLiveAutoNoot; });
   TXT.nl.lvAutoOnb = 'laadpaalsensor onbekend'; TXT.en.lvAutoOnb = 'charger sensor unknown'; TXT.de.lvAutoOnb = 'Wallbox-Sensor unbekannt';
   TXT.nl.kNaam.live = 'Live'; TXT.en.kNaam.live = 'Live'; TXT.de.kNaam.live = 'Live';
-  TXT.nl.kNaam.meters = 'Meters'; TXT.en.kNaam.meters = 'Meters'; TXT.de.kNaam.meters = 'Messwerte';  // the Live window of earlier builds, now under the button Meters (the main switch says Steer or Shadow)
+  TXT.nl.kNaam.meters = 'Meters'; TXT.en.kNaam.meters = 'Meters'; TXT.de.kNaam.meters = 'Messwerte';  // the Live window, under the button Meters (the main switch says Steer or Shadow)
   TXT.nl.kNaam.advies = 'Advies'; TXT.en.kNaam.advies = 'Advice'; TXT.de.kNaam.advies = 'Empfehlung';
   var LV = { ZON: '#8b5cf6', ZONL: '#7c3aed', NET: '#3b82f6', NETL: '#2563eb', BAT: '#22c55e', BATL: '#1dab52', LAAD: '#06b6d4', LAADL: '#0891b2', UIT: '#ec4899', DOEL: '#f59e0b', DOELL: '#ca8208', ROOD: '#ef4444', GEEL: '#facc15' };
-  // Sample data of the demo board: only used when the card has voorbeeld: true (the proef dashboard) and Pro does not have the real figures yet; the screen always says "voorbeeld".
+  // Sample data: only used when the card has voorbeeld: true and Pro does not have the real figures yet; the screen always says "voorbeeld".
   var LV_VB = { standby: [14, 11, 9, 12], samen: { vermogen_w: -890, max_laden_w: 5000, max_ontladen_w: 5000, bruikbaar_kwh: 9.1, nu_kwh: 3.2, soc: 35, doel_w: 800, actie: 'discharge', standby_w: null, aantal: 2 } };
   function lvVbPeriodes() {
     var cijfers = { nacht: [[1.0, 0.9, 1.1, 0.9, 1.0, 1.2, 1.0], { richting: 'gelijk', pct: -2 }], ochtend: [[2.3, 2.1, 1.9, 2.0, 2.2, 1.8, 2.0], { richting: 'op', pct: 15 }],
@@ -876,8 +876,8 @@
     }) };
   }
   function lvKl(h) { var L = licht(h); return { ZON: L ? LV.ZONL : LV.ZON, NET: L ? LV.NETL : LV.NET, BAT: L ? LV.BATL : LV.BAT, LAAD: L ? LV.LAADL : LV.LAAD, UIT: LV.UIT, DOEL: L ? LV.DOELL : LV.DOEL, HUIS: L ? '#64748b' : '#cbd5e1', ROOD: LV.ROOD, GEEL: L ? '#b49104' : LV.GEEL }; }
-  // 19-11-2026: fixed colour per part in the Meters window: solar = #F59E0B, grid = #2563eb,
-  // the wish of Pro = #8B5CF6 (purple means expected); battery green and house grey stay as Pro had them.
+  // Fixed colour per part in the Meters window: solar = #F59E0B, grid = #2563eb,
+  // the wish of Pro = #8B5CF6 (purple means expected); battery green and house grey keep their usual colours.
   // Own palette for this window only: the other screens keep lvKl.
   function lvKlM(h) { var k = lvKl(h); k.ZON = '#F59E0B'; k.NET = '#2563eb'; k.DOEL = '#8B5CF6'; k.AUTO = '#14B8A6'; return k; }
   function lvW(t, w) { return w === null || w === undefined || !isFinite(Number(w)) ? '–' : Math.round(Number(w)).toLocaleString(t.loc) + ' W'; }
@@ -913,8 +913,8 @@
     return '<div class="bw"><span class="bs">' + esc(Math.round(lo)) + '</span><div class="bb">' + s + '</div><span class="bs">' + esc(Math.round(hi)) + '</span></div>';
   }
   function lvNice(x) { var st = [100, 200, 500, 1000, 2000, 5000, 10000]; for (var i = 0; i < st.length; i++) if (x / st[i] <= 6) return st[i]; return 10000; }
-  // ---- 19-11-2026: the live chart is drawn in the house style of the charts (own code): smooth lines and areas, dashed grid, zero line,
-  // y title, hh:mm axis, crosshair with a tooltip, coloured values above. Differences with the source are marked // PRO:.
+  // ---- The live chart is drawn in the house style of the charts (own code): smooth lines and areas, dashed grid, zero line,
+  // y title, hh:mm axis, crosshair with a tooltip, coloured values above.
   function lvMono(pts) {  // monotone cubic through the points (no overshoot)
     var n = pts.length, i;
     if (n < 2) return n ? 'M' + pts[0][0] + ',' + pts[0][1] : '';
@@ -946,13 +946,13 @@
     return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
   }
   function lvHm(ms) { var d = new Date(ms); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
-  // opt: {width, height, x0, x1 (ms), series, yMin, yMax, yTitle, tickMs (PRO: minute ticks, the source only has whole hours), loc}
+  // opt: {width, height, x0, x1 (ms), series, yMin, yMax, yTitle, tickMs (minute ticks for windows shorter than hours), loc}
   function lvTeken(opt) {
     var W = Math.max(opt.width, 200), H = opt.height, L = 46, R = 10, T = 10, B = 24, iw = W - L - R, ih = H - T - B, lo = Infinity, hi = -Infinity, g = '', body = '', v;
     opt.series.forEach(function (sr) { sr.points.forEach(function (p) { if (p[1] !== null && isFinite(p[1])) { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); } }); });
     if (!isFinite(lo)) { lo = 0; hi = 1; }
     if (opt.yMin !== undefined) lo = Math.min(opt.yMin, lo);
-    if (opt.yMax !== undefined) hi = Math.max(opt.yMax, hi);  // PRO: a minimum height so a quiet moment does not blow up the scale
+    if (opt.yMax !== undefined) hi = Math.max(opt.yMax, hi);  // a minimum height so a quiet moment does not blow up the scale
     if (hi <= lo) hi = lo + 1;
     var step = lvStap(hi - lo, 6); lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
     var X = function (t) { return L + (t - opt.x0) / (opt.x1 - opt.x0) * iw; }, Y = function (val) { return T + (hi - val) / (hi - lo) * ih; };
@@ -991,7 +991,7 @@
       var sig = ['sensor.hesc_v4t_live', 'sensor.hesc_v4t_dag', 'sensor.hesc_v4t_uitvoering', 'select.hesc_v4t_stuurmodus'].map(function (k) { var s = S[k]; return s ? s.last_updated + '|' + s.state : '-'; }).join('#') + (h.themes && h.themes.darkMode) + taalVan(h, this._c);
       if (sig === this._sig) return; this._sig = sig; this._render();
     }
-    _vb() { return !!(this._c && this._c.voorbeeld); }  // sample data is only shown on the demo board (config voorbeeld: true), never on the real dashboard
+    _vb() { return !!(this._c && this._c.voorbeeld); }  // sample data is only shown with config voorbeeld: true, never on the real dashboard
     _flow(t, K, lv) {
       var fl = lv.stroom, W = 640, ev = !!lv.heeft_ev, H = ev ? 345 : 250;
       if (!fl) return '';
@@ -1046,7 +1046,7 @@
       return '<div class="gt">' + esc(t.lvFlow) + ' ' + infoIc('data-i="' + (ev ? 'iLiveFlowAuto' : 'iLiveFlow') + '"', t.hoeLees) + (vb ? ' <span class="vb">' + esc(t.lvVoorbeeld) + ': ' + esc(t.lvStandby) + '</span>' : '') + '</div><svg class="fl" viewBox="0 0 ' + W + ' ' + H + '">' + defs + s + '</svg>';
     }
     _meters(t, K, lv, act) {
-      // 20-11-2026: the two round meters are two horizontal bars under each other (batteries above, grid below); same scales, zones and colours, same texts
+      // The two round meters are two horizontal bars under each other (batteries above, grid below); same scales, zones and colours, same texts
       var bal = function (titel, kl, getal, gk, info, balk) { return '<div class="bl" style="border-top:3px solid ' + kl + '"><div class="bh"><span class="bt" style="color:' + kl + '">' + titel + '</span><b class="bn" style="color:' + gk + '">' + esc(getal) + '</b><span class="bi">' + info + '</span></div>' + balk + '</div>'; };
       var nm = lv.net_w, nin = Math.max(Number(lv.net_in_max) || 1500, nm > 0 ? nm : 0), nuit = Math.max(Number(lv.net_uit_max) || 1500, nm < 0 ? -nm : 0), band = Math.max(50, (nin + nuit) * 0.02);
       var netBalk = lvBalk(-nuit, nin, nm, [[-nuit, -band, K.BAT], [-band, band, K.GEEL], [band, nin, K.ROOD]], false, null);
@@ -1063,7 +1063,7 @@
         if (act !== 'sturen') regels.push('<span class="pz">' + esc(t.uProZou) + ': ' + esc(wil) + '</span>');  // "Pro would ..." only while Pro does not steer (Shadow); when steering the real action is on the main screen
         out = bal(esc(t.lvBatSamen) + (sa.aantal > 1 ? ' (' + sa.aantal + ')' : '') + (vb ? ' <span class="vb">' + esc(t.lvVoorbeeld) + '</span>' : ''), K.BAT, p === null || p === undefined ? '–' : lvW(t, Math.abs(p)), c, regels.join(' · '), balk);
       }
-      if (lv.heeft_ev) {  // the car: one line next to the batteries and the grid (22-11-2026)
+      if (lv.heeft_ev) {  // the car: one line next to the batteries and the grid
         var evw = lv.ev_w, evAan = evw !== null && evw !== undefined && evw >= 50;
         out += bal(esc(t.lvAutoK), K.AUTO, evw === null || evw === undefined ? '–' : lvW(t, evw), evAan ? K.AUTO : 'var(--secondary-text-color)', esc((evAan ? t.lvAutoLaadt : evw === null || evw === undefined ? t.lvAutoWOnb : t.lvAutoNiet) + (lv.ev_bron === 'ems' ? ' · ' + t.brHerk.ems : '')), '');
       }
@@ -1073,7 +1073,7 @@
     _hist(t, K, lv) {
       var rows = Array.isArray(lv.historie) ? lv.historie : [];
       if (rows.length < 2) return '';
-      var tn = (lv.tijd || rows[rows.length - 1][0]) * 1000, span = 1800000, loc = t.loc;  // PRO: 30 minutes
+      var tn = (lv.tijd || rows[rows.length - 1][0]) * 1000, span = 1800000, loc = t.loc;  // 30 minutes
       var ser = [[1, K.NET, t.lvHNet, 'line'], [4, K.BAT, t.lvHBat, 'line'], [5, K.DOEL, t.lvHDoel, 'dash'], [2, K.ZON, t.lvHZon, 'area'], [3, K.HUIS, t.lvHHuis, 'line']].filter(function (x) { return x[0] !== 2 || lv.heeft_zon; });
       var pts = function (i) { return rows.map(function (r) { return [r[0] * 1000, typeof r[i] === 'number' ? r[i] : null]; }); };
       var opt = { width: this._hw || 640, height: 240, x0: tn - span, x1: tn, yMin: 0, yMax: 600, yTitle: 'W', tickMs: 300000, loc: loc, series: ser.map(function (x) {
@@ -1106,22 +1106,22 @@
     _dag(t, K, lv, dg) {
       var a = (dg && dg.attributes) || {}, tot = a.totaal || {}, q = Array.isArray(a.kwartieren) ? a.kwartieren : [], f = function (x, d) { return getal(t, x, d); };
       var tile = function (g, kl, o, sub) { return '<div class="b" style="border-left:3px solid ' + (kl || 'var(--primary-text-color)') + '"><div class="g" style="color:' + (kl || 'var(--primary-text-color)') + '">' + g + '</div><div class="o">' + esc(o) + '</div>' + (sub ? '<div class="s">' + sub + '</div>' : '') + '</div>'; };
-      // 19-11-2026: Vandaag keeps four tiles; "Prijs nu", "Voordeel Pro vandaag" and "Per batterij vandaag" are gone
+      // Vandaag has four tiles
       var tiles = tile(f(tot.zon, 1) + '<small> kWh</small>', K.ZON, t.lvDZon) + tile(f(tot.huis, 1) + '<small> kWh</small>', K.HUIS, t.lvDHuis) +
         tile(f(tot.net_in, 1) + '<small> kWh</small>', K.NET, t.lvDIn) + tile(f(tot.net_uit, 1) + '<small> kWh</small>', K.UIT, t.lvDUit);
       var graf = this._dagGraf(t, K, q);
-      // PRO: blocks side by side in a grid: the Vandaag tiles next to the quarter chart
+      // Blocks side by side in a grid: the Vandaag tiles next to the quarter chart
       return '<div class="st"><div class="bk"><div class="gt">' + esc(t.lvDag) + ' ' + infoIc('data-i="iLiveDag"', t.hoeLees) + '</div><div class="r">' + tiles + '</div></div>' +
         '<div class="bk"><div class="gt">' + esc(t.lvDGraf) + '</div>' + graf + '<div class="w">' + esc(t.lvDNoot) + '</div></div></div>';
     }
     _dagGraf(t, K, q) {
       if (!q.length) return '<div class="w">' + esc(t.lvDGeen) + '</div>';
       var d0 = new Date(q[0][0] * 1000); d0.setHours(0, 0, 0, 0); var ts0 = d0.getTime() / 1000;
-      var W = 640, H = 150, L = 38, R = 8, Tp = 6, B = 18, x0 = L, xn = W - R, bw = (xn - x0) / 96, pos = 0, neg = 0, i;  // 24-11-2026: lower (was 210 high)
+      var W = 640, H = 150, L = 38, R = 8, Tp = 6, B = 18, x0 = L, xn = W - R, bw = (xn - x0) / 96, pos = 0, neg = 0, i;  // Lower (was 210 high)
       q.forEach(function (r) { pos = Math.max(pos, (r[2] + r[6] + r[3]) * 4, r[1] * 4); neg = Math.max(neg, (r[4] + r[5]) * 4); });
       var st = pos > 6 ? 2 : pos > 3 ? 1 : 0.5; pos = Math.max(Math.ceil(pos / st) * st, st); neg = neg > 0 ? Math.ceil(neg / st) * st : 0;
       var yn = H - B, y0 = Tp, Y = function (v) { return y0 + (pos - v) / (pos + neg) * (yn - y0); }, s = '', k;
-      for (k = -neg; k <= pos; k += st) s += '<line x1="' + x0 + '" x2="' + xn + '" y1="' + Y(k).toFixed(1) + '" y2="' + Y(k).toFixed(1) + '" stroke="' + (k === 0 ? 'rgba(148,163,184,.45)' : 'rgba(148,163,184,.12)') + '"' + (k === 0 ? '' : ' stroke-dasharray="2 4"') + '/><text x="' + (x0 - 4) + '" y="' + (Y(k) + 3).toFixed(1) + '" font-size="10" text-anchor="end" fill="var(--secondary-text-color)">' + (Math.round(k * 10) / 10 + 0).toLocaleString(t.loc) + '</text>';  // 24-11-2026: the numbers along the axis in the notation of the language (-1,5); + 0 never shows -0
+      for (k = -neg; k <= pos; k += st) s += '<line x1="' + x0 + '" x2="' + xn + '" y1="' + Y(k).toFixed(1) + '" y2="' + Y(k).toFixed(1) + '" stroke="' + (k === 0 ? 'rgba(148,163,184,.45)' : 'rgba(148,163,184,.12)') + '"' + (k === 0 ? '' : ' stroke-dasharray="2 4"') + '/><text x="' + (x0 - 4) + '" y="' + (Y(k) + 3).toFixed(1) + '" font-size="10" text-anchor="end" fill="var(--secondary-text-color)">' + (Math.round(k * 10) / 10 + 0).toLocaleString(t.loc) + '</text>';  // The numbers along the axis in the notation of the language (-1,5); + 0 never shows -0
       for (i = 0; i <= 24; i += 3) s += '<text x="' + (x0 + i * 4 * bw).toFixed(1) + '" y="' + (H - 7) + '" font-size="10" text-anchor="middle" fill="var(--secondary-text-color)">' + ('0' + i).slice(-2) + '</text>';
       var tm = function (ts) { return new Date(ts * 1000).toLocaleTimeString(t.loc, { hour: '2-digit', minute: '2-digit' }); }, huis = [], dq = {};
       q.forEach(function (r) {
@@ -1138,7 +1138,7 @@
       this._dq = { W: W, L: x0, bw: bw, rows: dq };
       return '<div class="hq" style="position:relative"><svg viewBox="0 0 ' + W + ' ' + H + '">' + s + '</svg><div class="tip" style="position:absolute;pointer-events:none;z-index:2;display:none"></div></div><div class="lg">' + leg + '</div>';
     }
-    _dagHover() {  // 20-11-2026: hover on the quarter chart: the time of the quarter and per series the value in kW (only series that are not 0), in the style of the 30-minute chart
+    _dagHover() {  // Hover on the quarter chart: the time of the quarter and per series the value in kW (only series that are not 0), in the style of the 30-minute chart
       var self = this, hq = this.shadowRoot.querySelector('.hq'); if (!hq || !hq.addEventListener) return;
       hq.addEventListener('mousemove', function (ev) { self._hoverQ(ev, hq); });
       hq.addEventListener('mouseleave', function () { var tp = hq.querySelector('.tip'); if (tp) tp.style.display = 'none'; });
@@ -1159,7 +1159,7 @@
       var h = this._h; if (!h) return;
       var S = h.states || {}, L = taalVan(h, this._c), t = TXT[L], K = lvKlM(h), self = this;
       var ls = S['sensor.hesc_v4t_live'], lv = (ls && ls.attributes) || {}, u = S['sensor.hesc_v4t_uitvoering'];
-      var vbl = this._c.voorbeeld && !lv.samen ? lvVbLive(this._c.voorbeeld) : null; this._vbBezig = !!vbl; if (vbl) { lv = vbl; ls = { state: String(vbl.state), attributes: vbl }; t = Object.assign({}, t, { lvTitel: t.lvTitel + ' · ' + t.lvVoorbeeld + ': ' + vbl.scenario_naam[L] }); }  // DOEL-HAAK: 20-11-2026 demo board without real battery figures: ONE complete, consistent sample scenario instead of loose sample pieces
+      var vbl = this._c.voorbeeld && !lv.samen ? lvVbLive(this._c.voorbeeld) : null; this._vbBezig = !!vbl; if (vbl) { lv = vbl; ls = { state: String(vbl.state), attributes: vbl }; t = Object.assign({}, t, { lvTitel: t.lvTitel + ' · ' + t.lvVoorbeeld + ': ' + vbl.scenario_naam[L] }); }  // DOEL-HAAK: in example mode without real battery figures: one complete, consistent sample scenario
       var stijl = '<style>ha-card{padding:8px 12px}.k{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap;margin-bottom:2px}.tt{font-size:15px;font-weight:600;color:var(--primary-text-color)}.dt{font-size:11px;color:var(--secondary-text-color)}' +
         '.mb{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.3px;border:2px solid;border-radius:12px;padding:2px 9px}.gr{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px 18px;align-items:start;margin-top:12px}.bk{min-width:0;container-type:inline-size}.bk>.gt:first-child{margin-top:8px}.gr>.bk>.gt:first-child{margin-top:0}.st{display:flex;flex-direction:column;gap:8px;margin-top:6px}.st>.bk>.gt:first-child{margin-top:0}.st>.bk:empty{display:none}.bal{display:flex;flex-direction:column;gap:5px}.bl{border:1px solid rgba(148,163,184,.25);border-radius:10px;padding:3px 8px}.bh{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}.bt{font-size:12px;font-weight:600}.bn{font-size:13px;font-weight:600}.bi{font-size:10px;color:var(--secondary-text-color)}.bw{display:flex;align-items:center;gap:6px;margin-top:2px}.bs{font-size:10px;color:var(--secondary-text-color);min-width:34px}.bs:first-child{text-align:right}.bb{position:relative;flex:1;height:10px;border-radius:5px;overflow:hidden;background:rgba(148,163,184,.15)}.bb i{position:absolute;top:0;bottom:0}.bb .nul{width:2px;margin-left:-1px;background:var(--primary-text-color);opacity:.6}.bb .mk{width:3px;margin-left:-1.5px;background:var(--primary-text-color)}@container (min-width:700px){.st>.bk>.fl{width:calc(50% - 6px);margin-left:auto;margin-right:auto}}.r{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}@container (min-width:560px){.r{grid-template-columns:repeat(4,1fr)}}@container (min-width:620px){.r.v5{grid-template-columns:repeat(5,1fr)}}.b{border:1px solid rgba(148,163,184,.25);border-radius:10px;padding:4px 9px;min-width:0}' +
         '.g{font-size:17px;font-weight:600}.g small{font-size:11px;font-weight:400}.o{font-size:12px;color:var(--primary-text-color)}.s{font-size:11px;color:var(--secondary-text-color)}.w{font-size:11px;color:var(--secondary-text-color);margin-top:4px}' +
@@ -1183,14 +1183,14 @@
         '<div class="b" style="border-left:3px solid ' + (lv.net_w !== null && lv.net_w < 0 ? K.BAT : K.NET) + '"><div class="g" style="color:' + (lv.net_w !== null && lv.net_w < 0 ? K.BAT : K.NET) + '">' + esc(lvW(t, lv.net_w === null ? null : Math.abs(lv.net_w))) + '</div><div class="o">' + esc(t.lvNet) + '</div><div class="s">' + esc(lv.net_w === null ? '' : lv.net_w >= 0 ? t.lvAfname : t.lvTerug) + '</div></div>' +
         '<div class="b" style="border-left:3px solid ' + restKl + '"><div class="g" style="color:' + restKl + '">' + esc(!rest ? '–' : rest.soort === 'rust' ? t.lvRust : lvDuur(t, rest.min)) + '</div><div class="o">' + esc(t.lvRestTitel) + '</div><div class="s">' + esc(rest ? (rest.soort === 'ontladen' ? t.lvOnt : rest.soort === 'laden' ? t.lvLad + ' · ' + t.lvVol : '') : '') + ' ' + (rest ? esc(Number(rest.kwh).toLocaleString(t.loc, { maximumFractionDigits: 1 })) + ' kWh' : '') + '</div></div></div>';
       this.shadowRoot.innerHTML = stijl + '<ha-card><div class="k"><span class="tt">' + esc(t.lvTitel) + '</span>' + pil + '<span class="dt">' + esc(t.lvBijg) + ' ' + esc(tijd) + '</span></div>' + auto +
-        '<div class="st"><div class="bk">' + kop + '</div><div class="bk">' + this._flow(t, K, lv) + '</div><div class="bk">' + this._hist(t, K, lv) + '</div></div></ha-card>';  // (26-11-2026) the blocks Vermogen nu and Vandaag are no longer shown (_meters, _dag and the sensors stay); the chart Nul op de Meter is the main chart, full width
+        '<div class="st"><div class="bk">' + kop + '</div><div class="bk">' + this._flow(t, K, lv) + '</div><div class="bk">' + this._hist(t, K, lv) + '</div></div></ha-card>';  // the blocks Vermogen nu and Vandaag are no longer shown (_meters, _dag and the sensors stay); the chart Nul op de Meter is the main chart, full width
       this.shadowRoot.querySelectorAll('[data-i]').forEach(function (b) { b.addEventListener('click', function () { infoVenster(self.shadowRoot, t, t.hoeLees, t[b.dataset.i]); }); });
       this._t = t; this._dagHover(); if (this._histKnoppen) this._histKnoppen();
       var hp = this.shadowRoot.querySelector('.hp');
       if (hp && hp.addEventListener) { hp.addEventListener('mousemove', function (ev) { self._hover(ev, hp); }); hp.addEventListener('mouseleave', function () { var tp = hp.querySelector('.tip'), cr = hp.querySelector('.cross'); if (tp) tp.style.display = 'none'; if (cr) cr.setAttribute('visibility', 'hidden'); }); }
     }
   }
-  // DOEL-START (20-11-2026, ; demo board first): "wens van Pro" is now "doel van Pro" with its state, and the demo board shows ONE complete, consistent sample scenario (standby, discharging or charging)
+  // DOEL-START: "doel van Pro" with its state, and in example mode one complete, consistent sample scenario (standby, discharging or charging)
   Object.assign(TXT.nl, { lvHDoel: 'doel van Pro', lvDoelHoud: 'vasthouden', lvDoelLaad: 'laden', lvDoelOntl: 'ontladen',
     lvHVerschil: 'batterij − doel van Pro', lvHBand: 'binnen ±50 W / ±100 W', lvHGeen: 'geen doel voor Nul op de Meter (bewust afnemen)', lvHRegel: 'Laatste 30 min: {p} % binnen ±50 W · gemiddeld {g} · {n}', lvHP1: 'piek', lvHPn: 'pieken', lvHRegelGeen: 'Laatste 30 min: Nul op de Meter was geen doel of er is nog geen meting.',
     iLiveHist: 'De blauwe lijn is het **net** rond 0 W: hoe dichter bij het midden, hoe beter Nul op de Meter werkt. De groene band is ±50 W, de lichtere band ±100 W. De schaal staat vast op −500 tot +500 W; een piek daarbuiten wordt afgekapt met een rode markering en de echte waarde. Boven 0 haal je stroom van het net, onder 0 lever je terug.\n\nDe dunne paarse lijn is het verschil tussen wat de batterijen echt doen en het **doel van Pro**, ook rond 0. Blijft die lijn bij 0 terwijl het net afwijkt, dan doen de batterijen wat Pro vraagt en zit de afwijking in de regeling of in het huis. Wijkt de paarse lijn af, dan volgt de batterij Pro niet: bijvoorbeeld iets anders of de batterij zelf stuurt mee.\n\nGrijs gearceerd zijn de momenten waarop Nul op de Meter geen doel is: met opzet afnemen (vasthouden of plan H, alleen zon, de batterij op zijn laagste niveau) of de auto laadt. Die tellen niet mee in de regel onder de grafiek: het percentage binnen ±50 W, het gemiddelde net en het aantal pieken boven 300 W (een aaneengesloten stuk boven 300 W telt één keer). Huis, zon, batterij en doel staan als getallen boven de grafiek.' });
@@ -1205,7 +1205,7 @@
     var a = Math.abs(Math.round(w)), nul = a < 50;
     return { nul: nul, w: nul ? 0 : a, s: nul ? t.lvDoelHoud : w > 0 ? t.lvDoelLaad : t.lvDoelOntl };
   }
-  // the sample scenarios of the demo board: the powers add up (house = grid + solar - battery) and what Pro asks lies close to what the batteries do (small deviation, within the limits)
+  // the sample scenarios: the powers add up (house = grid + solar - battery) and what Pro asks lies close to what the batteries do (small deviation, within the limits)
   var LV_SC = {
     standby: { naam: { nl: 'standby', en: 'standby', de: 'Standby' }, zon: 0, huis: 420, soc: 58, modus: 'stand_by' },
     ontladen: { naam: { nl: 'ontladen', en: 'discharging', de: 'Entladen' }, zon: 0, huis: 1850, soc: 64, modus: 'zelfverbruik' },
@@ -1246,8 +1246,8 @@
       rest: rest(bat, nuT, totT), historie: rows, prijs: { inkoop: 0.28, terug: 0.07 }, modus: sc.modus, auto: { toestand: 'uit', actief: false, w: null, bron: 'eigen' }, scenario: id, scenario_naam: sc.naam };
   }
   BatterijplanProLive.prototype._vbLive = lvVbLive;
-  BatterijplanProLive.prototype._vb = function () { return !!(this._c && this._c.voorbeeld) && !this._vbBezig; };  // the old loose sample pieces (standby, one meter) stay away while the complete sample scenario is shown
-  // ---- 24-11-2026 (vierde vorm; own house style, no code of others): the Live chart of Nul op de Meter, calm and readable.
+  BatterijplanProLive.prototype._vb = function () { return !!(this._c && this._c.voorbeeld) && !this._vbBezig; };  // the separate sample pieces (standby, one meter) stay away while the complete sample scenario is shown
+  // ---- The Live chart of Nul op de Meter, calm and readable.
   // On top a big number: the grid now ("1.026 W · afname"). ONE chart with two lines: the grid (blue, thick) and the home battery together (green, + charge, - discharge, measured). The lines ALWAYS run on
   // (also where Nul op de Meter is not the aim). A fixed symmetric scale with 0 in the middle (a clear zero line), from 1.500 W and only larger in steps of 500 W when a line goes beyond it.
   // UNDER the chart, on the same time axis, a strip with what Pro does (laden uit net, Nul op de Meter, ontladen, laden met zon, vasthouden, rust) and how many batteries REALLY take part ("2 van 2",
@@ -1259,7 +1259,7 @@
     var n = 0, in50 = 0, som = 0, pieken = 0, op = false;
     rows.forEach(function (r) {
       var v = r[1];
-      var nomNu = r.length > 12 && r[12] ? r[12] === 'nom' : !r[7];  // (26-11-2026) only the moments Pro does Nul op de Meter (older rows: Nul op de Meter was the aim)
+      var nomNu = r.length > 12 && r[12] ? r[12] === 'nom' : !r[7];  // only the moments Pro does Nul op de Meter (older rows: Nul op de Meter was the aim)
       if (typeof v !== 'number' || !isFinite(v) || !nomNu) { op = false; return; }
       n++; som += v; if (Math.abs(v) <= 50) in50++;
       if (Math.abs(v) > NOM_PIEK) { if (!op) pieken++; op = true; } else op = false;
@@ -1267,7 +1267,7 @@
     return { n: n, pct: n ? Math.round(100 * in50 / n) : null, gem: n ? som / n : null, pieken: pieken };
   }
   function lvBuiten(r) { return !!r[7] || (r.length > 8 && !Array.isArray(r[8])); }  // Nul op de Meter is not the aim, or the regulator does not run (only the parts of the regulator stop there)
-  // (23-11-2026) delivered in the same terms as the ask: the measured power on the battery side divided by the learned ratio (row[10]); older rows: the battery side itself
+  // delivered in the same terms as the ask: the measured power on the battery side divided by the learned ratio (row[10]); older rows: the battery side itself
   function lvGeleverd(r) { return typeof r[10] === 'number' ? r[10] : typeof r[4] === 'number' ? r[4] : null; }
   function lvOpdracht(r) { return Array.isArray(r[8]) && typeof r[8][3] === 'number' ? r[8][3] : typeof r[5] === 'number' ? r[5] : null; }  // the ask (older rows / no regulation: the sum of the unit commands)
   function lvHoofdLijnen(t, K) {  // the main chart: only these two, always on
@@ -1276,7 +1276,7 @@
       { id: 'bat', kl: K.BAT, naam: t.lvRBat, w: 1.8, dash: '', soort: 'bat', v: function (r) { return typeof r[4] === 'number' ? r[4] : null; } }  // measured, all batteries together (+ charge)
     ];
   }
-  function lvPiLijnen(t) {  // (26-11-2026) the fine trimming (P part) and the slow correction (I part) of the regulator in the main chart: thin and lighter, closed by default; 0 W
+  function lvPiLijnen(t) {  // the fine trimming (P part) and the slow correction (I part) of the regulator in the main chart: thin and lighter, closed by default; 0 W
     // where the regulator does not run (it starts from zero again), so the lines run on without gaps
     var deel = function (i) { return function (r) { return Array.isArray(r[8]) && typeof r[8][i] === 'number' ? r[8][i] : 0; }; };
     return [{ id: 'pi_fijn', kl: 'rgba(20,184,166,.7)', naam: t.lvPiFijn, w: 1, dash: '', soort: 'regel', v: deel(1) },
@@ -1314,7 +1314,7 @@
     return w + ' ' + (l.soort === 'net' ? (r > 0 ? t.lvAfname : t.lvTerug2) : (r > 0 ? t.lvStand.laden : t.lvStand.ontladen));
   }
   function lvStandKl(K, s) { return s === 'laden' ? K.LAAD : s === 'ontladen' ? K.BAT : s === 'gemengd' ? '#EAB308' : s === 'rust' ? 'rgba(148,163,184,.35)' : s === 'stop' ? 'rgba(100,116,139,.75)' : 'transparent'; }
-  // (23-11-2026) the stands of all batteries together (1 to 9+): the stand of the whole and how many take part. Since 24-11-2026 the stands follow the measured power (row[9])
+  // the stands of all batteries together (1 to 9): the stand of the whole and how many take part. The stands follow the measured power (row[9])
   function lvGeheel(st) {
     st = Array.isArray(st) ? st : [];
     var n = st.length, l = 0, o = 0, r = 0;  // n = every battery, also one without a known stand
@@ -1326,13 +1326,13 @@
     return { s: r ? 'rust' : 'stop', k: 0, n: n };
   }
   function lvGeheelTxt(t, g) { var w = (t.lvStand || {})[g.s] || g.s || '–'; return g.k ? w + ' · ' + g.k + ' ' + t.lvVan + ' ' + g.n : w; }
-  // (24-11-2026) the strip under the chart: what Pro does (row[12]) and how many batteries really work (row[9]). Older rows without row[12]: the stand of the whole
+  // the strip under the chart: what Pro does (row[12]) and how many batteries really work (row[9]). Older rows without row[12]: the stand of the whole
   function lvProStrook(r) {
     var g = lvGeheel(r[9]), m = r.length > 12 && r[12] ? r[12] : null, st = Array.isArray(r[9]) ? r[9] : [];
     var mee = st.map(function (x, i) { return x === 'laden' || x === 'ontladen' ? i : -1; }).filter(function (i) { return i >= 0; });
     return { s: m || g.s, oud: !m, k: g.k, n: g.n, mee: mee.join(',') };
   }
-  // (26-11-2026) which batteries take part, by name, instead of "0 van 2" (that meant: none of the two batteries was charging or discharging, measured)
+  // which batteries take part, by name, instead of "0 van 2" (that meant: none of the two batteries was charging or discharging, measured)
   function lvMeeTxt(t, p, namen, kort) {  // kort: the short form for a narrow piece of the strip ("beide", "1+2", "rust")
     if (!p.n) return '';
     var idx = p.mee ? p.mee.split(',').map(Number) : [], nm = function (i) { return (namen && namen[i]) || ('#' + (i + 1)); };
@@ -1350,8 +1350,8 @@
     return p.s === 'laden_net' ? K.LAAD : p.s === 'nom' ? K.NET : p.s === 'ontladen' || p.s === 'terugleveren' ? K.BAT : p.s === 'laden_zon' ? K.ZON : p.s === 'vasthouden' ? '#EAB308' : p.s === 'auto_laadt' ? (K.AUTO || '#8b5cf6') : p.s === 'leeg' ? 'rgba(100,116,139,.85)' : p.s === 'vol' ? '#38BDF8' : p.s === 'rust' ? 'rgba(148,163,184,.35)' : 'transparent';
   }
   function lvProDonker(p) { return p.oud ? (p.s === 'laden' || p.s === 'ontladen' || p.s === 'stop') : (p.s === 'laden_net' || p.s === 'nom' || p.s === 'ontladen' || p.s === 'terugleveren' || p.s === 'auto_laadt' || p.s === 'leeg'); }
-  // (23-11-2026) no extra smoothing: every point is the mean over its own period. The rows are means over 10 s already; the 30-minute window joins them to 30 s.
-  // (24-11-2026) the grid and the battery are the mean over ALL points (the lines run on); the parts of the regulator only over the points where it regulated
+  // no extra smoothing: every point is the mean over its own period. The rows are means over 10 s already; the 30-minute window joins them to 30 s.
+  // the grid and the battery are the mean over ALL points (the lines run on); the parts of the regulator only over the points where it regulated
   function lvGroep(rows, sec) {
     if (sec <= 10) return rows;
     var uit = [], groep = [];
@@ -1452,7 +1452,7 @@
     return '<div class="gt" style="display:flex;align-items:center;gap:8px"><span>' + esc(t.lvHistN.replace('{n}', min)) + ' ' + infoIc('data-i="iLiveHist"', t.hoeLees) + '</span><span style="margin-left:auto;display:flex;gap:4px">' + knop(5) + knop(30) + '</span></div>' + groot +
       '<div class="hp" style="position:relative">' + res.svg + '<div class="tip" style="position:absolute;pointer-events:none;z-index:2;display:none"></div></div>' +
       '<div class="lgr">' + leg + '<button class="vk' + (this._piOpen ? ' on' : '') + '" data-pi="1" aria-expanded="' + (this._piOpen ? 'true' : 'false') + '">' + esc((this._piOpen ? '▾ ' : '▸ ') + t.lvPiKnop) + '</button></div><div class="w" style="margin-top:2px">' + esc(t.lvSomTxt) + '</div>' +
-      '<div class="w nomregel" style="margin-top:4px;color:var(--primary-text-color)">' + esc(regelTxt) + '</div>';  // (26-11-2026) the block Regeltechniek is gone from Meters (lvRegelLijnen stays, not drawn); fine trimming and slow correction are in the main chart (button regelaar)
+      '<div class="w nomregel" style="margin-top:4px;color:var(--primary-text-color)">' + esc(regelTxt) + '</div>';  // fine trimming and slow correction of the regulator are in the main chart (button regelaar)
   };
   BatterijplanProLive.prototype._histKnoppen = function () {  // the tick boxes, the window buttons and the block Regeltechniek: they change only what this card draws (nothing is stored)
     var self = this, R = this.shadowRoot;
@@ -1492,7 +1492,7 @@
   Object.assign(TXT.de, { lvHistN: 'Null am Zähler, letzte {n} Minuten (W)', lvGevr: 'verlangt', lvGel: 'geliefert', lvRGeleverd: 'geliefert von den Batterien', lvRNodig: 'nötig für Null am Zähler', lvThuis: 'Hausbatterie', lvVan: 'von', lvRNet: 'Netz (Zähler)', lvROpdracht: 'Auftrag an die Batterien', lvRSprong: 'Sprung', lvRFijn: 'Feinregelung', lvRLangzaam: 'langsame Nachregelung',
     lvStand: { laden: 'laden', ontladen: 'entladen', gemengd: 'gemischt', rust: 'Ruhe', stop: 'Stopp' }, lvTerug2: 'Einspeisung', lvSomTxt: 'alle Linien auf der Seite der Batterien: + laden, − entladen · nötig = geliefert − Netz · Netz: + Bezug, − Einspeisung', lvHGeen2: 'Jetzt keine Null am Zähler (bewusster Bezug oder keine Regelung): die Linien sind hier unterbrochen.',
     iLiveHist: 'Oben gibt es einen Streifen **Hausbatterie** für alle Batterien zusammen. Die Farbe ist, was das Ganze tat: **laden**, **entladen**, **gemischt** (eine lädt, während eine andere entlädt), **Ruhe** (wartet oder wird jetzt nicht gebraucht) oder **Stopp** (voll, leer oder nicht erreichbar). Im Streifen steht, wie viele Batterien mitmachen, zum Beispiel "entladen · 2 von 2". Zeigst du auf einen Moment, siehst du pro Batterie, was verlangt und was geliefert wurde.\n\nDarunter die Regelung von Null am Zähler. Alle Linien stehen auf der Seite der Batterien (+ laden, − entladen), sodass sie übereinander fallen, wenn es gut läuft:\n\n- die dicke blaue Linie ist, was für Null am Zähler **nötig** ist: was die Batterien zusammen hätten tun müssen, um das Netz auf 0 zu bringen (geliefert − Netz);\n- die durchgezogene grüne Linie ist, was die Batterien zusammen **geliefert** haben, im selben Maß wie der Auftrag: ihre gemessene Leistung zusammengezählt, geteilt durch den gelernten Folgefaktor. Auf der Seite der Batterie ist das beim Entladen etwa 15 % mehr, weil der Wechselrichter Verlust hat; dieser Verlust ist keine Lücke;\n- die gepunktete grüne Linie ist der **Auftrag an die Batterien** zusammen.\n\nDie Lücke zwischen Blau und durchgezogenem Grün geht über den Zähler. Die Lücke zwischen der gepunkteten und der durchgezogenen grünen Linie ist, was die Batterien nicht konnten oder noch nicht taten. Der Wert des **Netzes** selbst steht in der Legende (+ Bezug, − Einspeisung).\n\nMit den Häkchen schaltest du auch die drei Teile des Auftrags ein (standardmäßig aus). Zusammen ergeben sie genau den Auftrag:\n\n- **Sprung**: bei einer großen Änderung springt Pro sofort auf das, was das Netz braucht;\n- **Feinregelung**: die kleinen Schritte danach (und was die Grenzen der Batterien abziehen);\n- **langsame Nachregelung**: was hängen bleibt, summiert sich langsam, bis das Netz wieder bei 0 ist.\n\nEs gibt keine zusätzliche Glättung, aber jeder Punkt ist der Mittelwert über seine eigene Zeit: bei 5 Minuten 10 Sekunden pro Punkt, bei 30 Minuten 30 Sekunden pro Punkt. Eine kurze Spitze zählt nach ihrer Dauer.\n\nNur die Linie 0 W steht fest; die Skala folgt den Linien. Wo Null am Zähler kein Ziel ist (bewusster Bezug oder keine Regelung), sind die Linien unterbrochen. Unter der Grafik steht pro Linie der Wert von jetzt; mit dem Häkchen schaltest du eine Linie ein oder aus; die Wahl bleibt, solange die Seite offen ist. Standardmäßig siehst du 5 Minuten, mit dem Knopf 30 Minuten. Die Zeile darunter zählt immer über die letzten 30 Minuten.' });
-  // 24-11-2026 (vierde vorm): the texts of the new Live chart
+  // The texts of the new Live chart
   Object.assign(TXT.nl, { lvRBat: 'thuisbatterij samen', lvRNet: 'net', lvNetNu: 'net nu', lvProDoet: 'Pro', lvRT: 'Regeltechniek', lvRAfwijking: 'afwijking (geleverd − opdracht)',
     lvModus: { laden_net: 'laden van het net', nom: 'Nul op de Meter', terugleveren: 'terugleveren', vasthouden: 'vasthouden', leeg: 'batterijen leeg', vol: 'batterijen vol', auto_laadt: 'auto laadt', ontladen: 'ontladen', laden_zon: 'laden met zon', rust: 'rust' },
     lvMeeGeen: 'batterijen in rust', lvMeeGeenK: 'rust', lvMeeBeideK: 'beide', lvMeeAlleK: 'alle', lvMeeBeide: 'beide batterijen', lvMeeAlle: 'alle batterijen', lvMeeAlleen: 'alleen', lvMeeEn: 'en', lvPiKnop: 'regelaar', lvPiFijn: 'fijnregeling', lvPiLangzaam: 'langzame bijsturing',
@@ -1515,7 +1515,7 @@
     lvRTNoot: 'Alle Linien im Maß des Auftrags: + laden, − entladen. Sprung, Feinregelung und langsame Nachregelung ergeben zusammen den Auftrag und sind unterbrochen, wo die Regelung nicht läuft. Die Linien je Batterie sind standardmäßig aus.',
     iLiveHist: 'Oben steht das **Netz jetzt** als eine große Zahl: Bezug (du holst Strom aus dem Netz) oder Einspeisung.\n\nDie Grafik hat zwei Linien:\n\n- die dicke blaue Linie ist das **Netz** (+ Bezug, − Einspeisung);\n- die grüne Linie ist die **Hausbatterie**: alle Batterien zusammen, gemessen (+ laden, − entladen).\n\nLäuft Null am Zähler gut, liegt die blaue Linie auf der Nulllinie. Die Linien laufen immer durch. Die Skala ist fest und oben und unten gleich: 1.500 W, und nur größer in Schritten von 500 W, wenn eine Linie darüber hinausgeht.\n\nUnter der Grafik, auf derselben Zeitachse, steht der Streifen **Pro**: das Szenario in einfachen Worten (**Null am Zähler**, **laden aus dem Netz**, **einspeisen**, **halten** wenn Pro die Ladung bewusst bewahrt, **Batterien leer**, **Batterien voll**, **Auto lädt**, sonst **entladen**, **laden mit Sonne** oder **Ruhe**) und welche Batterien wirklich mitmachen, zum Beispiel "Null am Zähler · nur Batterie 1" oder "beide Batterien". Das kommt aus der gemessenen Leistung jeder Batterie, nicht aus dem Auftrag; "Batterien in Ruhe" heißt, dass keine Batterie lädt oder entlädt. Zeigst du mit der Maus auf einen Moment, siehst du je Batterie den Stand, was verlangt und was geliefert wurde.\n\nUnter den Linien steht der Wert von jetzt mit seiner Bedeutung. Es gibt keine zusätzliche Glättung: jeder Punkt ist der Mittelwert über seine eigene Zeit, bei 5 Minuten 10 Sekunden pro Punkt, bei 30 Minuten 30 Sekunden pro Punkt. Standardmäßig siehst du 5 Minuten, mit der Taste 30 Minuten. Die Zeile darunter zählt immer über die letzten 30 Minuten, und nur die Momente, in denen Pro Null am Zähler macht (nicht mit leeren Batterien).\n\nMit der Taste **Regler** kommen zwei dünne, hellere Linien dazu (standardmäßig aus): die **Feinregelung** (der schnelle Teil des Reglers) und die **langsame Nachführung** (der Teil, der sich langsam summiert). Wo der Regler nicht läuft, stehen sie auf 0 W.' });
   // DOEL-EINDE
-  // ---- 17-11-2026: sources window (in the Sensors window): every source says where it comes from; reads the sensor Sources only
+  // ---- Sources window (in the Sensors window): every source says where it comes from; reads the sensor Sources only
   var TX5 = {
     nl: { bnTitel: 'Bronnen: waar komt elke meting vandaan?', brSoort: { net: 'Net', zon: 'Zon', huis: 'Huis', laadpaal: 'Laadpaal / auto', laadsessie: 'Laadsessie (EV-Control Pro)', laadsessieLaadpaal: 'Laadsessie (laadpaal)', prijs: 'Prijs (Nord Pool)', zonvoorspelling: 'Zonvoorspelling' }, sbSensor: 'Sensor', sbBruikbaar: 'Bruikbaar', sbDoet: 'Pro laat hem nu doen', sbSlijtage: 'Slijtage', sbGebruik: 'In gebruik', sbSamen: 'samen', sbOffline: 'offline', brBat: 'Batterij', brHerk: { eigen: 'eigen meting', ems: 'via EMS', berekend: 'berekend' }, brTerugval: 'terugval eigen meting',
       brKw: { actueel: 'actueel', 'niet-actueel': 'niet actueel', ontbreekt: 'ontbreekt' }, brBron: 'Bron', brSens: 'Sensor', brHerkK: 'Herkomst', brKwK: 'Kwaliteit', brWaarde: 'Waarde', brGeen: 'Nog geen bronnen.', brSuiteJa: 'EMS-service herkend aan het contract', brSuiteNee: 'Geen EMS-service gevonden: Pro werkt op eigen metingen', brUnits: 'units', brContract: 'contract', brBeschikbaar: 'EMS beschikbaar', brCadans: 'elke', brSec: 's', brTraag: 'te traag voor Pro, eigen meting blijft', brUitval: 'geen bruikbare waarde, eigen meting', brGemeten: 'gemeten capaciteit',
@@ -1539,7 +1539,7 @@
       var h = this._h, c0 = this._c, t = TXT[taalVan(h, this._c)], s = (h.states || {})['sensor.hesc_v4t_bronnen'], rows = s && s.attributes && Array.isArray(s.attributes.bronnen) ? s.attributes.bronnen : [];
       var su = (s && s.attributes && s.attributes.suite) || {}, suTx = su.aanwezig ? t.brSuiteJa + ' (' + su.eenheden + ' ' + t.brUnits + ', ' + t.brContract + ' ' + (su.contract_versies || []).join(', ') + ')' : t.brSuiteNee;
       var kl = { actueel: '#1dab52', 'niet-actueel': '#f59e0b', ontbreekt: '#ef4444' };
-      var naam = function (x) { var m = /^batterij_(.+)$/.exec(x.soort); return m ? t.brBat + ' ' + m[1].toUpperCase() : ((x.soort === 'laadsessie' && !(x.herkomst === 'ems' || x.ems_beschikbaar) ? t.brSoort.laadsessieLaadpaal : t.brSoort[x.soort]) || x.soort); };  // 21-11-2026: the app that publishes the charging session is only named when that session is there
+      var naam = function (x) { var m = /^batterij_(.+)$/.exec(x.soort); return m ? t.brBat + ' ' + m[1].toUpperCase() : ((x.soort === 'laadsessie' && !(x.herkomst === 'ems' || x.ems_beschikbaar) ? t.brSoort.laadsessieLaadpaal : t.brSoort[x.soort]) || x.soort); };  // The app that publishes the charging session is only named when that session is there
       var body = rows.map(function (x) {
         var herk = x.soort === 'voorrang' ? emsBron(h, c0, x.voorrang_bron).replace(/^ \(|\)$/g, '') : (t.brHerk[x.herkomst] || x.herkomst) + (x.terugval ? ' (' + t.brTerugval + ')' : ''), w = x.waarde === null || x.waarde === undefined ? '' : Number(x.waarde).toLocaleString(t.loc) + ' W';
         return '<tr><td>' + esc(naam(x)) + '</td><td class="s">' + esc(x.entiteit || '') + (x.ems_beschikbaar ? '<br>' + esc(t.brBeschikbaar + ': ' + x.ems_beschikbaar.id + ' (' + t.brCadans + ' ' + x.ems_beschikbaar.cadans_seconden + ' ' + t.brSec + (x.ems_beschikbaar.reden === 'traag' ? ', ' + t.brTraag : x.ems_beschikbaar.reden === 'uitval' ? ', ' + t.brUitval : '') + ')') : '') + (x.gemeten_kwh !== undefined && x.gemeten_kwh !== null ? '<br>' + esc(t.brGemeten + ': ' + Number(x.gemeten_kwh).toLocaleString(t.loc, { maximumFractionDigits: 1 }) + ' kWh' + emsBron(h, c0, x.gemeten_bron)) : '') + (x.cycli_bron && x.cycli !== undefined && x.cycli !== null ? '<br>' + esc(emsCycli(h, c0) + ': ' + Number(x.cycli).toLocaleString(t.loc, { maximumFractionDigits: 1 }) + emsBron(h, c0, x.cycli_bron)) : '') + '</td><td><b>' + esc(herk) + '</b></td><td style="color:' + (kl[x.kwaliteit] || 'inherit') + '">' + esc(t.brKw[x.kwaliteit] || x.kwaliteit) + '</td><td class="n">' + esc(w) + '</td></tr>';
@@ -1548,7 +1548,7 @@
         '<ha-card><div class="tt">' + esc(t.bnTitel) + '</div><div class="w" style="margin:0 0 8px"><b>' + esc(suTx) + '</b></div>' + (rows.length ? '<table><tr><th>' + esc(t.brBron) + '</th><th>' + esc(t.brSens) + '</th><th>' + esc(t.brHerkK) + '</th><th>' + esc(t.brKwK) + '</th><th class="n">' + esc(t.brWaarde) + '</th></tr>' + body + '</table>' : '<div class="w">' + esc(t.brGeen) + '</div>') + '<div class="w">' + esc(t.brNoot) + '</div></ha-card>';
     }
   }
-  // ---- 17-11-2026: the settings window (own code of Pro): rows with a slider / stepper, switch, chips or text; tabs; rows can be greyed out with a reason.
+  // ---- The settings window (own code of Pro): rows with a slider / stepper, switch, chips or text; tabs; rows can be greyed out with a reason.
   // It changes only Pro's own setting entities (number / switch / select / text .hesc_v4t_*) and reads the sensors of Pro.
   var TX7 = {
     nl: { voorstel: 'voorstel', geenPrijs: 'Geen sensor met een prijslijst gevonden. Installeer Nord Pool (Marketplace), of typ hier de naam van je eigen prijssensor.', annuleren: 'Annuleren', bkGeen: 'Nog geen back-up', bkAantal: 'instellingen', bkGemaakt: '✓ Back-up gemaakt.', bkNog: 'Je hebt in dit venster nog geen back-up gemaakt.', bkMaak: 'Back-up maken', datumFout: 'Typ de datum als DD-MM-JJJJ, bijvoorbeeld 10-12-2026.', tikTypen: 'Tik om te typen', geenPrognose: 'Geen sensor met een zonvoorspelling gevonden. Installeer Solcast, of typ hier de naam van je eigen voorspellingssensor.', leegTik: 'leeg · tik om in te vullen', autoGev: 'automatisch gevonden', nietGevonden: 'niet gevonden', sensorNiet: 'sensor niet gevonden', nuT: 'nu', geenVermogen: 'Geen vermogenssensor gevonden. Typ de naam zelf.', geenAanUit: 'Geen aan/uit-sensor gevonden (binary_sensor of input_boolean). Typ de naam zelf, of laat leeg.', kiesHint: 'Kies je sensor; rechts staat wat hij nu meldt.', nietBeschikbaar: 'Niet beschikbaar', minder: 'minder', meer: 'meer', ok: 'OK' },
@@ -1556,7 +1556,7 @@
     de: { voorstel: 'Vorschlag', geenPrijs: 'Kein Sensor mit Preisliste gefunden. Installiere Nord Pool (Marketplace) oder tippe hier den Namen deines eigenen Preissensors.', annuleren: 'Abbrechen', bkGeen: 'Noch keine Sicherung', bkAantal: 'Einstellungen', bkGemaakt: '✓ Sicherung erstellt.', bkNog: 'Du hast in diesem Fenster noch keine Sicherung erstellt.', bkMaak: 'Sicherung erstellen', datumFout: 'Tippe das Datum als TT.MM.JJJJ, zum Beispiel 10.12.2026.', tikTypen: 'Zum Tippen antippen', geenPrognose: 'Kein Sensor mit einer Solarprognose gefunden. Installiere Solcast oder tippe hier den Namen deines eigenen Prognose-Sensors.', leegTik: 'leer · antippen zum Ausfüllen', autoGev: 'automatisch gefunden', nietGevonden: 'nicht gefunden', sensorNiet: 'Sensor nicht gefunden', nuT: 'jetzt', geenVermogen: 'Kein Leistungssensor gefunden. Namen selbst eintippen.', geenAanUit: 'Kein Ein/Aus-Sensor gefunden (binary_sensor oder input_boolean). Namen selbst eintippen oder leer lassen.', kiesHint: 'Wähle deinen Sensor; rechts steht, was er jetzt meldet.', nietBeschikbaar: 'Nicht verfügbar', minder: 'weniger', meer: 'mehr', ok: 'OK' }
   };
   ['nl', 'en', 'de'].forEach(function (l) { Object.assign(TXT[l], TX7[l]); });
-  // VOORRANG-START (21-11-2026, ; demo board first): koppeling stap B. Who has priority now when the car charges, as the Hub says it (via EMS) or by Pro's own rule. Pro itself decides what the
+  // VOORRANG-START: who has priority now when the car charges, as the Hub says it (via EMS) or by Pro's own rule. Pro itself decides what the
   // batteries do; this only shows it. The data is the attribute voorrang of the sensor Uitvoering (only there while Pro is connected to the EMS: without it nothing of this shows).
   Object.assign(TXT.nl.redenen, { voorrang_geen: 'voorrang: geen, niet laden van het net' }); Object.assign(TXT.en.redenen, { voorrang_geen: 'priority: none, no charging from the grid' }); Object.assign(TXT.de.redenen, { voorrang_geen: 'Vorrang: keiner, kein Laden aus dem Netz' });
   Object.assign(TXT.nl, { rVoorrang: 'Voorrang', vrNamen: { auto: 'auto', thuisbatterij: 'thuisbatterij', beide: 'auto en thuisbatterij', geen: 'geen' }, vrEigen: 'eigen regel', vrEms: 'via EMS', vrEigenAuto: 'auto laadt: batterijen op stand-by', brVoorrang: 'Voorrang auto / thuisbatterij',
@@ -1575,7 +1575,7 @@
   var OWN_SETTING = /^(number|switch|select|text|button)\.hesc_v4t_[a-z0-9_]+$/;  // the only entities this card may change
   // Huisstijl: the shared house-style card of every app. Option mag_wijzigen (a list of entity-id prefixes,
   // for example ["hesc_v4_", "hesc_contract_"]) says which settings this dashboard's card may change; without it only Pro's own (as before).
-  // (29-11-2026) The card config can only NARROW the fixed list of the suite below, never widen it: whoever edits a dashboard cannot make the card change anything else.
+  // The card config can only NARROW the fixed list of the suite below, never widen it: whoever edits a dashboard cannot make the card change anything else.
   var SUITE_VOORVOEGSELS = ['hesc_v4_', 'hesc_contract_'];
   function magWijzigen(c, id) {
     var p = c && c.mag_wijzigen, m = /^(number|switch|select|text|button)\.([a-z0-9_]+)$/.exec(String((window.hescDefaultId && window.hescDefaultId(id)) || id || ''));
@@ -1583,7 +1583,7 @@
     var begint = function (x) { return typeof x === 'string' && x && m[2].indexOf(x) === 0; };
     return !!m && SUITE_VOORVOEGSELS.some(begint) && p.some(begint);
   }
-  // (29-11-2026) The short name of a battery in a drawing: the first word of its name ("Batterij links" -> "Batterij"); when two batteries would then get the same word ("Batterij 1", "Batterij 2"), the whole name.
+  // The short name of a battery in a drawing: the first word of its name ("Batterij links" -> "Batterij"); when two batteries would then get the same word ("Batterij 1", "Batterij 2"), the whole name.
   function korteNamen(lijst) {
     var vol = lijst.map(function (e) { return String((e && (e.naam || e.id)) || ''); }), eerste = vol.map(function (n) { return n.split(' ')[0]; });
     return eerste.some(function (n, i) { return eerste.indexOf(n) !== i; }) ? vol : eerste;
@@ -1591,7 +1591,7 @@
   // Rows with ws_bron ({type, key, uit: [entity, attribute]}) choose a source of an app that keeps its sources as attributes and sets them
   // through its own websocket command (EV-Control Pro: hesc_v4/setup/source). The row's entity is a stand-in: its state is the attribute, a change
   // goes to the command. Without such rows nothing changes.
-  // (29-11-2026) Only this one command exists for it; a row that names another command is an ordinary row (and falls under mag_wijzigen).
+  // Only this one command exists for it; a row that names another command is an ordinary row (and falls under mag_wijzigen).
   var BRON_OPDRACHT = 'hesc_v4/setup/source';
   function bronRijen(c) {
     var out = [], add = function (rows) { (rows || []).forEach(function (r) { if (r && r.ws_bron && r.ws_bron.type === BRON_OPDRACHT && /^[a-z0-9_]+$/.test(String(r.ws_bron.key || '')) && r.entity) out.push(r); }); };
@@ -1617,7 +1617,7 @@
     if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
     return y + '-' + ('0' + mo).slice(-2) + '-' + ('0' + d).slice(-2);
   }
-  // (22-11-2026) amounts per kWh (unit EUR/kWh) are shown in ct/kWh with two decimals (11,16 ct/kWh, 2,00 ct/kWh): the value of the setting stays in EUR with its full precision (0,11161 stays 0,11161
+  // amounts per kWh (unit EUR/kWh) are shown in ct/kWh with two decimals (11,16 ct/kWh, 2,00 ct/kWh): the value of the setting stays in EUR with its full precision (0,11161 stays 0,11161
   // until it is changed), the plus and minus steps are 0,01 ct (0,0001 EUR), and a typed number is in ct/kWh. One way for every amount in the settings.
   function ctAttr(a) { return !!a && a.unit_of_measurement === 'EUR/kWh'; }
   function eurAttr(a) { return !!a && a.unit_of_measurement === 'EUR'; }  // an amount in euro (a monthly fee): two decimals, steps of 0,01
@@ -1628,7 +1628,7 @@
     getGridOptions() { return { columns: 'full', rows: 'auto' }; }
     _t() { return TXT[taalVan(this._h, this._c)]; }
     _rows(all) { var c = this._c || {}; if (!c.tabs) return c.rows || []; return all ? c.tabs.reduce(function (a, tb) { return a.concat(tb.rows || []); }, []) : ((c.tabs[this._tab] || {}).rows || []); }
-    _viaEms(r) {  // (23-12-2026) a contract setting that comes from Batterijplan Pro over the EMS can only be read here
+    _viaEms(r) {  // a contract setting that comes from Batterijplan Pro over the EMS can only be read here
       if (r && r._vrij) return '';  // the row inside the grey block
       var s = ((this._h || {}).states || {})['sensor.hesc_contract_bron'], l = (s && s.attributes && s.attributes.alleen_lezen) || [];
       var id = r && (r.type === 'cm' ? r.lev : r.type === 'prijsbasis' ? r.contract : r.type === 'regio' ? r.vl : r.entity), m = /\.hesc_contract_(\w+)$/.exec(String((window.hescDefaultId && id && window.hescDefaultId(id)) || id || ''));
@@ -1712,7 +1712,7 @@
       var f = function (x, d) { return getal(t, x, d); }, st = function (id) { var x = H[id]; return x && x.state !== 'unknown' && x.state !== 'unavailable' ? x.state : '–'; };
       var txt = g.items.map(function (x) {
         var herk = !x.herk ? t.sbOffline : (t.brHerk[x.herk] || x.herk) + (x.terugval ? ' (' + t.brTerugval + ')' : '') + ' · ' + (t.brKw[x.kw || 'actueel'] || x.kw);
-        // (22-11-2026) the numbers come from the attributes and are written the way the language does (4,41 kWh, 1,58 cycli), not as the text of the sensor with a decimal point
+        // the numbers come from the attributes and are written the way the language does (4,41 kWh, 1,58 cycli), not as the text of the sensor with a decimal point
         var sl = (H[x.u.slijtage] || {}).attributes || {}, gr = (H[x.u.grenzen] || {}).attributes || {}, ga = gr.garantie || {}, gb = ga.gebruikt || {};
         var slTx = isFinite(Number(sl.cycli_30d)) && sl.cycli_30d !== null ? f(sl.cycli_30d, 2) + ' ' + L('cycli', 'cycles', 'Zyklen') + ' · ' + f(sl.uren_hoog_30d, 1) + ' ' + L('u hoog', 'h high', 'h hoch') + ' · ' + f(sl.uren_laag_30d, 1) + ' ' + L('u laag', 'h low', 'h niedrig') : st(x.u.slijtage);
         var grTx = isFinite(Number(gr.capaciteit_kwh)) && x.kwh !== null ? f(x.kwh, 2) + ' kWh ' + L('bruikbaar', 'usable', 'nutzbar') + ' (' + f(gr.capaciteit_kwh, 2) + ' kWh ' + L('nominaal', 'nominal', 'nominal') + ') · ' + f(gr.soc_min, 0) + '–' + f(gr.soc_max, 0) + ' % · ' + L('laden', 'charge', 'laden') + ' ' + f(gr.max_laden_w, 0) + ' W · ' + L('ontladen', 'discharge', 'entladen') + ' ' + f(gr.max_ontladen_w, 0) + ' W' : st(x.u.grenzen);
@@ -1877,7 +1877,7 @@
     // Blocks that open and close (Expert): a block is a button, closed at first; the rows after it show only while it is open. The state stays over a redraw.
     _rijen(rows) {
       var self = this, out = '', open = true, tab = this._tab, ink = this._ink || (this._ink = {});
-      // (21-11-2026) a long list in two columns on a wide screen: a row or a section that carries kolom 'l' or 'r' starts that column, and the rows after it stay in it; on a narrow screen (see .kolommen in the
+      // a long list in two columns on a wide screen: a row or a section that carries kolom 'l' or 'r' starts that column, and the rows after it stay in it; on a narrow screen (see .kolommen in the
       // style) the two columns stand under each other, left first. Without kolom on any row nothing changes.
       var twee = rows.some(function (r) { return r && r.kolom; }), kol = { l: '', r: '' }, nu = 'l';
       rows.forEach(function (r, i) {
@@ -1917,7 +1917,7 @@
     }
     _wire(rows) {
       var R = this.shadowRoot, self = this, t = this._t();
-      // PRO (30-11-2026): the values are read at the moment of the tap. A redraw keeps a button that looks the same, with the listener of the first time: with the hass of then
+      // The values are read at the moment of the tap. A redraw keeps a button that looks the same, with the listener of the first time: with the hass of then
       // every next tap counted from the old value (a price stayed one step off, the wanted grid power jumped from -10 to +10 W).
       var H = { get states() { return (self._h || {}).states || {}; } };
       var dom = function (r) { return r.entity.split('.')[0]; };
@@ -1926,7 +1926,7 @@
       var doe = function (r) { (r.acties || []).forEach(function (a) { self._set(a.domein, a.dienst, a.data || {}); }); };
       R.querySelectorAll('[data-knop]').forEach(function (b) { b.addEventListener('click', function () {
         var i = +b.dataset.knop, r = rows[i]; if (!r) return;
-        if (r.tegel) { window.dispatchEvent(new CustomEvent('hv4t-tegel', { detail: { naam: r.tegel } })); return; }  // (26-11-2026) Contract aanpassen: opens the tile Contractmodel (stap 2 of the contract)
+        if (r.tegel) { window.dispatchEvent(new CustomEvent('hv4t-tegel', { detail: { naam: r.tegel } })); return; }  // Contract aanpassen: opens the tile Contractmodel (stap 2 of the contract)
         if (r.vraagbox) { self._ask = self._ask === i ? null : i; self._sure = false; self._bk = false; self._render(); return; }  // a risky button: the confirmation box opens under it
         if (r.vraag && !window.confirm(r.vraag)) return;
         doe(r);
@@ -1977,9 +1977,9 @@
       R.querySelectorAll('[data-kies]').forEach(function (box) { kiesWire(box); var x = R.querySelector('[data-ti="' + box.dataset.kies + '"]'); if (x) x.addEventListener('input', function () { box.innerHTML = self._kies(rows[+box.dataset.kies], x.value); kiesWire(box); }); });
     }
   }
-  // TEGELS-START (20-11-2026, ; demo board first): the Instellingen window in tile form. The shape of the house style (tab bar filled with the main colour, cards in columns,
-  // summary tiles with a status chip and one line, a tap opens the settings of that tile in a pop-up, a dashed button with its explanation, a link at the bottom right) is taken over from
-  // a proven tile card; only the content and the texts are Pro's. Nothing is added or removed: the rows are the same settings, only grouped in another form.
+  // TEGELS-START: the Instellingen window in tile form. The shape of the house style (tab bar filled with the main colour, cards in columns,
+  // summary tiles with a status chip and one line, a tap opens the settings of that tile in a pop-up, a dashed button with its explanation, a link at the bottom right) follows
+  // a common tile card layout. The rows are the same settings as in the list, grouped in tiles.
   var TXT_G = {
     nl: { tgAan: 'aan', tgUit: 'uit', tgOk: 'in orde', tgGekozen: '{n} gekozen', tgAlles: 'alles actueel', tgBronnen: '{n} bronnen', tgGeenGeg: 'geen gegevens', tgOntbreekt: '{x} ontbreekt', tgNietGev: '{x} niet gevonden',
       tgNietBesch: '{n} niet beschikbaar', tgBat: '{n} batterijen', tgBat1: '1 batterij', tgVanAan: '{a} van {m} aan', tgBackup: 'laatste back-up {d}', tgGeenBackup: 'nog geen back-up', tgNvt: 'niet van toepassing',
@@ -2036,7 +2036,7 @@
     _t() { return TXT[taalVan(this._h, this._c)]; }
     _g() { return TXT_G[taalVan(this._h, this._c)]; }
     _expUit(it) { var s = it && it.experiment && this._h && (this._h.states || {})[it.experiment]; return (!!s && s.state === 'off') || this._regioUit(it) || !!(it && it.alleen_met && this._h && !(this._h.states || {})[it.alleen_met]); }  // huisstijl: alleen_met = a tile of an app that only shows when that entity exists (EV-Control Pro: the second car or charger)  // an experiment whose switch is off is not in the menu; a tile that follows the blocks of the contract model is not there when none of them is relevant
-    _regioUit(it) { return !!(it && it.toon && it.toon.blokken && it.cm && this._h) && !it.toon.blokken.some(function (id) { var b = it.cm.blokken.filter(function (x) { return x.id === id; })[0]; return !!b && cmZichtbaar(this._h, it.cm, b); }, this); }  // (21-11-2026) the Belgian tile Vlaanderen: the same rule as the blocks (country, region, contract, Alles tonen, a setting in use)
+    _regioUit(it) { return !!(it && it.toon && it.toon.blokken && it.cm && this._h) && !it.toon.blokken.some(function (id) { var b = it.cm.blokken.filter(function (x) { return x.id === id; })[0]; return !!b && cmZichtbaar(this._h, it.cm, b); }, this); }  // the Belgian tile Vlaanderen: the same rule as the blocks (country, region, contract, Alles tonen, a setting in use)
     _expSig() { var self = this; return (this._c.tabs || []).map(function (tb) { return (tb.items || []).map(function (it) { return self._expUit(it) ? '0' : '1'; }).join(''); }).join('|'); }
     _grijs(r) {  // a row that does not apply now (greyed out with a reason): the same rule as in the settings rows
       if (!r || !Array.isArray(r.beschikbaar) || !this._h) return '';
@@ -2044,9 +2044,9 @@
       return ok ? '' : (r.reden || this._t().nietBeschikbaar);
     }
     _bouw() {
-      var c = this._c, h = this._h, t = this._t(), g = this._g(), self = this, tabs = c.tabs || [], tb = tabs[this._tab] || { items: [] }, items = (tb.items || []).filter(function (it) { return !self._expUit(it) && !it.verborgen; });  // verborgen (26-11-2026): a tile that only opens from a button (Contractmodel: Contract aanpassen)
+      var c = this._c, h = this._h, t = this._t(), g = this._g(), self = this, tabs = c.tabs || [], tb = tabs[this._tab] || { items: [] }, items = (tb.items || []).filter(function (it) { return !self._expUit(it) && !it.verborgen; });  // verborgen: a tile that only opens from a button (Contractmodel: Contract aanpassen)
       this._klaar = true; this._xs = this._expSig(); this._items = items; this._els = [];
-      if (!this._wl) {  // another part (the sources table) asks for a tile by its name: close what is open and open that tile (UI-ronde punt 8: Andere sensor kiezen)
+      if (!this._wl) {  // another part (the sources table) asks for a tile by its name: close what is open and open that tile (button "Andere sensor kiezen")
         this._wl = function (e) {
           var nm = e && e.detail && e.detail.naam, tb2 = self._c.tabs || [];
           for (var j = 0; j < tb2.length; j++) { var it2 = (tb2[j].items || []).filter(function (q) { return !self._expUit(q); }).filter(function (q) { return q.naam === nm && q.type === 'tegel'; })[0]; if (it2) { self._sluit(); if (!it2.verborgen) { self._tab = j; self._bouw(); } self._open(it2); return; } }
@@ -2099,7 +2099,7 @@
       var kort = function (r) { return r.kort || String(r.name || '').replace(/\s*[(:].*$/, ''); };
       if (it.som === 'bronnen') {
         var br = (S['sensor.hesc_v4t_bronnen'] || { attributes: {} }).attributes.bronnen, bl = Array.isArray(br) ? br : [];
-        var naam = function (x) { var m = /^batterij_(.+)$/.exec(x.soort); return m ? t.brBat + ' ' + m[1].toUpperCase() : ((x.soort === 'laadsessie' && !(x.herkomst === 'ems' || x.ems_beschikbaar) ? t.brSoort.laadsessieLaadpaal : t.brSoort[x.soort]) || x.soort); };  // 21-11-2026: the app that publishes the charging session is only named when that session is there
+        var naam = function (x) { var m = /^batterij_(.+)$/.exec(x.soort); return m ? t.brBat + ' ' + m[1].toUpperCase() : ((x.soort === 'laadsessie' && !(x.herkomst === 'ems' || x.ems_beschikbaar) ? t.brSoort.laadsessieLaadpaal : t.brSoort[x.soort]) || x.soort); };  // The app that publishes the charging session is only named when that session is there
         var slecht = bl.filter(function (x) { return x.kwaliteit && x.kwaliteit !== 'actueel'; });
         if (!bl.length) parts.push(chip('warn', g.tgGeenGeg));
         else if (slecht.length) { var lgb = taalVan(this._h, this._c), x0 = slecht[0], kwT = x0.kwaliteit === 'niet-actueel' && x0.leeftijd_min !== undefined && x0.leeftijd_min !== null ? (lgb === 'en' ? 'outdated' : lgb === 'de' ? 'veraltet' : 'verouderd') + ' (' + x0.leeftijd_min + ' min)' : (t.brKw[x0.kwaliteit] || x0.kwaliteit);
@@ -2122,7 +2122,7 @@
         else if (los && it.som === 'batterijen') parts.push(chip('warn', tgFmt(g.tgNietKoppel, { x: String(los.soort).replace(/^batterij_/, '').toUpperCase() })));
         else {
           var st = []; eh.forEach(function (r) { var s = leeft(r.entity), w = s ? String(s.state).split(' (')[0] : ''; if (w && st.indexOf(w) < 0) st.push(w); });
-          // PRO (30-11-2026): the tile Batterijen says what all batteries together can charge and discharge; without those totals (another app) it keeps what they do now
+          // The tile Batterijen says what all batteries together can charge and discharge; without those totals (another app) it keeps what they do now
           var tl = leeft('sensor.hesc_v4t_tot_laden'), to = leeft('sensor.hesc_v4t_tot_ontladen'), Lb = uiL(taalVan(this._h, this._c));
           if (it.som === 'eenheden' && tl && to && isFinite(Number(tl.state)) && isFinite(Number(to.state))) st = [Lb('laden ', 'charge ', 'Laden ') + getal(t, tl.state, 0) + ' W', Lb('ontladen ', 'discharge ', 'Entladen ') + getal(t, to.state, 0) + ' W'];
           parts.push(chip('ok', (n === 1 ? g.tgBat1 : tgFmt(g.tgBat, { n: n })) + (st.length ? ' · ' + st.slice(0, 2).join(' / ') : '')));
@@ -2175,7 +2175,7 @@
         else parts.push(kapot.length ? chip('warn', tgFmt(g.tgNietBesch, { n: kapot.length })) : chip('ok', g.tgOk));
       }
       (it.feiten || []).forEach(function (f) {
-        var s = leeft(f.entity); if (!s || String(s.state).trim() === '') return;  // PRO (30-11-2026): an empty fact (no supplier filled in) is left out
+        var s = leeft(f.entity); if (!s || String(s.state).trim() === '') return;  // an empty fact (no supplier filled in) is left out
         var a = s.attributes || {}, dom = f.entity.split('.')[0], u = ctAttr(a) ? ' ct/kWh' : a.unit_of_measurement ? ' ' + a.unit_of_measurement : '', v;
         if (dom === 'switch') v = s.state === 'on' ? g.tgAan : g.tgUit;
         else if (dom === 'number' && ctAttr(a)) v = ctTxt(t, s.state) + u;
@@ -2229,18 +2229,18 @@
   }
   wakker(function () { if (!customElements.get('hesc-v4t-tegels')) customElements.define('hesc-v4t-tegels', BatterijplanProTegels); });
   // TEGELS-EINDE
-  // UIRONDE-START (20-11-2026, ; demo board first): the window Rapport en back-up with Melden (3), the price difference with the switch above the slider (7), the daytime bonus with
-  // the choice sunrise to sunset (9), Slijtage verdelen as a tile with a pop-up (8) and the battery details with "automatisch" / "eigen waarde" / "onbekend, vul in" (6).
+  // EXTRAS-START: the window Rapport en back-up with Melden, the price difference with the switch above the slider, the daytime bonus with
+  // the choice sunrise to sunset, Slijtage verdelen as a tile with a pop-up and the battery details with "automatisch" / "eigen waarde" / "onbekend, vul in".
   // Nothing of this is in the real card yet: it patches the settings rows card (VP) and adds two elements; the shape is the one of the tiles and pop-ups above.
   var uiL = function (lg) { return function (nl, en, de) { return lg === 'en' ? en : lg === 'de' ? de : nl; }; };
   var uiNum = function (t, v, dec) { return Number(v).toLocaleString(t.loc, { minimumFractionDigits: 0, maximumFractionDigits: dec }); };
   var uiSet = function (h, domain, service, data) { if (h && OWN_SETTING.test(String(data.entity_id || '')) && data.entity_id.split('.')[0] === domain) h.callService(domain, service, data); };
-  // (23-12-2026) the same for a card that says itself which settings it may change (mag_wijzigen): the kind of contract, the hours of the bonus and the region wrote nothing before
+  // the same for a card that says itself which settings it may change (mag_wijzigen): the kind of contract, the hours of the bonus and the region wrote nothing before
   var uiZet = function (self, domain, service, data) { if (self._h && magWijzigen(self._c, data.entity_id) && data.entity_id.split('.')[0] === domain) self._h.callService(domain, service, data); };
   var uiPlan = function (H, id, k) { return ((((H || {})[id] || {}).attributes || {}).advies || {})[k] || {}; };
   var uiNaam = function (H, id) { var e = (((H['sensor.hesc_v4t_live'] || {}).attributes || {}).eenheden || []); var x = (Array.isArray(e) ? e : []).filter(function (q) { return q && q.id === id; })[0]; return (x && x.naam) || id; };
-  // (21-11-2026, ; demo board first) the button Terug naar standaard of a tile that has an element of its own (Slijtage verdelen, Meldingen): the tile config carries the texts and what it puts back
-  // (acties = settings of Pro through uiSet, meldingen = the choices of the messages through the service meldingen); without that data on the tile (the real screen) there is no button
+  // the button Terug naar standaard of a tile that has an element of its own (Slijtage verdelen, Meldingen): the tile config carries the texts and what it puts back
+  // (acties = settings of Pro through uiSet, meldingen = the choices of the messages through the service meldingen); without that data on the tile there is no button
   var uiStdKnop = function (c) { var d = c && c.standaard; return d && d.knop ? '<div style="margin-top:14px"><button data-std="1" style="font:inherit;font-size:13px;padding:7px 18px;border-radius:999px;border:1.5px dashed #0e7490;background:transparent;color:var(--primary-text-color);cursor:pointer">' + esc(d.knop) + '</button><div class="u" style="margin-top:4px">' + esc(d.hint || '') + '</div></div>' : ''; };
   var uiStdKlik = function (R, c, doe) { var b = R.querySelector('[data-std]'); if (b) b.addEventListener('click', function () { if (!c.standaard.vraag || window.confirm(c.standaard.vraag)) doe(c.standaard); }); };
   var uiPil = 'font:inherit;font-size:13px;padding:4px 14px;border-radius:999px;cursor:pointer;border:1px solid var(--divider-color);background:transparent;color:var(--primary-text-color)';
@@ -2265,7 +2265,7 @@
     var f = uiVeld(r.entity), s = H[r.entity], n = s ? Number(s.state) : NaN, gr = ((H[r.grenzen] || {}).attributes) || {}, bron, val;
     if (!f) return null;
     if (f.k === 'standby_w') return { f: f, w: isFinite(n) ? n : UI_STANDBY, bron: n === UI_STANDBY || !isFinite(n) ? 'automatisch' : 'eigen' };
-    if (f.k === 'rendement') {  // (klus C) the efficiency of this unit: own value, else from its own counters (automatic), else the value filled in until there is a first valid day of counters
+    if (f.k === 'rendement') {  // the efficiency of this unit: own value, else from its own counters (automatic), else the value filled in until there is a first valid day of counters
       if (isFinite(n) && n > 0) return { f: f, w: n, bron: 'eigen' };
       var rt = gr.rendement || {}; if (rt.waarde === null || rt.waarde === undefined || !isFinite(Number(rt.waarde))) return { f: f, w: null, bron: 'onbekend' };
       return { f: f, w: Number(rt.waarde), bron: rt.terugval ? 'ingevuld' : 'automatisch', rt: rt };
@@ -2293,7 +2293,7 @@
     var a = s.attributes || {};
     return '<div class="sl"><input type="range" data-px="' + id + '" min="' + (+a.min || 0) + '" max="' + (+a.max || 100) + '" step="' + (+a.step || 1) + '" value="' + waarde + '"' + (uit ? ' disabled style="opacity:.45"' : '') + '><b' + (uit ? ' style="opacity:.7"' : '') + '>' + esc(tekst) + '</b></div>';
   };
-  VPU._rijPrijs = function (r, i) {  // (7) the switch above the slider: Pro decides the price difference, or you do
+  VPU._rijPrijs = function (r, i) {  // The switch above the slider: Pro decides the price difference, or you do
     var H = this._h.states, L = uiL(taalVan(this._h, this._c)), t = this._t(), s = H[r.entity], sw = H[r.auto], ps = uiPlan(H, r.plan, 'prijsverschil');
     if (!s || !sw) return '<div class="f na">' + this._naam(Object.assign({}, r, { hint: t.nietGevonden + ': ' + (s ? r.auto : r.entity) }), i) + '<span></span></div>';
     var aan = sw.state === 'on', nu = Number(ps.nu), adv = ps.advies === null || ps.advies === undefined ? null : Number(ps.advies), v = Number(s.state), toon = aan && isFinite(nu) ? nu : v, u = ' ' + (s.attributes.unit_of_measurement || 'ct');
@@ -2380,7 +2380,7 @@
       if (w && R.querySelector('ha-card')) { var n = document.createElement('div'); n.setAttribute('data-standby', '1'); n.style.cssText = 'margin-top:8px;font-size:12px;color:#ef4444'; n.textContent = L('Zonder netmeting staan de batterijen op stand-by tot de meting terug is.', 'Without a grid measurement the batteries stay on standby until the measurement is back.', 'Ohne Netzmessung bleiben die Batterien im Standby, bis die Messung zurück ist.'); R.querySelector('ha-card').appendChild(n); }
     };
   })();
-  // (3) cycles, the real capacity and the health from the battery monitor (marstek_capacity_monitor), only when it is installed: nothing is shown for what is not there
+  // Cycles, the real capacity and the health from the battery monitor (marstek_capacity_monitor), only when it is installed: nothing is shown for what is not there
   VPU._monitorHtml = function (m, L) {
     if (!m || !m.bron) return '';
     var t = this._t(), lab = ' <small style="color:var(--secondary-text-color)">' + esc(L('automatisch', 'automatic', 'automatisch')) + ' (' + esc(m.bron) + ')</small>', rij = function (k, v, ems) { return '<div style="display:flex;justify-content:space-between;gap:10px;padding:2px 0"><span style="color:var(--secondary-text-color)">' + esc(k) + '</span><b>' + v + (ems ? '' : lab) + '</b></div>'; };
@@ -2390,7 +2390,7 @@
     if (m.gezondheid) out += rij(L('Gezondheid', 'Health', 'Zustand'), esc([g.status ? (st[g.status] || g.status) : null, g.cel ? L('celbalans ', 'cell balance ', 'Zellbalance ') + (st[g.cel] || g.cel) : null, g.celverschil_mv !== null && g.celverschil_mv !== undefined ? uiNum(t, g.celverschil_mv, 0) + ' mV' : null].filter(Boolean).join(' · ')));
     return out;
   };
-  // (6) the battery pop-up: the same window as before, the fields as above; the block "Geldt nu" is gone
+  // the battery pop-up with the fields as above
   VPU._batPop = function (r, gi) {
     var self = this, t = this._t(), lg = taalVan(this._h, this._c), L = uiL(lg);
     if (this._bpEl) return;
@@ -2442,11 +2442,11 @@
     document.body.appendChild(sc); document.addEventListener('keydown', onKey); this._bpEl = velden; this._bpClose = sluit; teken();
   };
 
-  // EMS-START (21-11-2026, ; demo board first): koppeling v1.1 stap A. The tile Aansluiten op EMS: the question "Zal ik aansluiten op het EMS?" (only when Pro found another SatScan app or a sensor with ems_naam,
+  // EMS-START: the tile Aansluiten op EMS: the question "Zal ik aansluiten op het EMS?" (only when Pro found another SatScan app or a sensor with ems_naam,
   // and it was not answered yet) with Ja / Nee, and the switch. Pro itself looks for something to connect to; this element only shows what Pro says (the attribute ems of the sensor Bronnen) and changes Pro's own two switches
   // (Aansluiten op EMS, and "the question was answered") through uiSet. Ja = both switches on, Nee = only the answered one: it stays off and is not asked again. The register Bronnen says 'via EMS' or 'eigen waarde'.
   var emsGev = function (H) { return ((((H || {})['sensor.hesc_v4t_bronnen'] || {}).attributes || {}).ems) || {}; };
-  var emsAppNaam = function (d) { return { hesc_v4: 'EV-Control Pro', marstek_capacity_monitor: 'Battery Capacity Pro', satscan_hub: 'EMS Command Pro' }[d] || 'SatScan'; };  // (21-11-2026) the three apps are named; any other is just a SatScan app
+  var emsAppNaam = function (d) { return { hesc_v4: 'EV-Control Pro', marstek_capacity_monitor: 'Battery Capacity Pro', satscan_hub: 'EMS Command Pro' }[d] || 'SatScan'; };  // the three apps are named; any other is just a SatScan app
   var emsBron = function (h, c, b) { var L = uiL(taalVan(h, c)); return b === 'ems' ? ' (' + L('via EMS', 'via EMS', 'über EMS') + ')' : b === 'eigen' ? ' (' + L('eigen waarde', 'own value', 'eigener Wert') + ')' : ''; };
   var emsCycli = function (h, c) { return uiL(taalVan(h, c))('Cycli', 'Cycles', 'Zyklen'); };
   class BatterijplanProEms extends HTMLElement {
@@ -2595,7 +2595,7 @@
   }
   wakker(function () { if (!customElements.get('hesc-v4t-rapport')) customElements.define('hesc-v4t-rapport', BatterijplanProRapport); });
 
-  // CONTRACTMODEL-START (klus F, ; demo board first): the contract model of docs 11 as rows of one tile. The blocks (bonus, floor, network tariff, ...) are shown only when they
+  // CONTRACTMODEL-START: the contract model as rows of one tile. The blocks (bonus, floor, network tariff, ...) are shown only when they
   // are relevant for the country of Home Assistant (or the choice in the settings), the region in Belgium and the contract, or when "Alles tonen" is on, or when one of their settings is already in use.
   // The table of blocks and the supplier profiles come with the rows (made from the same data as the tests); a profile sets its values in one go and the rows say "automatisch" or "eigen waarde".
   var cmSt = function (h, id) { var s = ((h || {}).states || {})[id]; return s ? String(s.state) : ''; };
@@ -2603,7 +2603,7 @@
   var cmGelijk = function (a, b) { if (typeof b === 'boolean') return (a === 'on') === b; var na = parseFloat(a); if (typeof b === 'number' && isFinite(na)) return Math.abs(na - b) < 1e-6; return String(a) === String(b); };
   var cmCm = function (rows) { return (rows || []).filter(function (x) { return x && x.type === 'cm'; })[0] || null; };
   var cmRegio = function (h, cm, land) { return land === 'be' ? (cmSt(h, cm.vl) === 'on' ? 'vlaanderen' : 'wallonie') : ''; };
-  var cmZichtbaar = function (h, cm, b) {  // (26-11-2026) Alles tonen follows the country and the kind of contract too; it only shows both Belgian regions (contractmodel.visible)
+  var cmZichtbaar = function (h, cm, b) {  // Alles tonen follows the country and the kind of contract too; it only shows both Belgian regions (contractmodel.visible)
     var land = cmLand(h), ct = cmSt(h, cm.contract) === 'dynamisch' ? 'dynamisch' : 'vast', cts = b.contracten ? b.contracten.split(',') : [];
     if (cts.length && cts.indexOf(ct) < 0) return false;
     var gebruikt = Object.keys(b.neutraal || {}).some(function (e) { var s = cmSt(h, e); return s !== '' && s !== 'unknown' && s !== 'unavailable' && !cmGelijk(s, b.neutraal[e]); });
@@ -2624,19 +2624,19 @@
       return v !== '' && v !== 'unknown' && v !== 'unavailable' && (c.niet || []).every(function (n) { return !cmGelijk(v, n); });
     }); }); };
     if (als(false)) return true;
-    // (26-11-2026) Alles tonen opens the rows of the blocks of stap 2 (never the rows of stap 1: they have no block), but only those of this country and kind of contract
+    // Alles tonen opens the rows of the blocks of step 2 (never the rows of step 1: they have no block), but only those of this country and kind of contract
     if (cmSt(h, cm.tonen) !== 'on' || !r.toon.blok) return false;
     if (r.landen && r.landen.indexOf(cmLand(h)) < 0) return false;
     return als(true);
   };
-  var cmWaarden = function (p) {  // the values of a profile that count today: from the day in ``vanaf`` (1-1-2027) the new ones lie over the old ones
+  var cmWaarden = function (p) {  // the values of a profile that count today: from the day in ``vanaf`` the new ones lie over the old ones
     var d = new Date(), dag = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2), w = Object.assign({}, p.waarden);
     Object.keys(p.vanaf || {}).sort().forEach(function (v) { if (v <= dag) Object.assign(w, p.vanaf[v]); });
     return w;
   };
   var cmPas = function (self, cm, naam) {  // a profile sets every block of the model; the name is kept in the text of the supplier
     var h = self._h, p = cm.profielen.filter(function (q) { return q.naam === naam; })[0];
-    // (23-12-2026) the settings of this app's contract are written under the same rule as an ordinary row (mag_wijzigen); until now nothing was written when a profile was chosen
+    // the settings of this app's contract are written under the same rule as an ordinary row (mag_wijzigen), so that choosing a profile writes its values
     var zet = function (dom, dienst, data) { if (magWijzigen(self._c, data.entity_id) && data.entity_id.split('.')[0] === dom) h.callService(dom, dienst, data); };
     zet('text', 'set_value', { entity_id: cm.lev, value: naam || '' });
     if (!p) {  // no profile: Pro fills in the VAT and the energy tax from its own table for the country and this year (only what the table knows)
@@ -2667,7 +2667,7 @@
     if (r && r.type === 'belastingvraag') return this._rijBelasting(r, i);
     if (r && r.type === 'cmkort') return this._rijKort(r, i);
     var out = rowC0.call(this, r, i), cm = this._cm, prHint = false;
-    if (r && r.nul && r.entity && ((this._h.states || {})[r.entity] || {}).state !== undefined && +this._h.states[r.entity].state === 0) out = out.replace(/(<b[^>]*>)[^<]*(<\/b>)/, function (_m, o, c) { return o + esc(r.nul) + c; });  // (21-11-2026) 0 says what it means in plain words ("geen plafond") instead of 0,000
+    if (r && r.nul && r.entity && ((this._h.states || {})[r.entity] || {}).state !== undefined && +this._h.states[r.entity].state === 0) out = out.replace(/(<b[^>]*>)[^<]*(<\/b>)/, function (_m, o, c) { return o + esc(r.nul) + c; });  // 0 says what it means in plain words ("geen plafond") instead of 0,000
     if (cm && r && r.entity && !r.type && r.toon) {  // under a value that comes from the chosen supplier profile: "automatisch", or "eigen waarde" when it was changed afterwards
       var p = cm.profielen.filter(function (q) { return q.naam === cmSt(this._h, cm.lev); }, this)[0];
       if (p && p.waarden[r.entity] !== undefined) {
@@ -2687,7 +2687,7 @@
     }
     return out;
   };
-  VPU._rijKort = function (r, i) {  // (26-11-2026) stap 2 of the contract: one line that says which contract it is (the choice itself is in the tile Contract, stap 1)
+  VPU._rijKort = function (r, i) {  // step 2 of the contract: one line that says which contract it is (the choice itself is in the tile Contract, step 1)
     var h = this._h, L = uiL(taalVan(h, this._c)), t = this._t(), c = cmSt(h, r.contract), k = cmSt(h, r.soort), lev = cmSt(h, r.lev);
     var soort = c === 'dynamisch' ? L('Dynamisch', 'Dynamic', 'Dynamisch') : (k === 'variabel' ? L('Variabel', 'Variable', 'Variabel') : L('Vast', 'Fixed', 'Fest'));
     var p = cmCm(this._rows()) || {}, prof = (p.profielen || []).filter(function (q) { return q.naam === lev; })[0];
@@ -2710,7 +2710,7 @@
     return '<div class="f wide"><div class="nm" style="flex:0 0 auto"><div>' + esc(r.name || '') + (r.info ? ' ' + infoIc('data-ri="' + i + '"', t.hoeLees) : '') + '</div></div></div><div class="chips" style="margin:0 0 8px">' +
       chip('dynamisch', L('Dynamisch (per kwartier)', 'Dynamic (per quarter)', 'Dynamisch (pro Viertelstunde)')) + chip('variabel', L('Variabel', 'Variable', 'Variabel')) + chip('vast', L('Vast', 'Fixed', 'Fest')) + '</div>';
   };
-  VPU._rijBelasting = function (r, i) {  // (23-12-2026) a new installation counts the energy tax at once; does EV-Control Pro not know for sure whether the price source already includes it, then it asks, until there is an answer
+  VPU._rijBelasting = function (r, i) {  // a new installation counts the energy tax at once; does EV-Control Pro not know for sure whether the price source already includes it, then it asks, until there is an answer
     var h = this._h, L = uiL(taalVan(h, this._c)), b = (((h.states || {})[r.bron] || {}).attributes || {}).belasting_vraag;
     if (b !== true) return '';
     var knop = function (k, tx) { return '<button class="chip" data-cbel="' + k + '">' + esc(tx) + '</button>'; };
@@ -2743,9 +2743,9 @@
     R.querySelectorAll('[data-crg]').forEach(function (b) { b.addEventListener('click', function () { if (rg) uiZet(self, 'switch', b.dataset.crg === 'vlaanderen' ? 'turn_on' : 'turn_off', { entity_id: rg.vl }); }); });
   };
   // CONTRACTMODEL-EINDE
-  // APPARATEN-START (klus G, ; demo board first): the tile Batterijprofielen. Per battery found: its profile, the kind of control (set point, forced charge or discharge, work mode, read only),
+  // APPARATEN-START: the tile Batterijprofielen. Per battery found: its profile, the kind of control (set point, forced charge or discharge, work mode, read only),
   // how fast it reacts and whether Nul op de Meter can regulate per second or only per quarter, and what is still unknown. A device of an unknown model is described here (entities, kind, numbers); a battery on
-  // an own Modbus connection (Anker) gets its address here; "Nieuw apparaat melden" shows the anonymous message before anything leaves; (on the demo board only: the SIMULATION shows up to nine imitation batteries that can never
+  // an own Modbus connection (Anker) gets its address here; "Nieuw apparaat melden" shows the anonymous message before anything leaves; (in example mode only: the SIMULATION shows up to nine imitation batteries that can never
   // be steered). The only service this element calls itself is hesc_v4t.apparaten with one of the actions below (it changes Pro's own record of devices, nothing else); the numbers the user fills in (capacity, powers) go through uiSet, which only touches Pro's own settings (OWN_SETTING, the same numbers as the settings per battery).
   var APP_ACTIES = ['eigen_toevoegen', 'eigen_verwijderen', 'teken', 'modbus_instellen', 'modbus_verwijderen'];
   var uiApp = function (h, actie, gegevens) { if (h && APP_ACTIES.indexOf(actie) >= 0) h.callService('hesc_v4t', 'apparaten', { actie: actie, gegevens: gegevens || {} }); };
@@ -2914,12 +2914,12 @@
   }
   wakker(function () { if (!customElements.get('hesc-v4t-apparaten')) customElements.define('hesc-v4t-apparaten', BatterijplanProApparaten); });
   // APPARATEN-EINDE
-  // MELDINGEN-START (klus H, ; demo board first): the tile Meldingen. Messages to the mobile app: the phones (found from the notify actions of the mobile apps), one switch per kind of
+  // MELDINGEN-START: the tile Meldingen. Messages to the mobile app: the phones (found from the notify actions of the mobile apps), one switch per kind of
   // problem, the daily update with its time, and a test message. The only thing this element may call is the service hesc_v4t.meldingen with one of the two actions below (it changes Pro's own choices or
   // sends the test message to the phones the user chose; the card never calls a notify action itself). A tap on a message opens this dashboard on the right window: see the address handling in the buttons row.
   var MELD_ACTIES = ['instellen', 'test'];
   var uiMeld = function (h, actie, gegevens) { if (h && MELD_ACTIES.indexOf(actie) >= 0) h.callService('hesc_v4t', 'meldingen', { actie: actie, gegevens: gegevens || {} }); };
-  var meldGev = function (H) { return ((((H || {})['sensor.hesc_v4t_bronnen'] || {}).attributes || {}).meldingen) || {}; };  // (21-11-2026) its own address: this block does not lean on the block Batterijprofielen
+  var meldGev = function (H) { return ((((H || {})['sensor.hesc_v4t_bronnen'] || {}).attributes || {}).meldingen) || {}; };  // its own address: this block does not lean on the block Batterijprofielen
   var meldPad = function () { var p = String((window.location && window.location.pathname) || '').split('/')[1] || ''; return /^[a-z0-9][a-z0-9-]{0,59}$/.test(p) ? p : ''; };  // the address of the dashboard this card is on: where a tap on a message goes
   class BatterijplanProMeldingen extends HTMLElement {
     constructor() { super(); if (!this.shadowRoot) this.attachShadow({ mode: 'open' }); this._fb = ''; this._fbT = 0; }
@@ -2954,7 +2954,7 @@
         var nu = lopend.some(function (x) { return x === k || x.indexOf(k + ':') === 0; });
         return '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0"><div><div style="font-size:14px">' + esc(s[0]) + (nu ? ' <span style="color:#ffb74d;font-size:12px">⚠ ' + esc(L('speelt nu', 'ongoing now', 'läuft jetzt')) + '</span>' : '') + '</div><div style="font-size:12px;color:var(--secondary-text-color)">' + esc(s[1]) + '</div></div>' + schak(k, aan[k] !== false) + '</div>';
       }).join('');
-      var t = G.test, vers = t && Date.now() / 1000 - Number(t.ts) < 120, nieuw = t && this._sent && t.ts !== this._ts0;  // (21-11-2026) the button shows the answer of Pro itself: sent to whom, or why not
+      var t = G.test, vers = t && Date.now() / 1000 - Number(t.ts) < 120, nieuw = t && this._sent && t.ts !== this._ts0;  // the button shows the answer of Pro itself: sent to whom, or why not
       var naamVan = function (d) { var x = tl.filter(function (q) { return q.dienst === d; })[0]; return x ? x.naam : d; };
       var REDEN = { geen_toestel: L('kies eerst een toestel', 'choose a device first', 'wähle zuerst ein Gerät'), niet_gevonden: L('toestel niet gevonden (is de app nog aangemeld?)', 'device not found (is the app still signed in?)', 'Gerät nicht gefunden (ist die App noch angemeldet?)'), time_out: L('geen antwoord binnen 30 seconden', 'no answer within 30 seconds', 'keine Antwort innerhalb von 30 Sekunden'), ongeldig: L('ongeldig toestel', 'invalid device', 'ungültiges Gerät'), pad: L('ongeldig adres van dit dashboard', 'invalid address of this dashboard', 'ungültige Adresse dieses Dashboards'), niet_verstuurd: L('niet verstuurd', 'not sent', 'nicht gesendet') };
       var uitslag = function (r) {
@@ -2967,7 +2967,7 @@
       var fb = this._fb || (nieuw || (!this._sent && vers) ? uitslag(t) : wacht ? L('Bezig met versturen…', 'Sending…', 'Wird gesendet…') : stil ? L('Mislukt: geen antwoord van Pro (de dienst hesc_v4t.meldingen is niet bereikt).', 'Failed: no answer from Pro (the service hesc_v4t.meldingen was not reached).', 'Fehlgeschlagen: keine Antwort von Pro (der Dienst hesc_v4t.meldingen wurde nicht erreicht).') : '');
       this.shadowRoot.innerHTML = '<style>:host{display:block;color:var(--primary-text-color)}ha-card{padding:14px 16px}h3{margin:0 0 6px;font-size:17px}.u{font-size:12px;color:var(--secondary-text-color)}.cq{container-type:inline-size}.kol2{display:block}@container (min-width:724px){.kol2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 32px;align-items:start}}</style><ha-card><h3>' + esc(L('Meldingen', 'Notifications', 'Benachrichtigungen')) + '</h3>' +
         '<div class="u">' + esc(L('Pro stuurt meldingen naar de mobiele app als er iets mis is en elke dag een korte update. Zolang er geen toestel gekozen is, wordt er niets verstuurd.', 'Pro sends messages to the mobile app when something is wrong, and a short update every day. As long as no device is chosen, nothing is sent.', 'Pro sendet Meldungen an die mobile App, wenn etwas nicht stimmt, und täglich ein kurzes Update. Solange kein Gerät gewählt ist, wird nichts gesendet.')) + '</div>' +
-        // (21-11-2026) a wide window: two columns, left the devices, the daily update and the test, right the messages about problems (the long list); one column under each other on a narrow screen
+        // a wide window: two columns, left the devices, the daily update and the test, right the messages about problems (the long list); one column under each other on a narrow screen
         '<div class="cq"><div class="kol2"><div class="kol">' + kop(L('Naar welke toestellen', 'To which devices', 'An welche Geräte')) + '<div style="margin:6px 0">' + phones + '</div>' +
         kop(L('Dagelijkse update', 'Daily update', 'Tägliches Update')) + '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0"><div><div style="font-size:14px">' + esc(L('Elke dag een overzicht', 'An overview every day', 'Jeden Tag eine Übersicht')) + '</div><div style="font-size:12px;color:var(--secondary-text-color)">' +
         esc(L('Gisteren: besparing ten opzichte van Nul op de Meter, geladen en ontladen kWh en cycli per batterij. En kort het plan voor vandaag.', 'Yesterday: saving compared with Zero Grid, kWh charged and discharged and cycles per battery. And briefly the plan for today.', 'Gestern: Ersparnis gegenüber Null am Zähler, geladene und entladene kWh und Zyklen pro Batterie. Und kurz der Plan für heute.')) + '</div></div>' + schak('dag', G.dag_aan !== false) + '</div>' +
@@ -3004,8 +3004,8 @@
   }
   wakker(function () { if (!customElements.get('hesc-v4t-meldingen')) customElements.define('hesc-v4t-meldingen', BatterijplanProMeldingen); });
   // MELDINGEN-EINDE
-  // UIRONDE-EINDE
-  // ---- 17-11-2026: day card (the pop-up behind the saving above the chart, like 2.x): already saved / still to be expected / day total
+  // EXTRAS-EINDE
+  // ---- Day card (the pop-up behind the saving above the chart): already saved / still to be expected / day total
   // Already saved = the benefit of today so far (sensor verschil_vandaag). Still to be expected = from now until 24:00 over the quarters of the plan: the cost of the
   // reference minus the cost of Pro, plus the difference in what the battery holds at 24:00 valued at the end value of the plan. Calculated here from what the plan sensor lists.
   var TXC = {
@@ -3055,7 +3055,7 @@
         (pct !== null ? '<div class="bar"><i style="width:' + pct + '%"></i></div>' : '') + (rest === null ? '<div class="w">' + esc(t.dgWacht) + '</div>' : '') + '</ha-card>';
     }
   }
-  // ---- 17-11-2026: window Insight (like "Advice HBC" of 2.x, but for Pro itself): look along with how Pro learned and chose; only insight, it controls nothing
+  // ---- Window Insight (Pro's own advice): look along with how Pro learned and chose; only insight, it controls nothing
   var TXA = {
     nl: { izTitel: 'Advies', izWacht: 'Pro leert eerst 7 dagen hoeveel stroom je huis per uur van de dag gebruikt. Tot dan zijn de keuzes voorlopig. Eerste volledige advies rond {d}.', izNuIng: 'Nu ingesteld: veiligheidsmarge {m} kWh.', izNu: 'nu', izAdv: 'advies', izTeDoen: 'Hier kun je iets aanpassen', izNiets: 'geen',  izGeen7: 'Nog te weinig dagen om te vergelijken.',
       izSpreadNaam: 'Prijsverschil om te ontladen', izSpreadSub: 'instelling onder Expert, Pro leert die zelf', izSpreadAuto: 'Pro past dit zelf aan', izSpreadAutoWacht: 'Pro past dit zelf aan vanaf 7 dagen', izSpreadHand: 'alleen advies, jij bepaalt (instelling onder Expert)', izSpreadWhy: 'De laatste {n} dagen opnieuw doorgerekend (met een slijtagepost van {w} ct per ontladen kWh): {x} ct had {e} beter uitgepakt dan nu.', izSpreadOk: 'Past bij de laatste {n} dagen (slijtage {w} ct per ontladen kWh).', izMargeNaam: 'Veiligheidsmarge', izMargeSub: 'Instelling onder Expert', izMargeWhy: 'De voorspelling van je verbruik is {p} % betrouwbaar. Daar past een marge van {m} kWh bij.', izMargeOk: 'Past bij de betrouwbaarheid van de voorspelling ({p} %).',
@@ -3131,7 +3131,7 @@
       if (sig === this._sig) return; this._sig = sig; this._render();
     }
     _huis(t, K, dg) {  // moved here from Meters, same content  // "How your house uses power": house use per block of the day, newest first; Pro's engine did the sums, this only draws
-      return this._huisDrie(t);  // BLOKKEN-HAAK: 20-11-2026 three fixed parts with the average per day, from the learned hour profile of the plan; the old table below is not used on the demo board any more
+      return this._huisDrie(t);  // BLOKKEN-HAAK: three fixed parts with the average per day, from the learned hour profile of the plan; the table below is not used in example mode
       var hp = dg && dg.attributes && dg.attributes.huis_periodes, vb = false;
       if ((!hp || !(hp.n_klaar >= 1)) && this._vb()) { hp = lvVbPeriodes(); vb = true; }
       if (!hp || !Array.isArray(hp.perioden)) return '';
@@ -3149,7 +3149,7 @@
       return '<div class="gt">' + esc(t.hvTitel) + (vb ? ' <span class="vb">' + esc(t.hvVoorbeeld) + '</span>' : '') + ' ' + infoIc('data-i="iLiveHuis"', t.hoeLees) + '</div><div class="sc"><table class="ht">' + kop + rows + '</table></div><div class="w">' + esc(t.hvNoot) + '</div>';
     }
     // BLOKKEN-METHODE-START
-    _huisDrie(t) {  // 20-11-2026: Day 07-18, Evening 18-23, Night 23-07: ONE figure per part = the average house use per day in kWh (without the EV charger) over the learned period, from the learned hour profile (W per hour of the day) of the plan; small: over how many days. No day columns, no trend, no accent colour
+    _huisDrie(t) {  // Day 07-18, Evening 18-23, Night 23-07: ONE figure per part = the average house use per day in kWh (without the EV charger) over the learned period, from the learned hour profile (W per hour of the day) of the plan; small: over how many days. No day columns, no trend, no accent colour
       var S = (this._h || {}).states || {}, le = ((S['sensor.hesc_v4t_plan'] || {}).attributes || {}).leren || {}, pr = Array.isArray(le.profiel) ? le.profiel : [], n = Number(le.dagen), vb = false;
       var ok = function (x) { return typeof x === 'number' && isFinite(x); };
       if (!pr.some(ok) && this._vb()) { pr = lvVbProfiel(); n = 14; vb = true; }
@@ -3164,7 +3164,7 @@
       return '<div class="gt">' + esc(t.hvTitel) + (vb ? ' <span class="vb">' + esc(t.hvVoorbeeld) + '</span>' : '') + ' ' + infoIc('data-i="iLiveHuisC"', t.hoeLees) + '</div><table class="ht">' + rows + '</table><div class="w">' + esc(t.hvNoot) + '<span class="dt">' + esc(over) + '</span></div>';
     }
     // BLOKKEN-METHODE-EINDE
-    _vb() { return !!(this._c && this._c.voorbeeld); }  // sample data only on the demo board (voorbeeld: true)
+    _vb() { return !!(this._c && this._c.voorbeeld); }  // sample data only in example mode (voorbeeld: true)
     _profiel(t, K, le) {
       var p = Array.isArray(le.profiel) ? le.profiel : [];
       if (!p.some(function (x) { return typeof x === 'number'; })) return '';
@@ -3189,7 +3189,7 @@
       var kop = (prima ? '<div style="font-size:15px;font-weight:600;margin-top:10px;color:' + K.BAT + '">' + esc(t.izKlaar) + '</div>' : '<div style="font-size:20px;font-weight:400;margin-top:10px;color:var(--secondary-text-color)">' + esc(izFill(t.izNogLeren, { x: dg })) + '</div><div class="s" style="font-size:13px;margin-top:4px">' + esc(izFill(t.izWacht, { d: eerste })) + '</div><div class="s" style="font-size:13px;margin-top:4px">' + esc(izFill(t.izNuIng, { m: f(inst.marge, 1) })) + '</div>') +
         '<div style="display:flex;gap:4px;margin:10px 0 4px">' + [0, 1, 2, 3, 4, 5, 6].map(function (k) { return '<span style="flex:1;height:6px;border-radius:3px;background:' + (prima || k < klaar ? K.LAAD : 'var(--divider-color)') + '"></span>'; }).join('') + '</div>' +
         '<div class="s">' + esc(t.izVoorsp) + ': ' + esc((t.oordeel || {})[le.oordeel] || le.oordeel || '–') + (ov.bron === '2.x' && le.overname_melding !== false ? ' · ' + esc(t.overn) + ' ' + esc(dmy(ov.datum)) : (le.gestart ? ' · ' + esc(t.zelfLeert) + ' ' + esc(dmy(le.gestart)) : '')) + '</div>';
-      // the rows like "Advice for HBC" of 2.x: setting, now, advice, an orange dot when they differ, a short reason
+      // the advice rows: setting, now, advice, an orange dot when they differ, a short reason
       var vandaag = new Date(); vandaag.setHours(0, 0, 0, 0); var dagEind = vandaag.getTime() / 1000 + 86400, zonNu = 0, hasZ = false, Lp = [], Op = [];
       pun.forEach(function (q) { if (q[6] === 'L') Lp.push(q[1] * 100); if (q[6] === 'O' || q[6] === 'V') Op.push(q[1] * 100); if (q[0] < dagEind) { zonNu += Math.min(Number(q[4]), Number(q[3])); hasZ = true; } });
       var ad = function (naam, sub, nu, adviesTxt, verschil, reden) { return { naam: naam, sub: sub, nu: nu, adv: adviesTxt, vs: verschil, reden: reden }; };
@@ -3197,13 +3197,13 @@
       var pct = adv.betrouwbaarheid, mnu = Number(adv.marge_nu), mad = adv.marge_advies;
       // learned like the other settings: now / advice, an orange dot from 2 ct difference; before 7 days "too few days yet"
       var ps = adv.prijsverschil || {}, psA = ps.advies === null || ps.advies === undefined ? null : Number(ps.advies);
-      // 20-11-2026: the price difference is one readable line: "name - now 8 ct (setting under Expert, Pro learns it itself), advice 12 ct." or, with too few days, "... Too few days yet to compare."
+      // The price difference is one readable line: "name - now 8 ct (setting under Expert, Pro learns it itself), advice 12 ct." or, with too few days, "... Too few days yet to compare."
       var spreadHtml = '';
       if (ps.status) {
         var spAdv = psA === null ? '.' + ' ' + esc(t.izGeen7) : ', ' + esc(t.izAdv) + ' <b' + (ps.afwijking ? ' style="color:#ff9800"' : '') + '>' + esc(f(psA, 0) + ' ct') + '</b>' + (ps.afwijking ? ' <span title="' + esc(t.izTeDoen) + '" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#ff9800;vertical-align:middle"></span>' : '') + '.';
         spreadHtml = '<div class="ar1">' + esc(t.izSpreadNaam) + ' — ' + esc(t.izNu) + ' <b>' + esc(f(Number(ps.nu), 0) + ' ct') + '</b> (' + esc(ps.auto === undefined ? t.izSpreadSub : ps.auto ? (psA === null ? t.izSpreadAutoWacht : t.izSpreadAuto) : t.izSpreadHand) + ')' + spAdv + '</div>';
       }
-      // the window is insight only: the safety margin shows only when it differs from what the reliability of the forecast asks (an orange dot); the other advice rows are gone from the window
+      // the window is insight only: the safety margin shows only when it differs from what the reliability of the forecast asks (an orange dot)
       if (mad !== null && mad !== undefined && Math.abs(mad - mnu) >= 0.2 - 1e-9) rA.push(ad(t.izMargeNaam, t.izMargeSub, kw(mnu, 1), kw(mad, 1), true, izFill(t.izMargeWhy, { p: pct, m: f(mad, 1) })));
       var advHtml = spreadHtml + rA.map(function (r) {
         return '<div class="ar"><div class="an">' + esc(r.naam) + '<div class="s">' + esc(r.sub) + '</div></div><div class="ac"><span class="s">' + esc(t.izNu) + '</span> <b>' + esc(r.nu) + '</b></div><div class="ac"><span class="s">' + esc(t.izAdv) + '</span> <b' + (r.vs ? ' style="color:#ff9800"' : '') + '>' + esc(r.adv) + '</b>' + (r.vs ? ' <span title="' + esc(t.izTeDoen) + '" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#ff9800;vertical-align:middle"></span>' : '') + '</div>' + (r.reden ? '<div class="s ay">' + esc(r.reden) + '</div>' : '') + '</div>';
@@ -3219,16 +3219,15 @@
       this.shadowRoot.innerHTML = '<style>ha-card{padding:12px 14px}.tt{font-size:16px;font-weight:600;color:var(--primary-text-color);margin-bottom:8px}.s{font-size:12px;color:var(--secondary-text-color)}.gt{font-size:13px;font-weight:600;color:var(--primary-text-color);margin:16px 0 4px}svg{width:100%;height:auto;display:block}' +
         '.ar1{padding:9px 0;border-top:1px solid var(--divider-color);font-size:14px}.ar{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.7fr) minmax(0,.9fr);gap:4px 10px;align-items:baseline;padding:9px 0;border-top:1px solid var(--divider-color);font-size:14px}.ar .ac{text-align:right}.ar .ay{grid-column:1/-1}.rj{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.8fr);gap:2px 14px;padding:8px 0;border-top:1px solid var(--divider-color);font-size:14px}.rj .n{color:var(--primary-text-color)}.rj .v{font-weight:600;text-align:right}.rj .y{grid-column:1/-1;font-size:12px;color:var(--secondary-text-color)}.vl{font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#f59e0b;border:1px solid #f59e0b;border-radius:12px;padding:0 6px;margin-left:4px}' +
         '.i{--mdc-icon-size:16px;color:#8ab4f8;cursor:pointer;vertical-align:-3px}.w{font-size:12px;color:var(--secondary-text-color);margin-top:10px}.sc{overflow-x:auto}.dt{font-size:12px;color:var(--secondary-text-color)}table{width:100%;border-collapse:collapse;font-size:13px}.ht{font-size:12px}.ht th{font-weight:600;color:var(--secondary-text-color);text-align:right;padding:3px 5px}.ht td{text-align:right;white-space:nowrap;padding:4px 5px;border-bottom:1px solid rgba(148,163,184,.15)}.ht th:first-child,.ht td:first-child,.ht td.tr{text-align:left}.ht td.tr{font-weight:600}.ht td.lp{font-style:italic;opacity:.7}.vb{font-size:11px;font-weight:600;color:#f59e0b;border:1px solid #f59e0b;border-radius:10px;padding:0 7px;margin-left:6px}</style><ha-card><div class="tt" style="display:flex;align-items:center;gap:10px">' + eigenIc('schuifregelaars') + '<span style="flex:1">' + esc(t.izTitel) + '</span>' + infoIc('data-info="1"', t.hoeLees) + '</div><div class="s">' + esc(t.izSub) + '</div>' + kop + '<div style="height:6px"></div>' + advHtml +
-        this._profiel(t, K, le) + rhtml + this._huis(t, K, S['sensor.hesc_v4t_dag']) + '</ha-card>';  // 20-11-2026: no orange-dot sentence, no heading "Zo koos Pro dit plan", no capacity line and no closing sentence
+        this._profiel(t, K, le) + rhtml + this._huis(t, K, S['sensor.hesc_v4t_dag']) + '</ha-card>';  // No orange-dot sentence, no heading "Zo koos Pro dit plan", no capacity line and no closing sentence
       var ib = this.shadowRoot.querySelector('[data-info]'); if (ib) ib.addEventListener('click', function () { infoVenster(self.shadowRoot, t, t.hoeLees, t.izInfo); });
       this.shadowRoot.querySelectorAll('[data-i]').forEach(function (b) { b.addEventListener('click', function () { infoVenster(self.shadowRoot, t, t.hoeLees, t[b.dataset.i]); }); });
     }
   }
-  // ---- 19-11-2026: the Capacity screen is a one-to-one copy of the 2.x card (hesc-v4t-capaciteit-card.js, doc 06-capacity): title with the EXPERIMENT label,
+  // ---- The Capacity screen: title with the EXPERIMENT label,
   // the area chart (Available orange line with area, Needed purple area, Ideal needed green dashed rolling average with its figure), the legend, the four lines and the table
-  // "How well does your battery fit?" per year / quarter / month with trend, newest first. Only the data come from Pro: the attribute 'capaciteit' of the total sensor (Pro's own
-  // days and the days taken over from 2.x together). Every difference with 2.x is marked // PRO:. Pro's own bar chart, euro curve, "Per period" block and the separate
-  // "taken over" / "together" blocks are gone (2.x has none of them).
+  // "How well does your battery fit?" per year / quarter / month with trend, newest first. The data: the attribute 'capaciteit' of the total sensor (Pro's own
+  // days together with the days imported from Batterijplan).
   var TXCAP = {
     nl: { titel: 'Capaciteit', exp: 'experiment', sub: 'Wat de dure kwartieren per dag nodig hadden, naast wat je batterij kon leveren',
       nodig: 'Nodig', besch: 'Beschikbaar', gem: 'gemiddeld, rolling', opt: 'Ideaal nodig', kwh: 'kWh',
@@ -3272,18 +3271,18 @@
   var CP_PAARS = '#8B5CF6', CP_GEEL = '#F59E0B', CP_OPTK = '#22C55E';
   class BatterijplanProCapaciteit extends HTMLElement {
     setConfig(c) {
-      this._c = Object.assign({ taal: '' }, c || {}); this.style.display = 'block';  // PRO: display and the redraw fix of the phone, as on every Pro card
+      this._c = Object.assign({ taal: '' }, c || {}); this.style.display = 'block';  // display and the redraw fix of the phone, as on every card
       if (!this.shadowRoot) bewaarRoot(this.attachShadow({ mode: 'open' }));
       this._sig = null;
     }
     getCardSize() { return 6; }
-    getGridOptions() { return { columns: 'full', rows: 'auto' }; }  // PRO: as the other Pro cards
-    _lng() { return taalVan(this._h, this._c); }  // PRO: Pro's language choice
+    getGridOptions() { return { columns: 'full', rows: 'auto' }; }  // as the other cards
+    _lng() { return taalVan(this._h, this._c); }  // Pro's language choice
     _t() { return TXCAP[this._lng()] || TXCAP.nl; }
     _num(v, d) { return Number(v).toLocaleString(this._lng(), { minimumFractionDigits: d, maximumFractionDigits: d }); }
     _eur(v) { return (v < 0 ? '-' : '') + '€ ' + this._num(Math.abs(v), 2); }
     _fill(s, o) { return s.replace(/\{(\w+)\}/g, function (m, k) { return o[k] !== undefined ? o[k] : m; }); }
-    _state(h) { return (h.states || {})['sensor.hesc_v4t_verschil_totaal'] || null; }  // PRO: the figures come from Pro's total sensor, attribute 'capaciteit'
+    _state(h) { return (h.states || {})['sensor.hesc_v4t_verschil_totaal'] || null; }  // the figures come from Pro's total sensor, attribute 'capaciteit'
     set hass(h) {
       this._h = h;
       var s = this._state(h);
@@ -3376,11 +3375,11 @@
       };
       var kwh = function (v) { return self._num(v, 0) + ' kWh'; };
       var blok = function (k, titel) {
-        var r = lijstPts(p[k]);  // PRO: tolerant reading of the rows
+        var r = lijstPts(p[k]);  // tolerant reading of the rows
         if (!r.length) return '';
         var rows = r.map(function (c, i) {
           var o = r[i + 1], tr = '';
-          var leeg = c[4] === null || c[5] === null || c[4] === undefined || c[5] === undefined;  // PRO: a period without an own day has no euros (the cost without battery of a taken-over day is not known and is never estimated)
+          var leeg = c[4] === null || c[5] === null || c[4] === undefined || c[5] === undefined;  // a period without an own day has no euros (the cost without battery of a taken-over day is not known and is never estimated)
           if (!leeg && o && o[4] !== null && o[5] !== null && c[5] > 0 && o[5] > 0) { var x = c[4] / c[5], y = o[4] / o[5]; tr = x > y + 0.02 ? '▲' : (x < y - 0.02 ? '▼' : '='); }
           var ruim = !leeg && c[5] <= c[4] + 0.005, benut = !leeg && c[5] > 0 ? Math.min(100, Math.round(c[4] / c[5] * 100)) : null;
           var bat = c[7] ? (c[7][0] === c[7][1] ? kwh(c[7][0]) : self._num(c[7][0], 0) + ' → ' + kwh(c[7][1])) : '–';
@@ -3396,7 +3395,7 @@
       return '<div class="ptit">' + esc(t.ptit) + '</div>' + html + '<div class="voet">' + esc(t.puitleg) + '</div>';
     }
     _render(s) {
-      var t = this._t(), a = (s && s.attributes && s.attributes.capaciteit) || {}, st = a.status || '', n = a.dagen || 0, reeks = lijstPts(a.reeks);  // PRO: the state of 2.x is the attribute 'status' here
+      var t = this._t(), a = (s && s.attributes && s.attributes.capaciteit) || {}, st = a.status || '', n = a.dagen || 0, reeks = lijstPts(a.reeks);  // the state is in the attribute 'status'
       var kop = '<div class="kop"><span class="titel">' + esc(t.titel) + '</span><span class="exp">' + esc(t.exp) + '</span></div><div class="sub">' + esc(t.sub) + '</div>';
       var body = '';
       if (!s || !reeks.length) {
@@ -3430,7 +3429,7 @@
         '<ha-card>' + kop + body + '</ha-card>';
     }
   }
-  // ---- 18-11-2026: window Earnings (like "Wat levert het op" of 2.x): periods, totals, period cards with trend and bar, CSV export. The benefit is Pro against the
+  // ---- Window Earnings ("Wat levert het op"): periods, totals, period cards with trend and bar, CSV export. The benefit is Pro against the
   // Zero on the Meter (and, small, against grid only); weeks, months, quarters and years come from the long day ledger of Pro (5 years).
   var TXO = {
     nl: { opTitel: 'Wat levert het op', opDagen: 'Dagen', opWeken: 'Weken', opMaanden: 'Maanden', opKwartalen: 'Kwartalen', opJaar: 'Jaar', opTot: 'Totalen', opLaatste: 'laatste', opSinds: 'geteld sinds', opOpg: 'Opgeleverd', opGem: 'Gemiddeld per dag', opBeste: 'Beste dag',
@@ -3515,8 +3514,8 @@
       });
     }
   }
-  // ---- 18-11-2026: the report is a full HTML page that the integration serves itself (/api/hesc_v4t/report/<entry id>/full), like the report of Marstek
-  // Capacity Monitor. The button Report in the row opens it: the tab is opened within the click (no pop-up blocker), then the path is signed (behind the login of
+  // ---- The report is a full HTML page that the integration serves itself (/api/hesc_v4t/report/<entry id>/full), as Battery Capacity Pro does
+  // with its report. The button Report in the row opens it: the tab is opened within the click (no pop-up blocker), then the path is signed (behind the login of
   // Home Assistant, valid for ten minutes) and loaded there. The path comes from the sensor Uitvoering and must have exactly the form of the report address.
   var TXR = {
     nl: { rpFout: 'Het rapport kon niet worden geopend (alleen een beheerder kan het openen).' },
@@ -3524,7 +3523,7 @@
     de: { rpFout: 'Der Bericht konnte nicht geöffnet werden (nur ein Administrator kann ihn öffnen).' }
   };
   ['nl', 'en', 'de'].forEach(function (l) { Object.assign(TXT[l], TXR[l]); });
-  // ---- 18-11-2026: the first start: the Home Assistant window only asks "Install?"; the questions come here, one per screen, and Pro finds the rest by itself.
+  // ---- The first start: the Home Assistant window only asks "Install?"; the questions come here, one per screen, and Pro finds the rest by itself.
   // It shows only while the switch "first start finished" is off (a missing switch counts as finished) and it changes only Pro's own setting entities.
   // ---- sensor candidates (the first start and the settings use the same): only the sensors that fit the question (the right kind and unit: W for power, kWh for a forecast, a price list for the price),
   // the most logical first, and the one Pro would choose is marked as the proposal. A candidate list is never "everything": the words and the exclusions decide which sensors are in it.
@@ -3543,7 +3542,7 @@
     maandpiek: { eenh: ['w', 'kw'], klasse: 'power', woorden: ['maand', 'month', 'monthly', 'maximum', 'maximale', 'max', 'demand', 'piek', 'peak', 'vraag', 'capacity', 'capaciteit'], plus: /month|maand/,
       uit: /batter|marstek|venus|accu|forecast|voorspel|prognos|solar|zon|(^|_)pv|omvormer|inverter|wallbox|laad|charg|(^|_)ev(_|$)|error|setpoint|limit|price|prijs|gas|water|average|gemiddeld|production|productie|teruglever|export|import/ }
   };
-  // 20-11-2026: the on/off sensor of the car (binary_sensor or input_boolean, on = the car really charges): no unit; the words of a charger or a car in its name decide, the ones that say charging come first
+  // The on/off sensor of the car (binary_sensor or input_boolean, on = the car really charges): no unit; the words of a charger or a car in its name decide, the ones that say charging come first
   KAND.ev_aan = { aanuit: true, woorden: ['ev', 'auto', 'car', 'laad', 'laden', 'laadt', 'laadpaal', 'charge', 'charging', 'charger', 'wallbox', 'evse', 'easee', 'zappi', 'alfen', 'peblar', 'goe'], plus: /actief|active|charging|laadt|laden|laad|charge/,
     uit: /batter|marstek|venus|accu|forecast|voorspel|solar|zon|(^|_)pv|omvormer|inverter|problem|probleem|error|fout|connectiv|update|door|deur|window|raam|motion|beweging|occupancy|aanwezig|tamper|vacation|vakantie|away|afwezig/ };
   KAND.net_eigen = KAND.net; KAND.zon_eigen = KAND.zon; KAND.ev_eigen = KAND.ev;
@@ -3633,7 +3632,7 @@
           else if (lees.length === 1) bronTxt = '<div class="s">' + esc(lees[0].label + ' ' + L('gevonden: Pro gebruikt deze prijsbron.', 'found: Pro uses this price source.', 'gefunden: Pro nutzt diese Preisquelle.')) + '</div>';
           if (gvPrijs !== undefined && !lees.length) bronTxt = '<div class="s" style="color:#ff9800">' + esc(L('Geen prijsbron gevonden. Installeer Nord Pool (Marketplace) of kies hieronder een sensor met een prijslijst.', 'No price source found. Install Nord Pool (Marketplace) or choose a sensor with a price list below.', 'Keine Preisquelle gefunden. Installiere Nord Pool (Marketplace) oder wähle unten einen Sensor mit Preisliste.')) + '</div>';
           if (gvPrijs !== undefined && eigenP.length && lees.length < 2) bronTxt += '<div class="q">' + esc(L('Een sensor van jezelf met een prijslijst:', 'A sensor of your own with a price list:', 'Ein eigener Sensor mit Preisliste:')) + '</div><div class="ch">' + eigenP.slice(0, 5).map(function (x) { return '<button class="c' + (x.id === curP ? ' on' : '') + '" data-psens="' + esc(x.id) + '">' + esc(x.naam) + '</button>'; }).join('') + '</div>';
-          var hintK = gv.prijs_basis_hint || '', hint = hintK ? '<div class="s">' + esc(L('Deze bron geeft de prijs ' + ({ incl: 'inclusief btw', excl: 'zonder btw', 'all-in': 'als totaalprijs (alles inbegrepen)' })[hintK] + '. Kies hieronder de bijpassende regel.', 'This source gives the price ' + ({ incl: 'including VAT', excl: 'without VAT', 'all-in': 'as a total price (everything included)' })[hintK] + '. Choose the matching line below.', 'Diese Quelle liefert den Preis ' + ({ incl: 'inklusive MwSt.', excl: 'ohne MwSt.', 'all-in': 'als Gesamtpreis (alles inklusive)' })[hintK] + '. Wähle unten die passende Zeile.')) + '</div>' : '', nordHacs = gv.prijs_bron === 'nordpool_hacs' || gv.prijs_bron === 'ems';  // the price of Nord Pool from HACS: what it contains follows from the Nord Pool settings, so it is not asked
+          var hintK = gv.prijs_basis_hint || '', hint = hintK ? '<div class="s">' + esc(L('Deze bron geeft de prijs ' + ({ incl: 'inclusief btw', excl: 'zonder btw', 'all-in': 'als totaalprijs (alles inbegrepen)' })[hintK] + '. Kies hieronder de bijpassende regel.', 'This source gives the price ' + ({ incl: 'including VAT', excl: 'without VAT', 'all-in': 'as a total price (everything included)' })[hintK] + '. Choose the matching line below.', 'Diese Quelle liefert den Preis ' + ({ incl: 'inklusive MwSt.', excl: 'ohne MwSt.', 'all-in': 'als Gesamtpreis (alles inklusive)' })[hintK] + '. Wähle unten die passende Zeile.')) + '</div>' : '', nordHacs = gv.prijs_bron === 'nordpool_hacs' || gv.prijs_bron === 'ems';  // the price of Nord Pool from the Marketplace: what it contains follows from the Nord Pool settings, so it is not asked
           inh = bronTxt + (nordHacs ? '' : hint + '<div class="q">' + esc(L('Wat bevat de prijs die Pro ziet?', 'What does the price that Pro sees contain?', 'Was enthält der Preis, den Pro sieht?')) + '</div>' + chips(Object.keys(t.basis || {}).map(function (k) { return [k, t.basis[k]]; }), basis, 'data-basis'));
         }
       } else if (st.stap === 'kosten') {
@@ -3783,7 +3782,7 @@
   window.customCards = window.customCards || [];
 })();
 
-// 17-12-2026: the "Configuration error" after a restart. A dashboard that is built while the cards are still loading shows an error card
+// The "Configuration error" after a restart. A dashboard that is built while the cards are still loading shows an error card
 // for each EV-Control Pro card, and Home Assistant does not always replace it. Every EV-Control Pro file asks those cards to build again,
 // for up to 60 seconds, until they are there (once per page, whichever file comes first).
 (function () {

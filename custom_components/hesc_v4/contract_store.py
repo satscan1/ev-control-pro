@@ -1,10 +1,10 @@
 """HESC's own contract settings: storage and the two websocket commands the contract screen uses.
 
-Koppelstandaard 4a: HESC has the contract logic itself and works on its own. The values
+HESC has the contract logic itself and works on its own. The values
 live in .storage/hesc_v4.<entry_id>.contract. The first time they are made from HESC's old cost settings
 (mark-up and VAT), so the price stays exactly what HESC used before.
 
-Batterijplan Pro as the source (Koppelstandaard 4a): with "Connect to EMS" on, EV-Control Pro uses the contract
+Batterijplan Pro as the source: with "Connect to EMS" on, EV-Control Pro uses the contract
 Batterijplan Pro shares as ``ems.prijs.contract``. It is found by its ``ems_naam`` only (ems_lees.py), used only while it is healthy and
 current, and only read: EV-Control Pro never reads the settings of another app and never writes to another app. The shared contract lies
 over the own contract (contract_ems.py) and is not stored: does it fall away, or is the EMS off, then the own contract counts, just as
@@ -51,13 +51,13 @@ OLD_ALL_IN = "input_boolean.hesc_costs_all_in"
 OLD_MARKUP = "input_number.hesc_costs_markup"
 OLD_VAT = "input_number.hesc_costs_vat"
 BAD = ("unknown", "unavailable", "none", "")
-OPP = "input_number.hesc_plan_opportunity_price"  # v3 helper: never touched again (fix 23-11-2026)
+OPP = "input_number.hesc_plan_opportunity_price"  # v3 helper: only read, never written
 OPP_KEY = "plan_opportunity_price"  # HESC v4's own setting (number.hesc_v4_charge_plan_opportunity_price)
-FALLBACK_AFTER_S = 60.0  # 1.0.2 (15-12-2026): no old v2 helpers after this long = a clean install: start with neutral values
+FALLBACK_AFTER_S = 60.0  # No old v2 helpers after this long = a clean install: start with neutral values
 PRO_SOURCE = "Batterijplan Pro"
 HESC_EMS_SWITCH = "switch.hesc_v4_connect_to_ems"  # ems.py EmsSwitch (its id on a fresh install; ids.py finds the real one)
 NIET_GEDEELD = contract_ems.NIET_GEDEELD
-VIA_EMS, EIGEN_WAARDE = "via EMS", "eigen waarde"  # Koppelstandaard 5: where a value comes from
+VIA_EMS, EIGEN_WAARDE = "via EMS", "eigen waarde"  # Where a value comes from
 REDEN_UIT = "uit"  # EV-Control Pro is not connected to the EMS
 REDEN_ONLEESBAAR = "onleesbaar"
 ALLEEN_LEZEN = {
@@ -110,8 +110,8 @@ class ContractStore:
         self._retry: Callable[[], None] | None = None
         self._unsub_pro: Callable[[], None] | None = None
         self._unsub_check: Callable[[], None] | None = None
-        self.opp_allin = False  # 21-11-2026 flag; that run changed the v3 helper by mistake (kept for history)
-        self.opp_allin_v4 = False  # 23-11-2026: the v4 setting converted once
+        self.opp_allin = False  # remembers that the all-in conversion was done, so it does not run twice
+        self.opp_allin_v4 = False  # The v4 setting converted once
         self._opp_entities: list[Any] = []
         self._opp_busy = False
         self._t0 = time.monotonic()  # when this store was made: the wait for late old helpers is counted from here
@@ -129,7 +129,7 @@ class ContractStore:
                 cp.set_model(None)
         for fn in list(self._listeners):
             fn()
-        if self.loaded and not self.opp_allin_v4 and self._opp_entities:  # 23-11-2026: once the model works
+        if self.loaded and not self.opp_allin_v4 and self._opp_entities:  # Once the model works
             self.hass.async_create_task(self._opportunity_to_allin())
 
     @callback
@@ -173,7 +173,7 @@ class ContractStore:
             self.source = "eerste start: uit opslag en btw van EV-Control Pro"
             self.tax_kept = cc.tax_kept(self.values, self.hass.config.country)  # the old mark-up could hold the energy tax: never count it twice
         elif not aanwezig:
-            # 1.0.2 (15-12-2026): a clean install never has the old v2 helpers, so it waited for ever and every contract entity stayed
+            # A clean install never has the old v2 helpers, so it waited for ever and every contract entity stayed
             # unavailable. After a short wait (late loading helpers still go first) start with HESC's old defaults: all-in off,
             # mark-up 0, VAT 0 = the raw price, exactly what the old helpers gave.
             self.values = cc.new_values(self.hass.config.country)
@@ -181,7 +181,7 @@ class ContractStore:
             self._belasting_bron()
             self.source = "eerste start: standaardwaarden (geen oude instellingen gevonden)"
         else:
-            # 23-12-2026 ("contract stays empty"): helpers that are left over but have no value kept the contract away for ever. Start with
+            # Helpers that are left over but have no value kept the contract away for ever. Start with
             # what is known; the rest is 0, as the app calculated without a contract. Nothing the user filled in is lost: do the old
             # settings come back, then they still count (_oude_alsnog), until the user fills in something here.
             self.values = cc.first_values(*self._oude_waarden(streng=False)[1])
@@ -250,7 +250,7 @@ class ContractStore:
         bron = str(plan.get("price_source") or "")
         weet = tax_in_price(self.hass, bron, str(plan.get("price_sensor") or "").strip())
         if weet == "nee" and price_without_vat(bron):
-            weet = "excl"  # 24-12-2026: without VAT, as in Batterijplan Pro; the VAT of the country is added
+            weet = "excl"  # Without VAT, as in Batterijplan Pro; the VAT of the country is added
         nieuw = f"bron:{weet}" if weet else "open"
         if nieuw == self.belasting:
             return False
@@ -282,9 +282,9 @@ class ContractStore:
         self.hass.async_create_task(self._opportunity_to_allin())
 
     async def _opportunity_to_allin(self) -> None:
-        """Once (fixed 23-11-2026): the cheap-chance price was a raw price; from now on it is
+        """Once (fixed): the cheap-chance price was a raw price; from now on it is
         all-in, the same as the prices the planner compares it with (charge_plan.py). The v4 setting is
-        converted with the contract of now (contract_price.allin), so the plan does not change. The 21-11 run
+        converted with the contract of now (contract_price.allin), so the plan does not change. The conversion
         changed the v3 helper input_number.hesc_plan_opportunity_price instead; that helper is not touched.
         Runs when both the contract and the entity are there, whichever comes last; the flag is saved before
         the value is set, so it can never be converted twice."""

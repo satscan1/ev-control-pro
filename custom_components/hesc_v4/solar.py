@@ -1,6 +1,6 @@
 """Solar charging and the HPVC release, ported line by line from v2.0.0.
 
-Source: the "Evaluate HESC" function node in reference/v2.0.0/hesc_flow.json (v2 engine).
+Source: the "Evaluate HESC" function node of the v2 engine.
 The function below takes the same inputs as that node (all Home Assistant states, the
 node's flow context `hesc` and the clock) and returns the same outputs (four message
 lists: status, HPVC, ownership, history), the new context and the node status text.

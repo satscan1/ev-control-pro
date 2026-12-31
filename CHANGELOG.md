@@ -1,5 +1,36 @@
 # Changelog
 
+## EV-Control Pro 5.2.2 – "Backbone" · 01-01-2027
+
+*Smart EV Charging Management*
+
+### English
+- **More shared per car.** With "Connect to EMS" on, the other SatScan apps can see per car how full it is, whether it is plugged in, the last 24 hours, the charge plan and the coming week. Also for a second car.
+- **Messages, check and report shared.** Open messages, the result of "Check my installation" and the report go along too.
+- **Quieter sharing.** A shared value is sent when something changes, and otherwise every 6 hours.
+- **A calmer chart.** The bar "sun/€" below the chart is gone. The bars show when each car charges; the yellow area still shows the solar forecast.
+- **Dark blue at once.** The dashboard opens in dark blue, without a black moment first.
+- **Fixed: "No prices received" goes away** as soon as the prices are there.
+- **Good to know:** the history per car starts empty after this update and is complete after 24 hours.
+
+### Nederlands
+- **Meer gedeeld per auto.** Met "Aansluiten op EMS" aan zien de andere SatScan-apps per auto hoe vol hij is, of hij is aangesloten, de afgelopen 24 uur, het laadplan en de komende week. Ook voor een tweede auto.
+- **Meldingen, controle en rapport gedeeld.** Open meldingen, de uitkomst van "Controleer mijn installatie" en het rapport gaan ook mee.
+- **Rustiger delen.** Een gedeelde waarde gaat weg als er iets verandert, en anders elke 6 uur.
+- **Een rustigere grafiek.** De balk "zon/€" onder de grafiek is weg. De balken tonen wanneer elke auto laadt; het gele vlak toont nog steeds de zonverwachting.
+- **Meteen donkerblauw.** Het dashboard opent donkerblauw, zonder eerst een zwart moment.
+- **Opgelost: "Geen prijzen ontvangen" verdwijnt** zodra de prijzen er zijn.
+- **Goed om te weten:** de geschiedenis per auto begint na deze update leeg en is na 24 uur compleet.
+
+### Deutsch
+- **Mehr geteilt je Auto.** Mit „Mit EMS verbinden“ an sehen die anderen SatScan-Apps je Auto, wie voll es ist, ob es angeschlossen ist, die letzten 24 Stunden, den Ladeplan und die kommende Woche. Auch für ein zweites Auto.
+- **Meldungen, Prüfung und Bericht geteilt.** Offene Meldungen, das Ergebnis von „Meine Installation prüfen“ und der Bericht gehen auch mit.
+- **Ruhigeres Teilen.** Ein geteilter Wert wird gesendet, wenn sich etwas ändert, und sonst alle 6 Stunden.
+- **Ein ruhigeres Diagramm.** Der Balken „Sonne/€“ unter dem Diagramm ist weg. Die Balken zeigen, wann jedes Auto lädt; die gelbe Fläche zeigt weiterhin die Solarprognose.
+- **Sofort dunkelblau.** Das Dashboard öffnet in Dunkelblau, ohne zuerst einen schwarzen Moment.
+- **Behoben: „Keine Preise empfangen“ verschwindet**, sobald die Preise da sind.
+- **Gut zu wissen:** Der Verlauf je Auto beginnt nach diesem Update leer und ist nach 24 Stunden vollständig.
+
 ## EV-Control Pro 5.1.0 – "Station to Station" · 24-12-2026
 
 *Smart EV Charging Management*

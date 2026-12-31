@@ -1,16 +1,16 @@
-"""Report and back-up of HESC v4 in three forms (step 8, decisions 30-10-2026 21:13-21:35, 31-10 ± 19:45).
+"""Report and back-up of HESC v4 in three forms.
 
-As in Battery Capacity Pro (`export.py` there): one format, three forms.
+One format, three forms.
 
 * full       - back-up: everything, also names, entity ids and phones; the planning and the learned
                charging power of each car can be put back from it (restore)
 * anonymous  - to share (a bug or a question, on GitHub): no names, entity ids, phones or installation
                ids; each car gets a fixed random code; the settings, the planning and the latest decisions
-               with their reasons stay, but never when somebody leaves (24-12-2026): see _LEAVE below
+               with their reasons stay, but never when somebody leaves: see _LEAVE below
 * bug        - short, in English, to paste into a GitHub issue: version, set-up, status per car, the
                latest decisions and what is missing
 
-The file is an HTML page in the house style (as the HESC report and Cap Mon) with the data embedded
+The file is an HTML page in the house style (as the HESC report) with the data embedded
 as JSON; a person reads the page, HESC (restore) reads the embedded data. What you see is what you share.
 
 No Home Assistant dependency: the coordinator collects the data, this module turns it into one file.
@@ -97,7 +97,7 @@ def build(variant: str, data: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-# ---- "Gegevens voor de maker" of the window Iets melden (24-12-2026) ------------------------------------------------------
+# ---- "Gegevens voor de maker" of the window Iets melden ------------------------------------------------------
 # The anonymous form, made ready for a message on GitHub, which everybody can read. On top of what `build` leaves out: a setting or a
 # choice passes only when it is a number, a yes or no, or a word EV-Control Pro has itself (`words`); a text somebody typed becomes
 # "filled in", also in a field where nobody expected it. The names of our own helpers go in without their domain.
@@ -157,7 +157,7 @@ def maker(export: dict[str, Any], words: frozenset[str] = frozenset()) -> dict[s
     return out
 
 
-# ---- when somebody leaves (24-12-2026): never in a form that is shared, as in "Iets melden" --------------------------
+# ---- when somebody leaves: never in a form that is shared, as in "Iets melden" --------------------------
 # No ready-by time, no time of plugging in or out, no holiday dates. A decision that is about the plug is left out; one that is
 # taken at the ready-by time itself (the goal check, the next plan) keeps its day and loses its clock time.
 _LEAVE_SETTING: Final = re.compile(r"_(?:rep(?:_[a-z]{3})?|plug_reminder|swap|plan)_time$|^input_datetime\.")
@@ -359,7 +359,7 @@ def page(export: dict[str, Any], lang: str | None = "en") -> str:
     name = f"hesc-{v}-{str(export.get('created') or '')[:10]}.html"
     ins = "".join(f"<li>{escape(x)}</li>" for x in L["share_in"][v])
     outs = "".join(f"<li>{escape(x)}</li>" for x in L["share_out"][v])
-    note = f'<div class="sub">{escape(L["bug_note"])}</div>' if v == "bug" and L.get("bug_note") else ""  # 18-12-2026: the short text stays English
+    note = f'<div class="sub">{escape(L["bug_note"])}</div>' if v == "bug" and L.get("bug_note") else ""  # The short text stays English
     copy = (f'<button onclick="navigator.clipboard.writeText(document.getElementById(\'t\').innerText)">'
             f'{escape(L["copy"])}</button> ') if v == "bug" else ""
     return (

@@ -73,10 +73,10 @@ class PlanNumber(PlanSettingEntity, RestoreNumber):
         if last is not None and last.native_value is not None:
             self._attr_native_value = min(max(last.native_value, self._spec.minimum), self._spec.maximum)
         self._restored(float(self._attr_native_value))
-        if self._spec.key == "soc_entered":  # v4 step 4E: cleared by the logic at unplug
+        if self._spec.key == "soc_entered":  # E: cleared by the logic at unplug
             with self._car():
                 self.coordinator.soc_entity = self
-        if self._spec.key == "plan_opportunity_price":  # 23-11-2026: converted once to all-in (contract_store)
+        if self._spec.key == "plan_opportunity_price":  # Converted once to all-in (contract_store)
             from . import contract_store as _cs
             _cs.get_store(self.hass, self.coordinator.config_entry.entry_id).add_opportunity_entity(self)
 

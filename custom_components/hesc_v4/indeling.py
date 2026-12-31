@@ -1,7 +1,7 @@
-"""De indeling van de instellingen (1.2.0): negen tegels per onderwerp, elk met drie lagen. Alleen gegevens en het samenvoegen ervan; geen scherm, geen sturing.
+"""De indeling van de instellingen: negen tegels per onderwerp, elk met drie lagen. Alleen gegevens en het samenvoegen ervan; geen scherm, geen sturing.
 
-OVERGENOMEN van Batterijplan Pro, tak stable, commit eaea0f09 (versie 1.2.1), 23-12-2026, bestand indeling.py: de opzet (T, TEGELS, LAGEN, r, KORT, in_taal, standaarden, afstelling, maak). Eigen kopie onder eigen
-namen; de regels zelf zijn die van EV-Control Pro, zoals op de goedgekeurde proefpagina.
+Zelfde opzet als indeling.py van Batterijplan Pro (T, TEGELS, LAGEN, r, KORT, in_taal, standaarden, afstelling, maak). Eigen kopie onder eigen
+namen; de regels zelf zijn die van EV-Control Pro.
 
 Wat hier staat: welke regel in welke tegel en op welke laag staat, hoe hij heet en waarmee je hem vindt. Wat hier NIET staat: grenzen en keuzes van een instelling (die geeft de entiteit zelf) en de uitleg en
 voorwaarden van het contract: die komen uit de rijen van de oude tegels in ``dashboard/*.yaml``. Zo is er een bron voor elke instelling en blijven dashboards van vroeger met de oude tegels werken.
@@ -33,7 +33,7 @@ class T(tuple):
         return super().__new__(cls, (nl, en, de))
 
 
-# 24-12-2026 (aanvulling 13): volgorde en namen van een app voor het laden van de auto. De ``id`` blijft wat hij was. ``was``: de naam die de tegel eerst had; zoeken daarop werkt nog.
+# Volgorde en namen van een app voor het laden van de auto. De ``id`` blijft wat hij was. ``was``: de naam die de tegel eerst had; zoeken daarop werkt nog.
 TEGELS: list[dict[str, Any]] = [
     {"id": "ev", "naam": T("Auto en laadpaal", "Car and charger", "Auto und Wallbox"), "was": T("EV en grootverbruikers", "EV and large consumers", "E-Auto und Großverbraucher"),
      "sub": T("Je auto, de accu en de laadpaal", "Your car, its battery and the charger", "Dein Auto, der Akku und die Wallbox")},
@@ -258,7 +258,7 @@ REGELS: list[dict[str, Any]] = [
       info=T("Deelt gegevens met de andere SatScan-apps, zoals Batterijplan Pro. Voorbeeld: de batterij weet dan wanneer de auto gaat laden.", "Shares data with the other SatScan apps, such as Batterijplan Pro. Example: the battery then knows when the car is going to charge.",
              "Teilt Daten mit den anderen SatScan-Apps, zum Beispiel Batterijplan Pro. Beispiel: die Batterie weiß dann, wann das Auto lädt.")),
     r("y2", "systeem", Z, T("Back-up maken en terugzetten", "Make and put back a back-up", "Sicherung erstellen und zurücksetzen"), ["settings_backup", "settings_restore"], vorm="backup"),
-    # 24-12-2026: stond in het venster Rapport
+    # Stond in het venster Rapport
     r("y2b", "systeem", Z, T("Back-up bewaren of delen", "Keep or share a back-up", "Sicherung aufbewahren oder teilen"), [], vorm="delen",
       zoek=T("anoniem delen bugmelding foutmelding export exporteren rapport github forum samenvatting", "anonymous share bug report export github forum summary", "anonym teilen Fehlermeldung Bug Export exportieren Bericht GitHub Forum Zusammenfassung"),
       info=T("Een export van je EV-Control Pro zelf: instellingen, planning en wat EV-Control Pro geleerd heeft. Om te bewaren, te delen op een forum of bij een foutmelding.\n\n**Volledige back-up:** alles, ook namen. Om zelf te bewaren of terug te zetten.\n\n**Anoniem om te delen:** zonder namen en codes. Bovenaan staat wat je deelt.\n\n**Kort voor een bugmelding:** een samenvatting in het Engels.\n\nAnoniem en Kort openen in een nieuw tabblad. Met “Rapport downloaden” bewaar je het als één bestand; daarin zitten ook de gegevens.\n\n**De knop Rapport** in de knoppenrij is iets anders: hoe ging het laden op zon. Daarin staan een samenvatting, het advies, een overzicht per dag, hoe betrouwbaar je sensoren waren en hoe goed de zonverwachting klopte. Alleen het laatste rapport blijft bewaard, in de eigen map van EV-Control Pro in Home Assistant.",
@@ -656,13 +656,30 @@ def _velden(kaart: dict[str, Any], lang: str, ids: dict[str, str]) -> dict[str, 
     return velden
 
 
+def bronnen(lang: str) -> dict[str, dict[str, Any]]:
+    """De keuzes van de installatie (een sensor, een ja of nee) zoals de kaart ze kent."""
+    kort = in_taal(KORT, lang)
+    return {k: {"attr": a, "key": key, "soort": s, "naam": kort.get(g) or key, **({"per": "auto"} if "evX" in g else {"per": "paal"} if "chargerX" in g else {})} for g, (a, key, s) in BRONNEN.items() for k in concreet(g)}
+
+
+def voor_controle() -> dict[str, dict[str, Any]]:
+    """{taal: {sleutel: {id, naam} of {naam, bron, soort, wie}}}: wat de controle van de installatie (check.py) van elke instelling weet, net als de kaart."""
+    ids, uit = entiteiten(), {}
+    for lang in LANGS:
+        m = {k: {"id": v["id"], "naam": v["naam"], "soort": v["id"].split(".")[0]} for k, v in _velden({"tabs": []}, lang, ids).items()}
+        for k, b in bronnen(lang).items():
+            w = re.match(r"src_(ev[12]|charger[12])_", k)
+            m[k] = {"bron": b, "soort": "@" + b["soort"], "naam": b["naam"], "wie": w.group(1) if w else ""}
+        uit[lang] = m
+    return uit
+
+
 def maak(kaart: dict[str, Any], lang: str = "nl") -> dict[str, Any]:
     """De kaart Instellingen in de nieuwe indeling. ``kaart``: de kaart met de oude tegels, al in de taal ``lang``."""
     ids = entiteiten()
     std = standaarden()
     cm = next((x for x in _rijen(kaart) if x.get("type") == "cm"), None)
-    kort = in_taal(KORT, lang)
-    bron = {k: {"attr": a, "key": key, "soort": s, "naam": kort.get(g) or key, **({"per": "auto"} if "evX" in g else {"per": "paal"} if "chargerX" in g else {})} for g, (a, key, s) in BRONNEN.items() for k in concreet(g)}
+    bron = bronnen(lang)
     return {"type": ELEMENT, "title": kaart.get("title"), "icon": kaart.get("icon"), "taal": lang, "tegels": in_taal(TEGELS, lang), "regels": in_taal(REGELS, lang), "laagnaam": in_taal(LAGEN, lang), "velden": _velden(kaart, lang, ids), "bronnen": bron,
             "std": std, "std_land": standaarden_land(), "eigen": list(EIGEN), "terug": list(TERUG), "afstelling": afstelling(), "cm": cm}
 
@@ -708,7 +725,7 @@ def _knoppenrijen(x: Any) -> list[dict[str, Any]]:
 
 
 def _knoppen(rij: dict[str, Any]) -> None:
-    """Het hoofdscherm van 23-12-2026: een knop per auto, de zon en het experiment alleen als ze meedoen (``als``), en in het venster Planning de herinnering met een knop naar haar plek in de instellingen."""
+    """Het hoofdscherm: een knop per auto, de zon en het experiment alleen als ze meedoen (``als``), en in het venster Planning de herinnering met een knop naar haar plek in de instellingen."""
     uit: list[dict[str, Any]] = []
     for b in rij["buttons"]:
         tekst = json.dumps(b.get("cards") or [])

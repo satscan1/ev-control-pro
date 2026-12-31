@@ -71,7 +71,7 @@ class ShadowModeSwitch(HescEntity, RestoreEntity, SwitchEntity):
         self.async_write_ha_state()
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        if not self._setup_done():  # decision 01-11-2026 12:44: shadow mode until the first start is done
+        if not self._setup_done():  # Shadow mode until the first start is done
             from homeassistant.exceptions import ServiceValidationError
 
             raise ServiceValidationError("Finish the first start in the EV-Control Pro panel first",
@@ -167,7 +167,7 @@ class PlanSwitch(PlanSettingEntity, SwitchEntity):
 
 
 class SetupChoiceSwitch(HescEntity, SwitchEntity):
-    """A setup-screen on/off choice as a dashboard toggle, like v2's input_booleans (since rc3).
+    """A setup-screen on/off choice as a dashboard toggle, like v2's input_booleans.
     Reads and writes the integration's stored setup, same as the setup screen."""
 
     _attr_entity_category = EntityCategory.CONFIG
@@ -195,7 +195,7 @@ class SetupChoiceSwitch(HescEntity, SwitchEntity):
 class UseHpvcSwitch(SetupChoiceSwitch):
     """"Use HPVC": on = work together with HPVC, off = without HPVC (standalone, the default).
     The opposite of v2's input_boolean.hesc_standalone; stored as the same setup choice.
-    Since 3.0.0 (replaces the switch "No HPVC (standalone)", see migrate_standalone_switch)."""
+    (See migrate_standalone_switch for the older switch "No HPVC (standalone)".)"""
 
     _conf = CONF_STANDALONE
 
@@ -219,7 +219,7 @@ class UseHpvcSwitch(SetupChoiceSwitch):
 
 
 def migrate_standalone_switch(hass: HomeAssistant, entry_id: str) -> None:
-    """The switch "No HPVC (standalone)" became "Use HPVC" (the opposite) in 3.0.0. Move its registry
+    """The switch "No HPVC (standalone)" became "Use HPVC" (the opposite). Move its registry
     entry to the new key and entity id, so no orphan "No HPVC" entity is left behind."""
     reg = er.async_get(hass)
     old = reg.async_get_entity_id("switch", DOMAIN, f"{entry_id}_standalone")
@@ -242,7 +242,7 @@ class HpvcSourcesSwitch(SetupChoiceSwitch):
         super().__init__(coordinator, "pv_and_grid_from_hpvc")
 
 
-# 4.1.0 (21-11-2026): switch "Connect to EMS" (ems.py), off by default. Wrapped so the setup above stays untouched.
+# Switch "Connect to EMS" (ems.py), off by default. Wrapped so the setup above stays untouched.
 from . import ems as _ems  # noqa: E402
 
 _hesc_setup_switches = async_setup_entry

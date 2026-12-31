@@ -3,7 +3,7 @@
 Line-by-line port of v2.0.0's Node-RED function node "Price forecast" (every 15 minutes).
 Keeps an own price history (hourly averages per day + the day's solar forecast) and predicts
 the quarters from the last known price until 24 h later. Proven identical to the original
-node on random histories (`tests/integration/test_forecast_parity.py`).
+node on random histories.
 """
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from datetime import UTC, datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from . import contract_price as cp  # 12-12-2026
+from . import contract_price as cp
 from .jscompat import iso, js_json, js_to_fixed
 
 DEF = [
@@ -241,7 +241,7 @@ def run(S: dict[str, Any], H: Any, now: float) -> ForecastResult:
     attrs = {
         "friendly_name": "EV-Control Pro price forecast", "icon": "mdi:crystal-ball", "unit_of_measurement": "quarters",
         "forecast": fc,
-        # 12-12-2026: the same quarters with the contract price, for what the cards show; `forecast` stays the raw input of the planner
+        # The same quarters with the contract price, for what the cards show; `forecast` stays the raw input of the planner
         "forecast_allin": [{**r, "value": _fixed(cp.allin_or_raw(r["value"], r["start"]), 4)} for r in fc],
         "from": fc[0]["start"] if fc else None, "until": fc[-1]["end"] if fc else None,
         "basis_days": basis, "history_days": len(keys), "index_days": H.get("index_days") or 0,

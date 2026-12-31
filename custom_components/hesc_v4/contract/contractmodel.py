@@ -1,6 +1,6 @@
-"""Which blocks of the contract model are relevant for a country and a contract (klus F, , docs 11). No Home Assistant imports.
+"""Which blocks of the contract model are relevant for a country and a contract. No Home Assistant imports.
 
-The table ``BLOKKEN`` is data: the demo board takes it over as it is and works the conditions out itself, the tests work them out here. A block counts as relevant when
+The table ``BLOKKEN`` is data: the screen takes it over as it is and works the conditions out itself. A block counts as relevant when
 (1) its country, region and contract fit, or (2) the switch "Alles tonen" is on, or (3) the contract fits and one of its settings is already in use (not neutral): an active setting of the contract is never hidden
 because of the country. A block of a dynamic contract is hidden for a fixed contract (a fixed contract has one price and no plan with feed-in).
 """
