@@ -1,12 +1,12 @@
 """One source at a time, from the panel.
 
 The settings window of the panel shows the sensors HESC reads (solar power, grid power, irradiance, the
-forecast, the car's battery level, the charger's sensors ...). Until now only the options flow could
+forecast, the car's battery level, the charger's sensors ...). The options flow can also
 change them. `hesc_v4/setup/source` sets one, `hesc_v4/setup/find` lists suggestions per source
 (`sources`), best first, like `pv` and `grid`.
 
 Only which entity HESC *reads* (or, for the charger, which entity HESC uses for the normal charging
-current and modes) is changed here: never an installer or house setting (hard rule 30-10-2026,
+current and modes) is changed here: never an installer or house setting (hard rule,
 safety.py) - a charging-current entity that is an installer setting is refused.
 """
 from __future__ import annotations
@@ -80,7 +80,7 @@ KEYS: Final[dict[str, tuple[str, ...]]] = {
 HELPER_NAMES: Final[dict[str, str]] = {
     **{f"hesc_{k}": k for k in KEYS if k != CONF_CHARGER_CURRENT},
     current.ENTITY_HELPER.split(".", 1)[1]: CONF_CHARGER_CURRENT,
-    # 10-11-2026: the names `sensor.hesc_v4_setup` shows for the grid power per phase (Zon en net, phase advice)
+    # The names `sensor.hesc_v4_setup` shows for the grid power per phase (Zon en net, phase advice)
     "hesc_grid_power_phase_1": CONF_GRID_POWER_L1, "hesc_grid_power_phase_2": CONF_GRID_POWER_L2,
     "hesc_grid_power_phase_3": CONF_GRID_POWER_L3,
 }
@@ -186,9 +186,9 @@ _TOTAL = re.compile(r"total|totaal|som|sum|gesamt", re.I)
 _BAT_NAME = re.compile(r"battery|batterij|accu|akku|marstek|venus|zendure|anker|ecoflow|powerwall|home_bat", re.I)
 _NOT_HOME_BAT = re.compile(r"phone|telefoon|iphone|ipad|tablet|watch|remote|afstandsbediening|sensor_battery|"
                            r"_ev_|\bev\b|car|auto|byd|tesla|wallbox|charger|laadpaal|mobile"
-                           # 10-11-2026: plans, house use and demo sensors are no home battery
+                           # Plans, house use and demo sensors are no home battery
                            r"|batterijplan|batteryplan|huisverbruik|verbruik|consumption|demo"
-                           # 11-11-2026: capacity/health measurements about a battery (e.g. marstek_capacity_monitor)
+                           # Capacity/health measurements about a battery (e.g. marstek_capacity_monitor)
                            r"|capaciteit|capacity|specificatie|health|gezondheid|beschikbaar|cycli|cycles|marge", re.I)
 
 
@@ -201,7 +201,7 @@ def _num(st: Any) -> float | None:
 
 def ranked(hass: HomeAssistant, key: str) -> list[dict[str, Any]]:
     """The candidates of one source, best first, each with `why` (reason codes the panel translates) and
-    `suggested` (true for the best one only, and only when HESC is sure enough; 08-11, decision 09:27).
+    `suggested` (true for the best one only, and only when HESC is sure enough).
 
     Reason codes: power, energy, name_pv, name_total, inverter, follows_sun, smart_meter, signed,
     import_export, irradiance, forecast, word_match, charger_device, car_device, only_one."""
@@ -240,7 +240,7 @@ def ranked(hass: HomeAssistant, key: str) -> list[dict[str, Any]]:
                 why = ["irradiance"]
             elif key in (CONF_FORECAST_NOW, CONF_FORECAST_30M, CONF_SOLAR_TODAY, CONF_SOLAR_TOMORROW):
                 why = ["forecast"] + (["word_match"] if i == 0 else [])
-                # decision 10-11-2026 (more plug and play): a day forecast with the half-hour rows
+                # A day forecast with the half-hour rows
                 # (detailedForecast) beats a sensor with only the day total - HESC draws and plans with the rows
                 if key in (CONF_SOLAR_TODAY, CONF_SOLAR_TOMORROW) and st and st.attributes.get("detailedForecast"):
                     why += ["half_hours"]
@@ -263,10 +263,10 @@ def ranked(hass: HomeAssistant, key: str) -> list[dict[str, Any]]:
 
 
 def home_battery(hass: HomeAssistant) -> dict[str, Any]:
-    """Suggestions for the home battery fields (several may be chosen; 08-11, decision 09:27): level sensors
+    """Suggestions for the home battery fields (several may be chosen): level sensors
     (%) and power sensors (W; HESC expects + = the battery charges). A "total" power sensor is suggested
     alone; else every per-battery sensor. `sign_note` when the total has the opposite sign of the sum of the
-    per-battery sensors: one of them counts the other way round (+ = discharging), check which."""
+    per-battery sensors: one of them counts the other way round (= discharging), check which."""
     mine = hesc_ids.own_ids(hass)
 
     def ok(st: Any) -> bool:
@@ -325,7 +325,7 @@ def check(hass: HomeAssistant, key: str | None, entity_id: str) -> str | None:
     return None
 
 
-# 08-11: value lists of a charger, set with `hesc_v4/setup/value`
+# Value lists of a charger, set with `hesc_v4/setup/value`
 VALUE_KEYS: Final = (CONF_CHARGER_ECO_VALUES, CONF_EV_DISCONNECTED_VALUES)
 
 
@@ -338,7 +338,7 @@ def value_key_of(name: str) -> str | None:
     return n if n in VALUE_KEYS else None
 
 
-# 1.2.0 (23-12-2026): choices of the installation that are no sensor, set with `hesc_v4/setup/choice`
+# Choices of the installation that are no sensor, set with `hesc_v4/setup/choice`
 CHOICE_KEYS: Final = (CONF_NO_SOLAR, CONF_GRID_EXPORT_POSITIVE, CONF_FORECAST_ATTRIBUTE)
 # what "no solar panels" takes away, the same as the first start (setup_wizard._sources)
 SOLAR_KEYS: Final = (CONF_USE_HPVC_SOURCES, CONF_PV_POWER, CONF_FORECAST_NOW, CONF_FORECAST_30M, CONF_FORECAST_ATTRIBUTE,

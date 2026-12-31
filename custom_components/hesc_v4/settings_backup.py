@@ -3,7 +3,7 @@
 Port of v2.0.0's Node-RED function node "Settings back-up / restore / reset", working on a
 states view of v3's own settings under v2's helper ids (so the file has v2's format).
 Three v3 buttons that do the same for v3's own settings. The
-choice of actions is proven identical to the original node (`tests/integration/test_settings_backup_parity.py`).
+choice of actions is identical to the original node.
 """
 from __future__ import annotations
 

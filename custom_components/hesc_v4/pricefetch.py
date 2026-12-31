@@ -5,7 +5,7 @@
   (official), with which data, and how the two answers become one list of rows.
 - `holiday_calendar` / `holidays`: v2's trigger template "HESC holidays" (every 6 hours):
   a Monday-Friday that is not in the Workday calendar counts as a holiday.
-Proven against the original templates (`tests/integration/test_pricefetch_parity.py`).
+Gives the same outcome as the original templates.
 """
 from __future__ import annotations
 

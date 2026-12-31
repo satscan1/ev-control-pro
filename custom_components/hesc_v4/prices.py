@@ -4,7 +4,7 @@ Line-by-line port of v2.0.0's template sensor "HESC prices" (`sensor.hesc_prices
 `hesc_config.yaml`, variable `p` and the sensor's state and attributes). It runs on
 Home Assistant's own date helpers, so dates, time zones and rounding come out the
 same as in v2's template. Proven against the original template on random inputs
-(`tests/integration/test_prices_parity.py`).
+(same outcome as v2 for the same prices).
 """
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from typing import Any, Final
 
 from homeassistant.util import dt as dt_util
 
-from . import contract_price as cp  # the contract price (21-11-2026); shown next to the raw list since 12-12-2026
+from . import contract_price as cp  # the contract price; shown next to the raw list
 from .templatecompat import (
     as_datetime,
     forgiving_float,
@@ -29,7 +29,7 @@ Getter = Callable[[str], "tuple[str, dict[str, Any]] | None"]
 
 ACTION_SOURCES = ("EnergyZero / ANWB Energie", "EasyEnergy", "Tibber", "Nord Pool (official)")
 LIST_SOURCES = ("Price list in sensor", "unknown", "unavailable", "", "Grid Clock")
-# v4 step 5 (decision 30-10-2026 19:23): Grid Clock (CodeRubbere/ha-gridclock) gives the bare
+# Grid Clock (CodeRubbere/ha-gridclock) gives the bare
 # ENTSO-E day-ahead price per zone in euro cents per kWh, also outside the euro zone
 GRID_CLOCK: Final = "Grid Clock"
 
@@ -60,7 +60,7 @@ _LIST_ATTRS = (
     ("data",), ("forecast",), ("rates",), ("forecasts",),
 )
 _START_KEYS = ("start", "start_time", "time", "hour", "from", "timestamp", "start_date", "startsAt",
-               "datetime")  # 11-11-2026: Zonneplan
+               "datetime")  # Zonneplan
 _END_KEYS = ("end", "end_time", "till")
 _VALUE_KEYS = ("value", "price", "price_per_kwh", "value_inc_vat", "total", "electricity_price", "per_kwh")
 
@@ -110,7 +110,7 @@ def adapt(get: Getter, fetch_rows: Any, fetch_div: Any) -> dict[str, Any]:
     if src in LIST_SOURCES:
         u = jinja_str(_attr(get, ent, "unit_of_measurement") or "").lower()
         div = 1000 if "mwh" in u else 1
-        # v4 step 5, Grid Clock (decision 30-10-2026 19:23): a list sensor without
+        # Grid Clock: a list sensor without
         # unit_of_measurement that states its unit in an attribute "unit" in cents per kWh
         # (ha-gridclock: "ct/kWh") - divide by 100. Sensors with a unit_of_measurement are untouched.
         au = jinja_str(_attr(get, ent, "unit") or "").lower().replace(" ", "")
@@ -122,12 +122,12 @@ def adapt(get: Getter, fetch_rows: Any, fetch_div: Any) -> dict[str, Any]:
                     v = _attr(get, ent, a)
                     if _is_list(v):
                         rows = rows + list(v)
-        # 11-11-2026, Octopus Energy (UK): an event entity per day - today here, tomorrow in its sibling
+        # Octopus Energy (UK): an event entity per day - today here, tomorrow in its sibling
         if ent.startswith("event.") and ent.endswith("_current_day_rates"):
             nxt = _attr(get, ent[: -len("_current_day_rates")] + "_next_day_rates", "rates")
             if _is_list(nxt):
                 rows = rows + list(nxt)
-        # 11-11-2026, OMIE (Spain/Portugal, hass_omie): {time: price} per day
+        # OMIE (Spain/Portugal, hass_omie): {time: price} per day
         if not rows:
             for a in ("today_hours", "tomorrow_hours"):
                 v = _attr(get, ent, a)
@@ -215,7 +215,7 @@ def adapt(get: Getter, fetch_rows: Any, fetch_div: Any) -> dict[str, Any]:
     # 5. currency
     cs = _states(get, "input_select.hesc_currency")
     cur = cs if cs in CURRENCIES else ""
-    if src == GRID_CLOCK:  # always euro (decision 30-10 19:23, point 3)
+    if src == GRID_CLOCK:  # always euro
         cur = "EUR"
     if cur == "":
         if src in LIST_SOURCES:
@@ -239,7 +239,7 @@ def survives_template(p: dict[str, Any]) -> bool:
     """v2 passes `p` through `tojson` and back. JSON `null` (no price for now) or a
     non-finite number is not a Python literal, so `p` then stays a plain string and
     every `p.<field>` in the sensor renders empty (v2.0.0 behaviour, kept).
-    23-12-2026: only when there are no prices for tomorrow either. A source that has tomorrow but not (all of) today keeps what it has."""
+    Only when there are no prices for tomorrow either. A source that has tomorrow but not (all of) today keeps what it has."""
     if p["now"] is None and not p["tomorrow"]:
         return False
 
@@ -274,14 +274,14 @@ def sensor(get: Getter, p: dict[str, Any]) -> tuple[str, dict[str, Any]]:
     attrs: dict[str, Any] = {
         "raw_today": p["today"] if ok else "",
         "raw_tomorrow": p["tomorrow"] if ok else "",
-        # 12-12-2026: the state and these lists show what the user really pays (the contract price, the same
+        # The state and these lists show what the user really pays (the contract price, the same
         # number as the supplier shows). The raw lists above stay the input of the planner and the costs, so nothing is counted twice.
         "allin_today": _allin_rows(p["today"]) if ok else "",
         "allin_tomorrow": _allin_rows(p["tomorrow"]) if ok else "",
         "raw_now": p["now"] if ok and p["now"] is not None else "",
         "all_in": cp.ready(),
         "tomorrow_valid": (len(p["tomorrow"]) > 0) if ok else False,
-        "today_missing": ok and not p["today"],  # 23-12-2026: the source has tomorrow, but nothing for today; the screens and the checks say so
+        "today_missing": ok and not p["today"],  # The source has tomorrow, but nothing for today; the screens and the checks say so
         "source_interval_min": p["step_min"] if ok else "",
         "source": _states(get, "input_select.hesc_price_source"),
         "resolution": _states(get, "input_select.hesc_price_resolution"),
@@ -295,7 +295,7 @@ def sensor(get: Getter, p: dict[str, Any]) -> tuple[str, dict[str, Any]]:
         "tz": tz,
     }
     if _states(get, "input_select.hesc_price_source") == GRID_CLOCK:
-        # v4 step 5, point 3: Grid Clock is always euro; say so when another currency is chosen
+        # Grid Clock is always euro; say so when another currency is chosen
         cs = _states(get, "input_select.hesc_currency")
         if cs in CURRENCIES and cs != "EUR":
             attrs["currency_note"] = f"Grid Clock gives prices in euro, not {cs}: EV-Control Pro shows them in euro."

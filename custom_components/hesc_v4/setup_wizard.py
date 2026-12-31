@@ -1,4 +1,4 @@
-"""The first start in HESC's own panel (decision 01-11-2026 12:44, "B").
+"""The first start in HESC's own panel.
 
 The HA setup window only asks "Install HESC v4?" (and with v3 present: take over v3's settings). The
 entry is then made in shadow mode with the first start not finished (`SETUP_DONE` false). The first start
@@ -13,8 +13,7 @@ websocket (names in `async_setup_websocket`):
   then stored in the entry like the HA setup window did (the values that live in HESC's own entities as
   `first_values`, set at the next start) and the integration is reloaded.
 
-The questions, order and texts are those of the postbus aanvulling 01-11 "besluiten eerste start" and
-"eerste start in eigen paneel".
+The panel that asks these questions is the first-start screen of the frontend.
 """
 from __future__ import annotations
 
@@ -47,15 +46,16 @@ from .const import (
     HPVC_PV_HELPER,
 )
 
-SETUP_DONE: Final = "setup_done"  # shared key; missing (entries made before 01-11) counts as done
+SETUP_DONE: Final = "setup_done"  # shared key; missing (entries made by an older version) counts as done
 FIRST_VALUES: Final = "first_values"
-HOW: Final = ("one", "two_shared", "two_own")  # order: decision 01-11 12:49
-# the amps lists depend on the phases (decision 01-11 12:55); another value can always be typed (6-250 A)
+HOW: Final = ("one", "two_shared", "two_own")  # order of the questions
+# the amps lists depend on the phases; another value can always be typed (6-250 A)
 AMPS: Final = {"1": (25, 35, 40, 50, 63), "3": (16, 20, 25, 35, 40, 63)}
 AMPS_MIN, AMPS_MAX = 6, 250
 PHASES: Final = ("Don't know", "1", "3")
 LOAD_BALANCER: Final = ("Yes", "No", "Don't know")
-# the user confirms being responsible that the installation is not overloaded; stored as the time of the confirmation
+# The user confirms being responsible that the installation is not overloaded (asked
+# in the first start); stored as the time of the confirmation
 RESPONSIBILITY: Final = "responsibility_confirmed"
 # a colour per car for the cards; the panel shows the hex
 COLOURS: Final = {"light_blue": "#3fc8f4", "salmon": "#ff8a65", "pink": "#f06292", "copper": "#b87333"}
@@ -84,7 +84,7 @@ def find(hass: HomeAssistant) -> dict[str, Any]:
     shared, _charger = _split(first_install_values(hass))
     from .sources import ranked
 
-    # decision 10-11-2026 (more plug and play): the solar list best first, without sensors that are
+    # The solar list best first, without sensors that are
     # unavailable now, and HESC's suggestion ready to confirm
     pv_rank = [c for c in ranked(hass, CONF_PV_POWER)
                if (st := hass.states.get(c["entity_id"])) and st.state not in ("unavailable", "unknown")]
@@ -108,9 +108,9 @@ def find(hass: HomeAssistant) -> dict[str, Any]:
         "colours": dict(COLOURS),
         # what save understands, so the panel only sends it then
         "features": list(FEATURES),
-        # 06-11: suggestions per source for the settings window (sources.py, `hesc_v4/setup/source`)
+        # Suggestions per source for the settings window (sources.py, `hesc_v4/setup/source`)
         "sources": sources.suggestions(hass),
-        # 23-12-2026: the power per phase, only when exactly one complete set of three was found (never a guess)
+        # The power per phase, only when exactly one complete set of three was found (never a guess)
         "phase_set": phase_power_suggestions(hass),
         "forecast": fc if fc_found else {},
         "solar": bool(pv or hpvc_pv or fc_found), "dynamic": bool(prices),
@@ -130,10 +130,9 @@ def _grid_choice(hass: HomeAssistant, c: dict[str, Any]) -> dict[str, Any]:
 
 def charger(hass: HomeAssistant, brand: str, other: dict[str, Any] | None = None, device: str | None = None,
             other_device: str | None = None) -> dict[str, Any]:
-    """For one charger of this brand: the fields HESC fills in, the ones it misses (only those are asked,
-    decision 01-11 10:28) and the candidates per missing field; the installer's maximum it can read.
+    """For one charger of this brand: the fields HESC fills in, the ones it misses (only those are asked) and the candidates per missing field; the installer's maximum it can read.
 
-    07-11 (decision 22:59, two chargers of the same brand): `device` = which charger (HA device) this is; only
+    `device` = which charger (HA device) this is; only
     its entities are filled in or offered, never those of another charger nor any entity of `other` (the
     other charger's settings) or of `other_device`. Without `device` HESC takes the first of this brand
     that is not the other charger's (`devices` lists them all, `device_choice` true when there are more)."""
@@ -157,7 +156,7 @@ def charger(hass: HomeAssistant, brand: str, other: dict[str, Any] | None = None
 
 
 def charger_sources(hass: HomeAssistant, nested: Any) -> dict[str, dict[str, list[dict[str, Any]]]]:
-    """Per charger and source the entities that fit its make (24-12-2026): what the old page showed from `sensor.hesc_v4_charger_profile`, now for every charger.
+    """Per charger and source the entities that fit its make: what the old page showed from `sensor.hesc_v4_charger_profile`, now for every charger.
     Those on the device of the charger itself first. Never one of the other charger, one that cannot be chosen (sources.check), or a setting of the installer."""
     from .config_flow import _KEY_FIELD
     from .profile import charger_profile
@@ -233,7 +232,7 @@ def _apply_brand(hass: HomeAssistant, template: dict[str, Any], brand: str, othe
     """The brand's values and the entities of this charger only: (values, the profile limited to it).
 
     An entity of another charger device, or one the other charger uses, is never filled in nor offered
-    (decision 07-11 22:59: "laadpaal 1 en 2 nooit door elkaar")."""
+    (chargers 1 and 2 are never mixed up)."""
     import dataclasses
 
     from .config_flow import _KEY_FIELD, apply_charger_type
@@ -308,7 +307,7 @@ def build(hass: HomeAssistant, answers: dict[str, Any], current: Any = None,
         own = answers.get("add") in ("own", "charger")
         new_chargers = [model.CHARGER2] if own else []
         if answers.get("add") == "charger":
-            # 08-11 (decision 08:50): EV2 shares charger 1 and gets its own charger 2; no new car
+            # EV2 shares charger 1 and gets its own charger 2; no new car
             if model.EV2 not in cars or model.CHARGER2 in chargers:
                 errors["add"] = "no_shared_car"
             new_cars = []
@@ -364,7 +363,7 @@ def build(hass: HomeAssistant, answers: dict[str, Any], current: Any = None,
                 val = val.strip()
             if val not in (None, ""):
                 vals[key] = val
-        # never one entity for both chargers (decision 07-11 22:59)
+        # never one entity for both chargers
         from .config_flow import _KEY_FIELD
 
         for conf in _KEY_FIELD.values():
@@ -375,12 +374,12 @@ def build(hass: HomeAssistant, answers: dict[str, Any], current: Any = None,
                 errors[f"chargers.{ch}.{key}"] = "required"
         cur = str(vals.get(CONF_CHARGER_CURRENT) or "")
         if cur and safety.is_installer_setting(cur):
-            errors[f"chargers.{ch}.{CONF_CHARGER_CURRENT}"] = "installer_setting"  # hard rule 30-10
+            errors[f"chargers.{ch}.{CONF_CHARGER_CURRENT}"] = "installer_setting"  # hard rule
         chargers[ch] = vals
         mx = _int(a.get("max_a"), 16)
         if not 6 <= mx <= 32:
             errors[f"chargers.{ch}.max_a"] = "required"
-        if mx == 16:  # "weet ik niet": read from the charger when it reports its maximum
+        if mx == 16:  # "don't know": read from the charger when it reports its maximum
             mx = installer_max(hass, vals.get(CONF_CHARGER_CURRENT))
         first.setdefault(ch, {})["charger_max_a"] = mx
 
@@ -392,7 +391,7 @@ def build(hass: HomeAssistant, answers: dict[str, Any], current: Any = None,
         car = cars[ev]
         if "soc" in a:
             soc = str(a.get("soc") or "").strip()  # given; empty = none, HESC estimates it
-        else:  # the panel skipped the screen: exactly one found is taken (decision 01-11 nr 7)
+        else:  # the panel skipped the screen: exactly one found is taken
             from .config_flow import ev_soc_candidates
 
             left = ev_soc_candidates(hass, used)
@@ -417,7 +416,7 @@ def build(hass: HomeAssistant, answers: dict[str, Any], current: Any = None,
         first.setdefault(ev, {})["colour"] = colour
         cap = _float(a.get("capacity"))
         if cap is None or not 10 <= cap <= 150:
-            errors[f"cars.{ev}.capacity"] = "capacity_invalid"  # 01-11 11:50: the user fills it in
+            errors[f"cars.{ev}.capacity"] = "capacity_invalid"  # The user fills it in
         else:
             first.setdefault(ev, {})["ev_battery_kwh"] = cap
 
@@ -466,7 +465,7 @@ def _sources(hass: HomeAssistant, answers: dict[str, Any], shared: dict[str, Any
         given = str(src.get(CONF_PV_POWER) or "").strip()
         if given:
             shared[CONF_PV_POWER] = given
-            # 11-11-2026: a solar sensor chosen here wins over HPVC's (HPVC may see only part of the panels);
+            # A solar sensor chosen here wins over HPVC's (HPVC may see only part of the panels);
             # HPVC's sources only stay when HESC would otherwise miss the grid power
             if str(src.get(CONF_GRID_POWER) or "").strip() or len(grid_choices(hass)) == 1:
                 shared[CONF_USE_HPVC_SOURCES] = False
@@ -482,7 +481,7 @@ def _sources(hass: HomeAssistant, answers: dict[str, Any], shared: dict[str, Any
         if fc and hass.states.get(str(fc)) is None:  # a suggestion that is not there: no forecast (level C)
             for key in (CONF_FORECAST_NOW, CONF_FORECAST_30M):
                 shared.pop(key, None)
-        # HPVC: only asked when found (decision 01-11 nr 9); its entities are filled in by HESC
+        # HPVC: only asked when found; its entities are filled in by HESC
         if not shared.get(CONF_STANDALONE):
             shared[CONF_STANDALONE] = not bool(answers.get("hpvc", True))
     given = str(src.get(CONF_GRID_POWER) or "").strip()
@@ -584,7 +583,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
             connection.send_result(msg["id"], {"ok": False, "errors": {"add": "two_cars_already"}})
             return
         answers = dict(msg["answers"])
-        if msg["add_charger"]:  # 08-11: charger 2 for EV2, that shares charger 1 now
+        if msg["add_charger"]:  # Charger 2 for EV2, that shares charger 1 now
             answers["add"] = "charger"
         adding = msg["add_car"] or msg["add_charger"]
         nested, errors = build(hass, answers, current if adding else None, _colours(hass, e))
@@ -621,7 +620,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
         if error is not None:
             connection.send_result(msg["id"], {"ok": False, "error": error})
             return
-        # 08-11: no reload - the logic reads its settings from the entry every round
+        # No reload - the logic reads its settings from the entry every round
         await async_store_live(hass, e, model.apply(current, {key: eid}, msg["car"]))
         connection.send_result(msg["id"], {"ok": True, "key": key})
 
@@ -631,7 +630,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
                                       vol.Optional("car", default=model.EV1): vol.In(model.EVS)})
     @websocket_api.async_response
     async def ws_value(hass: HomeAssistant, connection: Any, msg: dict[str, Any]) -> None:
-        """08-11: a charger's value list: `charger_eco_value` (the modes that charge on
+        """A charger's value list: `charger_eco_value` (the modes that charge on
         the sun) or `ev_disconnected_values` (the states of the status sensor that mean "no car"). `value`:
         a list or a comma-separated text. Result {"ok": true, "key", "value"} or {"ok": false, "error":
         unknown_value | empty | unknown_car}. No reload."""
@@ -655,7 +654,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
                                       vol.Optional("days", default=14): vol.All(int, vol.Range(min=1, max=60))})
     @websocket_api.async_response
     async def ws_values_seen(hass: HomeAssistant, connection: Any, msg: dict[str, Any]) -> None:
-        """08-11: the states an entity had (the recorder, last `days` days, most recent
+        """The states an entity had (the recorder, last `days` days, most recent
         first) plus its `options` and the values the charger table knows, for the "no car" ticks."""
         connection.send_result(msg["id"], await sources.async_values_seen(hass, msg["entity_id"], msg["days"]))
 
@@ -664,7 +663,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
                                       vol.Optional("check_only", default=False): bool})
     @websocket_api.async_response
     async def ws_remove_car(hass: HomeAssistant, connection: Any, msg: dict[str, Any]) -> None:
-        """08-11: remove a car (only EV2) and its own charger. `check_only`: only the consequences."""
+        """Remove a car (only EV2) and its own charger. `check_only`: only the consequences."""
         e = entry()
         if e is None:
             connection.send_error(msg["id"], "not_set_up", "EV-Control Pro is not installed")
@@ -676,7 +675,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
                                       vol.Optional("check_only", default=False): bool})
     @websocket_api.async_response
     async def ws_remove_charger(hass: HomeAssistant, connection: Any, msg: dict[str, Any]) -> None:
-        """08-11: remove a charger (only charger 2); its car moves to charger 1 (they share it)."""
+        """Remove a charger (only charger 2); its car moves to charger 1 (they share it)."""
         e = entry()
         if e is None:
             connection.send_error(msg["id"], "not_set_up", "EV-Control Pro is not installed")
@@ -689,7 +688,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
                                       vol.Required("value"): vol.Any(bool, str), vol.Optional("restore"): dict})
     @websocket_api.async_response
     async def ws_choice(hass: HomeAssistant, connection: Any, msg: dict[str, Any]) -> None:
-        """1.2.0: a choice of the installation that is no sensor: `no_solar`, `grid_export_positive` or
+        """A choice of the installation that is no sensor: `no_solar`, `grid_export_positive` or
         `forecast_attribute` (sources.apply_choice). Result {"ok": true, "key", "was"} or {"ok": false, "error":
         unknown_value}. `was`: what the choice took away; give it back as `restore` to undo it. No reload."""
         e = entry()

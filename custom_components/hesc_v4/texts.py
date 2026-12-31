@@ -1,4 +1,4 @@
-"""Dutch and German for the texts HESC makes itself (since 3.1.0).
+"""Dutch and German for the texts HESC makes itself.
 
 HESC's logic keeps working in English: the status sensors, the history and every comparison in
 HESC and in a user's own automations stay exactly as they were. Only what a person reads is
@@ -10,7 +10,7 @@ translated:
 
 A text is cut into parts at " · " and every part is looked up in RULES (a whole-part match).
 A part without a rule stays English, so a new or unknown text is never lost, only untranslated
-(tests/test_texts.py lists every text the scenarios produce and checks each has a translation).
+(Every text the control can produce needs a translation here.)
 Day names before a date or time ("Sat 31-10", "Tue 07:00") and decimal points follow the language.
 """
 from __future__ import annotations
@@ -64,7 +64,7 @@ _R: list[tuple[str, str, str]] = [
     (r"Night", "Nacht", "Nacht"),
     (r"No EV connected", "Geen auto aangesloten", "Kein Auto angeschlossen"),
     (r"Charger not in solar mode", "Laadpaal niet in zonnestand", "Wallbox nicht im Solarmodus"),
-    # BUG-2026-11-24: HESC switches the solar mode itself (kickstart.py release, charger_order.py)
+    # HESC switches the solar mode itself (kickstart.py release, charger_order.py)
     (r"Solar release: charging on sun", "Zonneladen vrijgegeven: laadt op zon", "Solarladen freigegeben: lädt mit Sonne"),
     (r"Solar release: solar mode on, then the charger on", "Zonneladen vrijgegeven: eerst de zonnestand aan, dan de laadpaal aan",
      "Solarladen freigegeben: erst den Solarmodus an, dann die Wallbox an"),
@@ -253,7 +253,7 @@ _R: list[tuple[str, str, str]] = [
      "Schau bitte nach der Wallbox."),
     (r"EV-Control Pro P(\d) · (EV goal not confirmed|EV goal missed|Charger refuses to start|Charger fault|Charger does not pause|"
      r"Charger does not resume|EV charges outside the plan|EV charges on an estimated battery level|Charger solar mode does not switch)", "EV-Control Pro P{1} · {t2}", "EV-Control Pro P{1} · {t2}"),
-    # 13-11-2026 (charger_guard.py): a pause or resume that does not work; the push goes out at once
+    # A pause or resume that does not work; the push goes out at once
     (r"Charger does not pause", "Laadpaal pauzeert niet", "Wallbox pausiert nicht"),
     (r"Charger does not resume", "Laadpaal hervat niet", "Wallbox setzt das Laden nicht fort"),
     (r"EV-Control Pro asked the charger to pause (\S+) times but it still charges (\S+) W \(status: (.+)\)\. "
@@ -271,9 +271,9 @@ _R: list[tuple[str, str, str]] = [
     (r"EV goal not confirmed", "Doel niet bevestigd", "Ziel nicht bestätigt"),
     (r"EV goal missed", "Doel niet gehaald", "Ziel verfehlt"),
     (r"Charger refuses to start", "Laadpaal weigert te starten", "Wallbox verweigert den Start"),
-    # BUG-2026-11-24: the charger charges outside the plan
+    # The charger charges outside the plan
     (r"EV charges outside the plan", "Auto laadt buiten het plan", "Auto lädt außerhalb des Plans"),
-    # 19-12-2026: the battery sensor is out of reach: the session charges at most what was needed + 10 %
+    # The battery sensor is out of reach: the session charges at most what was needed + 10 %
     (r"EV charges on an estimated battery level", "Auto laadt op een geschat accuniveau", "Auto lädt mit einem geschätzten Akkustand"),
     (r"EV-Control Pro charges on an estimated battery level and stops: (\S+) kWh charged, (\S+) kWh needed\.",
      "EV-Control Pro laadt op een geschat accuniveau en stopt: {1} kWh geladen, {2} kWh nodig.",
@@ -292,15 +292,15 @@ _R: list[tuple[str, str, str]] = [
      "EV-Control Pro pauzeert hem niet. Kijk even bij de laadpaal en de auto.",
      "Die Wallbox lädt {1} W aus dem Netz außerhalb des Plans (nicht von Hand, nicht im Solarmodus). Kein Plan hält sie an: "
      "EV-Control Pro pausiert sie nicht. Schau bitte nach der Wallbox und dem Auto."),
-    # v4 step 3: two cars on one charger, reminder at the cable swap time (decision 32)
+    # two cars on one charger, reminder at the cable swap time
     (r"Move the cable", "Kabel omzetten", "Kabel umstecken"),
     (r"Time to move the cable to (.+)\.", "Tijd om de kabel om te zetten naar {1}.", "Zeit, das Kabel auf {1} umzustecken."),
-    # v4 step 6: "car not plugged in" reminder per car (decisions 27, 33)
+    # "car not plugged in" reminder per car
     (r"Plug in the car", "Auto aansluiten", "Auto anschließen"),
     (r"Don't forget to plug in (.+): there is a charge plan for (\d\d:\d\d) on (\d\d-\d\d)\.",
      "Vergeet de {1} niet aan te sluiten: er staat een laadplan voor {2} op {3}.",
      "Vergiss nicht, {1} anzuschließen: es gibt einen Ladeplan für {2} am {3}."),
-    # v4 08-11: the advice summary (Expert > Advice) and the costs export line
+    # The advice summary (Expert > Advice) and the costs export line
     (r"Collecting data: (\d+) of (\d+) solar sessions, (\d+) of (\d+) days",
      "Gegevens verzamelen: {1} van {2} zonnesessies, {3} van {4} dagen",
      "Daten sammeln: {1} von {2} Solarsitzungen, {3} von {4} Tagen"),
@@ -320,7 +320,7 @@ _R: list[tuple[str, str, str]] = [
     (r"(\d+) days, 1 month", "{1} dagen, 1 maand", "{1} Tage, 1 Monat"),
     (r"(\d+) days, (\d+) months", "{1} dagen, {2} maanden", "{1} Tage, {2} Monate"),
     (r"in (\S+): (\S+) and (\S+)", "in {1}: {2} en {3}", "in {1}: {2} und {3}"),
-    # v4 08-11: after a Home Assistant restart HESC controls the car according to the plan again
+    # After a Home Assistant restart HESC controls the car according to the plan again
     (r"EV-Control Pro controls the charger again", "EV-Control Pro regelt de laadpaal weer", "EV-Control Pro steuert die Wallbox wieder"),
     (r"Home Assistant restarted", "Home Assistant is herstart", "Home Assistant wurde neu gestartet"),
     (r"EV-Control Pro controls (.+) according to the plan again \(next charging moment (\d\d:\d\d)\)\.",
@@ -369,7 +369,7 @@ _R: list[tuple[str, str, str]] = [
     (r"EV (\S+)% → (\S+)% by (\S+ \S+ \S+)", "Auto {1}% → {2}% om {3}", "Auto {1}% → {2}% bis {3}"),
     (r"grid (\S+ \S+)", "net {1}", "Netz {1}"),
     (r"Charging on sun", "Laadt op zon", "Lädt mit Sonne"),
-    # ---- the report's advice (advisor.py, advice.py), 18-12-2026 ----
+    # ---- the report's advice (advisor.py, advice.py) ----
     (r"Start and hold threshold", "Start- en vasthouddrempel", "Start- und Haltegrenze"),
     (r"Wait for the charger to start", "Wachten tot de laadpaal start", "Warten, bis die Wallbox startet"),
     (r"Releases without charging", "Vrijgaven zonder laden", "Freigaben ohne Laden"),

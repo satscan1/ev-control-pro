@@ -1,9 +1,9 @@
-"""Switch between HESC v3 and v4 without losing anything (decision 11-11-2026, RC1).
+"""Switch between HESC v3 and v4 without losing anything.
 
-HACS installs v4 next to v3 (other domain, other folder), so both could run and both could steer the
+The Marketplace installs v4 next to v3 (other domain, other folder), so both could run and both could steer the
 charger. Only one may be active:
 * after "take over from v3" v4 pauses v3 (its config entry disabled by the user; nothing removed);
-* `hesc_v4/setup/back_to_v3` (Expert) turns v3 on again and pauses v4. In HACS the user then picks a
+* `hesc_v4/setup/back_to_v3` (Expert) turns v3 on again and pauses v4. In the Marketplace the user then picks a
   v3.x version if v3's files are gone.
 """
 

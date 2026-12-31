@@ -1,11 +1,11 @@
-"""Hard rule (decision 30-10-2026 21:54: "HARD NOOIT"): HESC never writes installer or house settings.
+"""Hard rule: HESC never writes installer or house settings.
 
 HESC only sets the normal charging current (never above the maximum the charger reports) and the
 charger's own mode/switch controls chosen in the setup screen. Settings that belong to the installer
 or the house connection are never written, whatever the logic or a setup choice asks:
 Wallbox "Power Boost" / ICP max current, go-e absolute maximum (ama), Easee circuit/charger maximum,
 Zaptec installation maximum, Zappi supply grid limit, fuse/breaker/main-connection values.
-Background: desk study of charging power and charger limits (30-10-2026).
+
 """
 
 from __future__ import annotations

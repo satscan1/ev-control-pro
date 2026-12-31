@@ -18,7 +18,7 @@ async def async_setup_entry(
 ) -> None:
     c = entry.runtime_data
     async_add_entities(PlanText(c, s, ev) for s in SETTINGS if s.kind == "text" for ev in per_car(c, s.key))
-    async_add_entities([EvNameText(c, ev) for ev in c.ev_ids()])  # v4: one per car
+    async_add_entities([EvNameText(c, ev) for ev in c.ev_ids()])  # One per car
 
 
 class PlanText(PlanSettingEntity, TextEntity):
@@ -42,7 +42,7 @@ class PlanText(PlanSettingEntity, TextEntity):
 
 
 class EvNameText(HescEntity, TextEntity):
-    """v4: the car's shown name (decision 9: EV1 starts as the car's name in HA, can be changed).
+    """The car's shown name.
     Kept in the config entry with the car (model.EV_NAME); the entity id keeps ev1 (text.hesc_v4_ev1_car_name)."""
 
     _attr_native_min = 1

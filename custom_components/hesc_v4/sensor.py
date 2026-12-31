@@ -103,11 +103,11 @@ STATUS_SENSORS: tuple[tuple[str, str], ...] = (
     ("report_generated", "input_text.hesc_report_generated"),
 )
 
-# 3.1.0: status texts people read; they get the attributes `nl` and `de` (texts.py)
+# Status texts people read; they get the attributes `nl` and `de` (texts.py)
 TRANSLATED = frozenset({
     "input_text.hesc_state", "input_text.hesc_reason", "input_text.hesc_last_action", "input_text.hesc_plan_status",
     "input_text.hesc_kick_status", "input_text.hesc_current_status",
-    # v4 08-11 (beta.1 nr 9): the advice summary and the costs export line are status texts too
+    # the advice summary and the costs export line are status texts too
     "input_text.hesc_advice", "input_text.hesc_costs_export_info",
 })
 
@@ -122,17 +122,17 @@ COMPUTED: tuple[tuple[str, str], ...] = (
     ("ev_battery_level", "sensor.hesc_ev_soc"),  # battery level with fallbacks
     ("notice", "sensor.hesc_notice"),
     ("charging_costs", "sensor.hesc_charging_costs"),
-    ("coming_week", "sensor.hesc_coming_week"),  # v4 step 4: next ready-by time + the coming week per car
-    ("charge_power", "sensor.hesc_charge_power"),  # v4 step 4D: charging power the plan reckons with
+    ("coming_week", "sensor.hesc_coming_week"),  # next ready-by time + the coming week per car
+    ("charge_power", "sensor.hesc_charge_power"),  # D: charging power the plan reckons with
     # v2's dashboard template sensors
     ("solar_still_to_come_today", "sensor.hesc_solar_still_to_come_today"),
     ("notification_phones", "sensor.hesc_notification_phones"),
     ("charger_profile", "sensor.hesc_charger_profile"),
     ("setup", "sensor.hesc_setup"),
-    ("car_setup", "sensor.hesc_car_setup"),  # v4 08-11: the sources of each car and its charger (EV2 too)
+    ("car_setup", "sensor.hesc_car_setup"),  # The sources of each car and its charger (EV2 too)
     ("compare", "sensor.hesc_compare"),  # v3 only: differences with v2 today
     ("advice_threshold", "sensor.hesc_advice_threshold"),
-    ("phase_advice", "sensor.hesc_phase_advice"),  # rc3: phase advice (v3 only)
+    ("phase_advice", "sensor.hesc_phase_advice"),  # Phase advice (v3 only)
     ("diag_pv_power", "sensor.hesc_diag_pv_power"),
     ("diag_ev_power", "sensor.hesc_diag_ev_power"),
     ("diag_forecast_power", "sensor.hesc_diag_forecast_power"),
@@ -156,7 +156,7 @@ async def async_setup_entry(
 ) -> None:
     coordinator = entry.runtime_data
     c = coordinator
-    async_add_entities([  # v4: a car's sensors once per car (model.EV_ENTITY_KEYS)
+    async_add_entities([  # A car's sensors once per car (model.EV_ENTITY_KEYS)
         *(HescSensor(c, d, ev) for d in SENSORS for ev in per_car(c, d.key)),
         *(StatusSensor(c, key, helper, ev) for key, helper in STATUS_SENSORS for ev in per_car(c, key)),
         *(ComputedSensor(c, key, v2_id, ev) for key, v2_id in COMPUTED for ev in per_car(c, key)),
@@ -185,7 +185,7 @@ class ComputedSensor(HescEntity, SensorEntity):
                 self._attr_device_class = dclass
             if sclass is not None:
                 self._attr_state_class = sclass
-        if key == "phase_advice":  # rc3: translated stages
+        if key == "phase_advice":  # Translated stages
             from .phase_advice import STAGES
 
             self._attr_device_class = SensorDeviceClass.ENUM
@@ -238,7 +238,7 @@ class ComputedSensor(HescEntity, SensorEntity):
         if st is None:
             return None
         out = {k: v for k, v in st["attributes"].items() if k not in ("friendly_name", "icon", "unit_of_measurement")}
-        if self._key == "notice":  # 3.1.0: the notice line in Dutch and German too
+        if self._key == "notice":  # the notice line in Dutch and German too
             out.update(texts.translated(st["state"] if st["state"] != "none" else None))
         return out
 
@@ -247,7 +247,7 @@ class StatusSensor(HescEntity, RestoreEntity, SensorEntity):
     """A status text of the v2 logic, as v3 computes it (never written to v2's helpers).
 
     Restored after a restart, like v2's input_text helpers, so the logic finds its last
-    action again (v2 10-10-2026: do not log it again with a new time).
+    action again (as v2: do not log it again with a new time).
     """
 
     def __init__(self, coordinator: HescCoordinator, key: str, helper: str, ev: str = "ev1") -> None:
@@ -274,7 +274,7 @@ class StatusSensor(HescEntity, RestoreEntity, SensorEntity):
                 ctx = self.coordinator.context or {}
             out["release_state"] = ctx.get("state")
         if self._helper in TRANSLATED:
-            # 3.1.0: the same text in Dutch and German for the dashboard in that language
+            # The same text in Dutch and German for the dashboard in that language
             out.update(texts.translated(self.native_value))
         return out or None
 
@@ -288,12 +288,12 @@ class HescSensor(HescEntity, SensorEntity):
 
     @property
     def native_value(self) -> Any:
-        inputs = self.coordinator.car_inputs(self._ev)  # v4: what this car's charger reports
+        inputs = self.coordinator.car_inputs(self._ev)  # What this car's charger reports
         return None if inputs is None else self.entity_description.value(inputs)
 
 
 class SummarySensor(HescEntity, SensorEntity):
-    """Since 3.0.0: one line for a phone widget or the Apple Watch (see summary())."""
+    """One line for a phone widget or the Apple Watch (see summary())."""
 
     def __init__(self, coordinator: HescCoordinator, ev: str = "ev1") -> None:
         super().__init__(coordinator, "summary", ev)
@@ -310,8 +310,8 @@ class SummarySensor(HescEntity, SensorEntity):
 
     @property
     def native_value(self) -> str | None:
-        # 3.1.0: a phone widget shows this line as it is, so it comes in Home Assistant's language;
-        # v4: with the car's name first (phone.named)
+        # A phone widget shows this line as it is, so it comes in Home Assistant's language;
+        # With the car's name first (phone.named)
         line = texts.translate(self._calc()[0], self.hass.config.language if self.hass else None)
         return named(line, model.ev_name(self.coordinator.nested, self._ev))
 
@@ -320,7 +320,7 @@ class SummarySensor(HescEntity, SensorEntity):
         return {**self._calc()[1], "car_name": model.ev_name(self.coordinator.nested, self._ev)}
 
 
-# 4.1.0 (21-11-2026): shared EMS values live in ems.py. Wrapped here so the setup above stays untouched.
+# Shared EMS values live in ems.py. Wrapped here so the setup above stays untouched.
 from . import ems as _ems  # noqa: E402
 from . import contract_store as _cs  # noqa: E402
 

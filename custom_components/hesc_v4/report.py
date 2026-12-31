@@ -5,7 +5,7 @@ and lets one request through per minute), "Build HESC report (HTML)" (history fi
 + engine runtime + advice -> report.html and the small launcher page open.html) and "Mark ready"
 (sets "report ready" and the generation time once report.html is written). The report runs
 outside the evaluation cycle and switches nothing. Proven byte-identical to the original nodes on
-random cases (`tests/integration/test_report_parity.py`).
+random cases.
 
 JavaScript semantics are kept on purpose: loose `+`, `<`, `>=` (string concatenation and string
 comparison when the history holds texts), Number(), Math.round, toFixed, String(number), JS
@@ -375,7 +375,7 @@ _CSS2 = (':root{color-scheme:dark;--bg:#0a121a;--card:#15222e;--tx:#f2f5f8;--mut
 _CAR_CSS = ('h3.car{font-size:15px;margin:16px 0 8px}h3.car:first-of-type{margin-top:0}#charges .sub{margin:8px 0}#charges details.compact{margin-top:10px}#plan .box,#plan .sub{margin-top:10px}'
             'td .d{white-space:nowrap}@media (max-width:640px){#car td,#plan td,#charges td,#car th,#plan th,#charges th{padding:6px 5px;white-space:normal}#plan .box,#charges .box{padding:10px}}')
 
-# The button "Terug naar Home Assistant" (24-12-2026): the code of Batterijplan Pro's report, with our address. Only different: without a page
+# The button "Terug naar Home Assistant": works as in Batterijplan Pro's report, with our address: without a page
 # before it, it goes to the board of EV-Control Pro instead of the start page. The downloaded file has no such button.
 _BACK_CSS = (
     "button{background:#0e7490;color:#fff;border:0;border-radius:8px;padding:9px 14px;font-weight:600;cursor:pointer}.btns{display:flex;gap:8px;flex-wrap:wrap}"
@@ -387,8 +387,8 @@ _BACK_SCRIPT = (
     "k.addEventListener('click',function(){if(window.opener&&!window.opener.closed){window.close();}"
     "var r=document.referrer;location.href=(r&&r.indexOf(location.origin)===0)?r:'/hesc-v4';});})();"
 )
-# The report remembers, per browser and only there (localStorage), the part you looked at last, and opens there next time (24-12-2026): the code of
-# Batterijplan Pro's report, with a name of our own for the storage. Our parts are a <section id>, theirs an <h2 id>; we have no fold "Voor ondersteuning".
+# The report remembers, per browser and only there (localStorage), the part you looked at last, and opens there next time, as
+# Batterijplan Pro's report does, with a name of our own for the storage. The parts are a <section id>.
 _PART_SCRIPT = (
     "(function(){var K='hesc_v4_rapport_onderdeel',L=null;"
     "function bewaar(id){try{localStorage.setItem(K,id);}catch(e){}}"
@@ -407,7 +407,7 @@ _SET_IDS = ['input_boolean.hesc_enabled', 'input_boolean.hesc_shadow_mode', 'inp
 _BINS = [(0, 50, '< 50%'), (50, 80, '50–80%'), (80, 100, '80–100%'), (100, 120, '100–120%'), (120, 150, '120–150%'), (150, 1e9, '> 150%')]
 _CHIP = {'advice': '<span class="chip adv">advice</span>', 'ok': '<span class="chip ok">fits</span>',
          'waiting': '<span class="chip wait">collecting data</span>', 'info': '<span class="chip wait">good to know</span>'}
-# 24-12-2026: the car first (report_car.PARTS), then what was there already: the sun, the sources, the events, the settings and the runtime
+# The car first (report_car.PARTS), then what was there already: the sun, the sources, the events, the settings and the runtime
 _NAV = [*report_car.PARTS, ('summary', 'Status'), ('live', 'Sun and grid now'), ('advice', 'Advice'), ('accuracy', 'Accuracy'), ('days', 'Days'),
         ('sessions', 'Solar sessions and releases'), ('sources', 'Sources'), ('events', 'Events'), ('settings', 'Settings'), ('runtime', 'Runtime')]
 _SUN_PARTS = ('advice', 'accuracy', 'days', 'sessions', 'sources')  # not there without solar panels
@@ -478,7 +478,7 @@ def build(S: dict[str, Any] | None, runtime: dict[str, Any] | None, advice: dict
     T = _tr(lang)  # report language; English is v2's text unchanged
 
     def ENG(v: Any) -> Any:
-        """18-12-2026: the sentences the engine writes (state, reason, advice, events) in the report language (texts.py rules); no rule: stays English."""
+        """The sentences the engine writes (state, reason, advice, events) in the report language (texts.py rules); no rule: stays English."""
         if not isinstance(v, str) or _lang_code(lang) == "en":
             return v
         out = TEXTS[_lang_code(lang)].get(v) or _translate_engine(v, lang) or v
