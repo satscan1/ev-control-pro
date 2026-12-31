@@ -1,6 +1,4 @@
-"""Learn the charging power per car (v4 step 4D).
-
-Decision 30-10-2026 21:52 ("ik zou ook leren doen, optie 2") and 31-10 17:25 (points 3 and 4):
+"""Learn the charging power per car:
 the power the plan reckons with is not asked but learned. HESC starts with a safe estimate and replaces
 it with what it measures while charging from the grid; in Expert it can be set by hand. The number is
 only an estimate of the charging time (when the plan starts), never a safety limit.
@@ -11,7 +9,7 @@ only an estimate of the charging time (when the plan starts), never a safety lim
   nearly full) does not pull it off. A session still running counts once it lasted a quarter, so the
   plan can already adjust the same night.
 * The **first estimate**, before any session, comes from the house connection and the charger's
-  maximum (decision 30-10 22:02 a): phases x the lowest of 16 A, the charger's maximum and the
+  maximum: phases x the lowest of 16 A, the charger's maximum and the
   connection's current x 230 V. Without a house connection: none (the plan keeps its setting, as v3).
 
 Pure functions on a plain dict, shared by the simulator and the integration.
@@ -120,11 +118,11 @@ def _when(v: Any) -> datetime | None:
         return None
 
 
-# ---- v4 step 4E: a car without a battery-level sensor (decision 31-10-2026 01:10) -------------
+# ---- E: a car without a battery-level sensor -------------
 # HESC lets it charge until the car stops by itself and estimates how much it needs from earlier
 # charges: the kWh of the last 5 plug-ins that ended with the car full (it stopped by itself while
 # HESC charged it). Expert: "kWh per charge" by hand. The very first time, with nothing learned and
-# nothing set: half the battery (decision 31-10-2026 ± 18:30, "Halve accu").
+# nothing set: half the battery.
 NO_SOC_ENTITY: Final = "sensor.hesc_v4_internal_no_soc"  # what the plan still has to charge (need_kwh)
 SOC_ENTERED_ENTITY: Final = "sensor.hesc_v4_internal_soc_entered"  # the battery level entered by hand, + since
 EFF: Final = 0.9  # charging losses, as ev_soc.py
@@ -185,7 +183,7 @@ def no_soc_need(state: dict[str, Any], set_kwh: Any, battery_kwh: Any) -> tuple[
 
 def entered_soc(entry: dict[str, Any] | None, plug_kwh: float, battery_kwh: Any) -> float | None:
     """The battery level entered by hand at kWh `entry["kwh"]` of this plug-in, plus what was charged
-    since (decision 31-10-2026 18:53/18:55: "accustand nu" on the phone, for a car without a sensor)."""
+    since (the battery level typed in on the phone, for a car without a sensor)."""
     if not entry or not _num(entry.get("soc")) or not _num(battery_kwh) or float(battery_kwh) <= 0:
         return None
     added = max(float(plug_kwh) - float(entry.get("kwh") or 0), 0.0) * EFF / float(battery_kwh) * 100

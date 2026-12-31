@@ -1,4 +1,4 @@
-"""Phase advice (since rc3).
+"""Phase advice.
 
 Some chargers need enough surplus on EVERY phase before they start (Wallbox Eco: 480 W per phase,
 rule from practice; Easee: 6 A per phase). When the sun is spread unevenly over the phases
@@ -155,7 +155,7 @@ class PhaseStats:
                 day.ok_min += m
             elif total >= max(3 * need, spec.start_3p):
                 day.blocked_min += m
-                for i in range(3):  # W1 (11-11-2026): which phase(s) fell short
+                for i in range(3):  # W1: which phase(s) fell short
                     if surplus_w[i] < need:
                         day.low_min[i] += m
 
@@ -212,7 +212,7 @@ def advice(stats: PhaseStats, today: date, latitude: float, spec: StartSpec, *,
     attrs.update({"usable_days": len(usable), "top_days": len(top),
                   "share_phase_1": share[0], "share_phase_2": share[1], "share_phase_3": share[2],
                   "weakest_phase": weakest,
-                  # W1 (11-11-2026): a spread within EVEN_POINTS percent points is "even": no conclusion, no advice
+                  # W1: a spread within EVEN_POINTS percent points is "even": no conclusion, no advice
                   "even": bool(usable) and max(share) - min(share) <= EVEN_POINTS})
 
     def per_day(ds: list[Day], key: str) -> float | None:

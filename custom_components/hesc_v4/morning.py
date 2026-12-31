@@ -2,10 +2,10 @@
 
 Line-by-line ports of v2.0.0's Node-RED function nodes "Morning summary: when" (every minute) and
 "Morning summary (phone)" (with the history file as input). Proven identical to the original
-nodes on random cases (`tests/integration/test_morning_parity.py`).
+nodes on random cases.
 """
 from __future__ import annotations
-from . import contract_price as cp  # contract price (21-11-2026)
+from . import contract_price as cp  # contract price
 
 import json
 import math
@@ -156,7 +156,7 @@ def summary(S: dict[str, Any], history: str, now: int) -> tuple[list[str], str |
         plan = json.loads(p) if isinstance(p, str) else p
     except ValueError:
         pass
-    # 3.1.0: a plan that is off shows nothing of its old ready-by time and goal
+    # A plan that is off shows nothing of its old ready-by time and goal
     if isinstance(plan, dict) and _truthy(plan.get("deadline_text")) and _truthy(plan.get("active")):
         line = "Plan " + _s(plan["deadline_text"]) + " → " + _s(plan.get("goal", UNDEFINED)) + " %"
         need, grid = plan.get("need_kwh"), plan.get("grid_kwh_needed")
@@ -191,9 +191,9 @@ def summary(S: dict[str, Any], history: str, now: int) -> tuple[list[str], str |
         mk = 0 if all_in else num("input_number.hesc_costs_markup", 0)
         vat = 0 if all_in else num("input_number.hesc_costs_vat", 0)
         grid_c = ((y[3] if _truthy(y[3]) else 0) + y[2] * mk) * (1 + vat / 100)
-        if len(y) > 5 and isinstance(y[5], (int, float)):  # 21-11-2026: the day was counted with the contract
+        if len(y) > 5 and isinstance(y[5], (int, float)):  # The day was counted with the contract
             grid_c = y[5]
-        # 25-11-2026: the sun's value from the energy contract (7th column), not a separate HESC setting
+        # The sun's value from the energy contract (7th column), not a separate HESC setting
         sunv = y[6] if len(y) > 6 and isinstance(y[6], (int, float)) else 0
         tot = y[1] + y[2]
         lines.append("Yesterday " + n1(tot) + " kWh · " + _round_s(100 * y[1] / tot) + " % sun · " + eur(grid_c + sunv))

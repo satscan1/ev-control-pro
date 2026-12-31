@@ -4,7 +4,7 @@ Line-by-line port of v2.0.0's template sensor "HESC charge plan" (`sensor.hesc_c
 state = ready-by time, attribute `plan` = the plan as JSON) and of "HESC expected charge
 cost" (`sensor.hesc_planned_cost`). Runs on Home Assistant's own date helpers, so the
 result is the same as v2's template. Proven against the original templates on random
-inputs (`tests/integration/test_plan_parity.py`).
+inputs (same outcome as v2 for the same input).
 """
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from homeassistant.util import dt as dt_util
 
 from .templatecompat import as_datetime, as_timestamp, forgiving_float, jinja_round, sort_by
 from . import fleet, learn, planning
-from . import contract_price as cp  # contract price (21-11-2026)
+from . import contract_price as cp  # contract price
 
 Getter = Callable[[str], "tuple[str, dict[str, Any]] | None"]
 WDS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
@@ -63,7 +63,7 @@ def _today_at(hhmm: str) -> datetime:
     return datetime.combine(today, t, today.tzinfo)
 
 
-# 21-12-2026: no charging is fixed on prices that are not there yet. The day prices come around 14:00 (13:00-15:00);
+# No charging is fixed on prices that are not there yet. The day prices come around 14:00 (13:00-15:00);
 # when the ready-by time lies after the last known price and there is still enough time left after they have come, the plan waits.
 PRICES_EXPECTED_AT = dtime(14, 0)
 PRICES_LATE_AFTER = timedelta(hours=3)  # after this the prices are late: no more waiting, plan as before
@@ -92,17 +92,17 @@ def waiting_for_prices(now: datetime, dl: datetime, last: Any, n: int) -> dateti
     return expected
 
 
-# since 3.0.0 (skip one day of the plan, e.g. a day off): one date on
+# skip one day of the plan, e.g. a day off): one date on
 # which the repeating plan does nothing; the plan itself stays as it is. Not in v2.
 SKIP_HELPER = "input_datetime.hesc_rep_skip"
 
 
 STANDARD = "standard"
-LEGACY_STANDARD = "Standard"  # 1.0.1: value before hassfest-valid lowercase key
+LEGACY_STANDARD = "Standard"  # value before hassfest-valid lowercase key
 
 
 def _day_own(get: Getter, day: str, what: str) -> str:
-    """v4 step 4A: a weekday's own time or goal of the rhythm, "" when it uses the standard."""
+    """A: a weekday's own time or goal of the rhythm, "" when it uses the standard."""
     v = _states(get, f"input_select.hesc_rep_{day.lower()}_{what}")
     return "" if v in (STANDARD, LEGACY_STANDARD, *_BAD) else v
 
@@ -110,7 +110,7 @@ def _day_own(get: Getter, day: str, what: str) -> str:
 def next_repeating(get: Getter, now: datetime, skip: str = "") -> datetime | None:
     """The next ready-by time of the repeating plan after `now` (its days and time only), leaving out
     the day `skip` (YYYY-MM-DD). v2 looks 8 days ahead; with a skipped day 15 are needed, which gives
-    the same result whenever nothing is skipped. v4 step 4A: a weekday may have its own time."""
+    the same result whenever nothing is skipped. A: a weekday may have its own time."""
     rb = _today_at(_states(get, "input_select.hesc_rep_time"))
     for i in range(15):
         d = rb + timedelta(days=i)
@@ -123,14 +123,12 @@ def next_repeating(get: Getter, now: datetime, skip: str = "") -> datetime | Non
 
 
 def repeating_goal(get: Getter, when: datetime) -> str:
-    """v4 step 4A: the goal of the rhythm on the day of `when` (its own goal, else the standard)."""
+    """A: the goal of the rhythm on the day of `when` (its own goal, else the standard)."""
     return _day_own(get, WDS[when.weekday()], "goal") or _states(get, "input_select.hesc_rep_goal")
 
 
 def deadline(get: Getter) -> tuple[datetime, str, str, bool, bool]:
-    """(ready-by time, source, chosen goal, one-off active, repeating active). Raises like the template.
-
-    v4 step 3 (decision 31): two cars on one charger - the car on it before the cable swap time is
+    """(ready-by time, source, chosen goal, one-off active, repeating active). Raises like the template.: two cars on one charger - the car on it before the cable swap time is
     ready by that time when its own ready-by time is later (fleet.ready_by)."""
     dl, src, goal, one_on, rep_on = _v4_deadline(get) if _v4_planning(get) is not None else _deadline(get)
     rb = fleet.ready_by(get)
@@ -140,14 +138,14 @@ def deadline(get: Getter) -> tuple[datetime, str, str, bool, bool]:
 
 
 def _v4_planning(get: Getter) -> dict[str, Any] | None:
-    """v4 step 4 (planning.py): the car's planning (only this time, calendar), None without it."""
+    """(planning.py): the car's planning (only this time, calendar), None without it."""
     st = get(planning.ENTITY)
     raw = (st[1] or {}).get("planning") if st else None
     return planning.clean(raw) if isinstance(raw, dict) else None
 
 
 def _v4_deadline(get: Getter) -> tuple[datetime, str, str, bool, bool]:
-    """v4 step 4: the next ready-by time from the rhythm, only this time and the calendar. With no
+    """the next ready-by time from the rhythm, only this time and the calendar. With no
     only-this-time and an empty calendar this is v3's repeating plan exactly."""
     now = dt_util.now()
     p = _v4_planning(get) or planning.empty()
@@ -217,11 +215,11 @@ def compute(get: Getter) -> dict[str, Any]:
     kw_car = kw
     if max_kw:
         kw = min(kw, max_kw)
-    g_kw = fleet.guard_kw(get)  # v4 part D: the comfort guard holds the current down right now
+    g_kw = fleet.guard_kw(get)  # the comfort guard holds the current down right now
     if g_kw:
         kw = min(kw, g_kw)
     need_kwh = max(goal - soc, 0) / 100 * cap if (soc >= 0 and cap > 10) else 0
-    if soc < 0:  # v4 step 4E: a car without a battery-level sensor (learn.no_soc_need)
+    if soc < 0:  # E: a car without a battery-level sensor (learn.no_soc_need)
         need_kwh = max(forgiving_float(_attr(get, learn.NO_SOC_ENTITY, "need_kwh"), 0), 0)
     pstart = forgiving_float(_states(get, "input_number.hesc_p_start"), 2000)
     phold = forgiving_float(_states(get, "input_number.hesc_p_hold"), 1500)
@@ -252,7 +250,7 @@ def compute(get: Getter) -> dict[str, Any]:
     grid_kwh = max(need_kwh - solar_kwh, 0)
     n = int(jinja_round(grid_kwh / (kw * 0.25), 0, "ceil")) if kw > 0 else 0
     if n > 0:
-        n += fleet.extra_quarters(get)  # v4: margin for the car after this one (fleet.py)
+        n += fleet.extra_quarters(get)  # Margin for the car after this one (fleet.py)
     a = _attr(get, "sensor.hesc_prices", "raw_today") or []
     b = _attr(get, "sensor.hesc_prices", "raw_tomorrow") or []
     items: list[dict[str, Any]] = []
@@ -261,7 +259,7 @@ def compute(get: Getter) -> dict[str, Any]:
         last = p["end"]
         pe = as_datetime(p["end"])
         if pe > now and pe <= dl and not (blocked and as_datetime(p["start"]).isoformat() in blocked):  # type: ignore[operator, union-attr]
-            v = cp.allin_or_raw(p["value"], p["start"])  # 21-11-2026: the contract price
+            v = cp.allin_or_raw(p["value"], p["start"])  # The contract price
             items.append({"start": p["start"], "end": p["end"], "value": v, "sort": v, "fc": False})
     fcs = _attr(get, "sensor.hesc_price_forecast", "forecast") or []
     pen = forgiving_float(_attr(get, "sensor.hesc_price_forecast", "penalty"), 0.02)
@@ -270,11 +268,11 @@ def compute(get: Getter) -> dict[str, Any]:
         pe = as_datetime(p["end"])
         if (last is None or as_datetime(p["start"]) >= as_datetime(last)) and pe > now and pe <= dl \
                 and not (blocked and as_datetime(p["start"]).isoformat() in blocked):  # type: ignore[operator, union-attr]
-            v = cp.allin_or_raw(p["value"], p["start"])  # 21-11-2026: the contract price
+            v = cp.allin_or_raw(p["value"], p["start"])  # The contract price
             items.append({"start": p["start"], "end": p["end"], "value": v, "sort": v + pen, "fc": True})
             fc_last = p["end"]
     wait = waiting_for_prices(now, dl, last, n)
-    if wait is not None:  # 21-12-2026: nothing is fixed until the new prices are there (no slot, no reminder)
+    if wait is not None:  # Nothing is fixed until the new prices are there (no slot, no reminder)
         items, fc_last = [], None
     pick = sort_by(sort_by(items, "sort")[:n], "start")
     pf = [as_datetime(p["start"]).isoformat() for p in pick if p["fc"]]  # type: ignore[union-attr]
@@ -320,7 +318,7 @@ def planned_cost(get: Getter, prev_state: str | None) -> tuple[str, dict[str, An
     """
     p = _plan_dict(get)
     if p.get("active") and not _states(get, "input_text.hesc_plan_status").startswith("EV already charging"):
-        allin = _is_on(get, "input_boolean.hesc_costs_all_in") or cp.ready()  # 21-11-2026: plan prices are all-in
+        allin = _is_on(get, "input_boolean.hesc_costs_all_in") or cp.ready()  # Plan prices are all-in
         mk = 0 if allin else forgiving_float(_states(get, "input_number.hesc_costs_markup"), 0)
         vat = 0 if allin else forgiving_float(_states(get, "input_number.hesc_costs_vat"), 0)
         g = forgiving_float(p.get("grid_kwh"), 0)

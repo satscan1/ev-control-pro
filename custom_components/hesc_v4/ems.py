@@ -1,16 +1,20 @@
-"""HESC 4.1.0 - sharing data within the SatScan EMS.
+"""HESC - sharing data within the SatScan EMS.
 
-Follows "Koppelstandaard SatScan apps v1.0" and the EMS Compute Unit Contract v1.1
-(Bouwspec HESC - koppeling v1.1). Off by default: only when the switch "Connect to EMS"
+Every shared value is a sensor with its name, unit, quality and time of measurement, so other apps can
+read it without knowing this app. Off by default: only when the switch "Connect to EMS"
 is on, HESC publishes three shared values, each with a health sensor:
 
   ems.ev.laadt            is the car charging (what HESC itself drives; paused = no)
   ems.ev.laadbehoefte     kWh still needed to reach the charge goal
   ems.ev.waarde_laden_nu  ct/kWh it costs if HESC does NOT charge this quarter
-  ems.ev.plan             the car's charge plan per quarter, next 24 hours (coordinator C-01, 23-11-2026)
-  ems.ev.laadprijs_dag    average all-in price per kWh charged today, ct/kWh (coordinator C-02/C-07, 23-11-2026)
-  ems.prijs.verwachting   all-in price per quarter, known plus HESC's forecast (coordinator C-03, 23-11-2026)
-  ems.ev.laadplan         the charge plan per quarter with the source of each part: net | thuisbatterij (experiment, 17-12-2026)
+  ems.ev.plan             the car's charge plan per quarter, next 24 hours (coordinator C-01)
+  ems.ev.laadprijs_dag    average all-in price per kWh charged today, ct/kWh (coordinator C-02/C-07)
+  ems.prijs.verwachting   all-in price per quarter, known plus HESC's forecast (coordinator C-03)
+  ems.ev.laadplan         the charge plan per quarter with the source of each part: net | thuisbatterij (experiment)
+  per car (share_car.py): ems.ev.auto_<a>, ems.ev.geschiedenis_<a>, ems.ev.plan_<a>, ems.ev.agenda_<a> (<a> = ev1, ev2)
+  ems.controle.ev_control_pro    "Check my installation" (check.py)
+  ems.rapport.ev_control_pro     the parts of the report as figures (share_report.py), made at most once an hour
+  ems.meldingen.ev_control_pro   the notices that are open now (share_meldingen.py)
 
 HESC only publishes here. It works directly with the other SatScan apps and needs no coordinating app.
 With the switch off there are no extra sensors and HESC works exactly as before.
@@ -20,8 +24,10 @@ This module only reads HESC's own entities (and, for ems.ev.laadplan, the shared
 from __future__ import annotations
 
 import json
+import logging
 import time
 from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 from homeassistant.components import persistent_notification
@@ -34,10 +40,17 @@ from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.util import dt as dt_util
 
 from . import auto_batterij as ab
+from . import check
 from . import contract_config as cc
 from . import ids as hesc_ids
-from .const import DOMAIN
+from . import share_car as sc
+from . import share_meldingen as sm
+from . import share_news as sn
+from . import share_report as sr
+from .const import DOMAIN, VERSION
 from .entity import device_info
+
+_LOGGER = logging.getLogger(__name__)
 
 OWNER = "hesc"
 # the other SatScan apps: they count as "another SatScan app is there" (owner of a shared value, or set up in Home Assistant)
@@ -47,6 +60,10 @@ CONTRACT = "1.1"
 CALC_VERSION = "4.1.0"
 TICK = timedelta(seconds=30)
 ASK_EVERY = timedelta(minutes=5)
+# a shared value goes out at once when there is news (share_news.py), else once in this time. The charge plan with its source
+# keeps its quarter of an hour: Batterijplan Pro does not use one that is older than 30 minutes.
+UNCHANGED = 6 * 3600
+UNCHANGED_TXT = "elke 6 uur, en direct bij een wijziging"
 BAD = ("unknown", "unavailable", "none", "", "nan")
 CARS = ("ev1", "ev2")
 QUARTER = 900
@@ -76,13 +93,13 @@ TEXT = {
     },
 }
 
-# key -> definition of one shared value (names follow the Bouwspec; cadence see README of ems)
+# key -> definition of one shared value (the names are the same in every SatScan app)
 SHARED: dict[str, dict[str, Any]] = {
     "laadt": {
         "ems": "ems.ev.laadt",
         "unit": "geen",
-        "cad": 300,
-        "cad_txt": "elke 5 minuten, en direct bij een wijziging",
+        "cad": UNCHANGED,
+        "cad_txt": UNCHANGED_TXT,
         "name": "EV-Control Pro EMS laadt",
         "about": "Laadt de auto nu? Volgens wat EV-Control Pro zelf aanstuurt: gepauzeerd telt als nee.",
         "extra": ["laadvermogen", "auto"],
@@ -90,8 +107,8 @@ SHARED: dict[str, dict[str, Any]] = {
     "laadbehoefte": {
         "ems": "ems.ev.laadbehoefte",
         "unit": "kWh",
-        "cad": 900,
-        "cad_txt": "elk kwartier, en direct bij een nieuw plan",
+        "cad": UNCHANGED,
+        "cad_txt": UNCHANGED_TXT,
         "name": "EV-Control Pro EMS laadbehoefte",
         "about": "Hoeveel kWh er nog in de auto moet om het laaddoel te halen; 0 = geen behoefte.",
         "extra": ["deadline", "doel_soc", "huidige_soc", "max_laadvermogen", "auto"],
@@ -99,8 +116,8 @@ SHARED: dict[str, dict[str, Any]] = {
     "waarde_laden_nu": {
         "ems": "ems.ev.waarde_laden_nu",
         "unit": "ct/kWh",
-        "cad": 900,
-        "cad_txt": "elk kwartier, en direct bij nieuwe prijzen of een nieuw plan",
+        "cad": UNCHANGED,
+        "cad_txt": UNCHANGED_TXT,
         "name": "EV-Control Pro EMS waarde laden nu",
         "about": "Wat het kost als EV-Control Pro dit kwartier niet laadt: de prijs van het goedkoopste "
                  "andere kwartier voor de deadline dat EV-Control Pro dan moet gebruiken; dat kan een verwachte prijs "
@@ -109,13 +126,13 @@ SHARED: dict[str, dict[str, Any]] = {
         "extra": ["prijs_nu", "alternatief_moment", "zon_beschikbaar", "deadline_in_gevaar", "auto", "prijsbasis",
                   "prijs_is_verwachting"],
     },
-    # C-01 coordinator 23-11-2026. State = kWh HESC plans to charge from the grid in the coming 24 hours
-    # (fix 23-11-2026, was the number of quarters, now in the attribute aantal_kwartieren).
+    # State = kWh HESC plans to charge from the grid in the coming 24 hours
+    # (the number of quarters is in the attribute aantal_kwartieren).
     "plan": {
         "ems": "ems.ev.plan",
         "unit": "kWh",
-        "cad": 900,
-        "cad_txt": "elk kwartier, en direct bij een nieuw plan of nieuwe prijzen",
+        "cad": UNCHANGED,
+        "cad_txt": UNCHANGED_TXT,
         "name": "EV-Control Pro EMS laadplan",
         "about": "Het laadplan van de auto per kwartier voor de komende 24 uur, of zo ver als er prijzen "
                  "(bekend of verwacht) zijn. De waarde is het aantal kWh dat EV-Control Pro in die periode van het net laadt; "
@@ -129,7 +146,7 @@ SHARED: dict[str, dict[str, Any]] = {
         "ems": "ems.ev.laadplan",
         "unit": "kWh",
         "cad": 900,
-        "cad_txt": "elke 30 seconden gecontroleerd, weggeschreven bij een wijziging en minstens elk kwartier",
+        "cad_txt": "elk kwartier, en direct bij een wijziging",
         "name": "EV-Control Pro EMS laadplan met bron",
         "about": "Het laadplan van de auto (de kwartieren van ems.ev.plan) met per deel de bron: net of thuisbatterij. De waarde is het totaal "
                  "aantal kWh van het plan. Thuisbatterij komt alleen voor als de schakelaar 'Auto 's nachts uit de thuisbatterij laden' aan staat "
@@ -138,12 +155,12 @@ SHARED: dict[str, dict[str, Any]] = {
                  "Zon staat er nog niet in.",
         "extra": ["kwartieren", "totaal_kwh", "kwh_thuisbatterij", "kwh_net", "experiment", "vrijgave_gebruikt", "reden_niet", "vrijgave", "auto"],
     },
-    # C-02 coordinator 23-11-2026; C-07: every shared price in ct/kWh, amounts in euro.
+    # every shared price in ct/kWh, amounts in euro.
     "laadprijs_dag": {
         "ems": "ems.ev.laadprijs_dag",
         "unit": "ct/kWh",
-        "cad": 300,
-        "cad_txt": "elke 5 minuten (zo vaak werkt EV-Control Pro de laadkosten bij), en direct bij een wijziging",
+        "cad": UNCHANGED,
+        "cad_txt": UNCHANGED_TXT,
         "name": "EV-Control Pro EMS laadprijs dag",
         "about": "Gemiddelde prijs per kWh die vandaag in de auto is geladen, all-in in ct/kWh (bedragen in euro). "
                  "Zon-kWh tellen mee als 0 euro (er is niets voor betaald; gemiste terugleververgoeding telt "
@@ -154,14 +171,14 @@ SHARED: dict[str, dict[str, Any]] = {
                  "dagtotalen met het huidige energiecontract.",
         "extra": ["kwh_vandaag", "kwh_zon_vandaag", "kwh_net_vandaag", "kosten_vandaag", "dagen", "auto", "prijsbasis"],
     },
-    # C-03 coordinator 23-11-2026. State = start of the last quarter with a known price: it changes only when
+    # State = start of the last quarter with a known price: it changes only when
     # new day-ahead prices arrive and tells at once how far the sure prices reach; the counts are attributes.
     "prijs_verwachting": {
         "ems": "ems.prijs.verwachting",
         "domain": "prijs",
         "unit": "tijdstip",
-        "cad": 900,
-        "cad_txt": "elk kwartier, en direct bij nieuwe prijzen of een nieuwe verwachting",
+        "cad": UNCHANGED,
+        "cad_txt": UNCHANGED_TXT,
         "name": "EV-Control Pro EMS prijsverwachting",
         "about": "Stroomprijs per kwartier vanaf nu, all-in in ct/kWh: eerst de bekende prijzen, daarna de "
                  "verwachting van EV-Control Pro. Per kwartier staat soort = bekend of verwachting. De waarde is het "
@@ -170,7 +187,7 @@ SHARED: dict[str, dict[str, Any]] = {
     },
 }
 
-# Koppelstandaard 4a: every shared price is what the user really pays, in ct/kWh,
+# Every shared price is what the user really pays, in ct/kWh,
 # worked out with HESC's own contract settings (contract_store / contract_config).
 PRICE_BASIS = "all-in (incl. energiebelasting, opslag, btw)"
 
@@ -346,7 +363,7 @@ def _day_price(row: list[Any], to_ct) -> dict[str, Any] | None:
     priced = max(grid - nop, 0.0)
     if len(row) > 5 and _num(row[5]) is not None:
         cost, basis = _num(row[5]), "contract"
-    else:  # before 21-11-2026: only the raw cost; all-in is linear in the raw price, so use the day's average
+    else:  # older data: only the raw cost; all-in is linear in the raw price, so use the day's average
         noon = dt_util.parse_datetime(f"{row[0]}T12:00:00")
         t = dt_util.as_local(noon).timestamp() if noon else time.time()
         cost = to_ct(raw / priced, t) / 100.0 * priced if priced > 0 else 0.0
@@ -378,6 +395,16 @@ def _calc_laadprijs_dag(hass: HomeAssistant, car: str = "ev1") -> dict[str, Any]
              "kosten_vandaag": today["kosten_eur"] if today else 0.0, "dagen": days, "auto": car.upper(),
              "prijsbasis": PRICE_BASIS}
     value = today["ct_per_kwh"] if today and today["ct_per_kwh"] is not None else 0.0
+    if "ev2" in sc.cars(hass):  # with two cars also the days per car; the rest stays as it was
+        per = {"EV1": days}
+        s2 = hass.states.get(hesc_ids.real(hass, "sensor.hesc_v4_ev2_charging_costs"))
+        if s2 is not None and isinstance(s2.attributes.get("days"), list):
+            rows2 = {str(r[0]): r for r in s2.attributes.get("days") if isinstance(r, list) and r}
+            t2 = s2.attributes.get("today")
+            if isinstance(t2, list) and t2:
+                rows2[str(t2[0])] = t2
+            per["EV2"] = [d for d in (_day_price(rows2[k], to_ct) for k in sorted(rows2, reverse=True)[:30]) if d is not None]
+        extra["dagen_per_auto"] = per
     return {"ok": True, "state": value, "sources": sources, "used": [s], "extra": extra}
 
 
@@ -501,8 +528,8 @@ def _sun_now(hass: HomeAssistant, car: str):
 
 
 def _calc_waarde(hass: HomeAssistant) -> dict[str, Any]:
-    # C-08 coordinator 23-11-2026: a quarter the plan picked at an EXPECTED price is grid charging (plan.py:
-    # planned_forecast is a part of planned), not sun; it was counted as sun before. Sun = the charger is in
+    # a quarter the plan picked at an EXPECTED price is grid charging (plan.py:
+    # planned_forecast is a part of planned), not sun; Sun = the charger is in
     # solar mode. Expected prices (HESC's forecast after the last known price) are now candidates for the
     # alternative moment too, like in the planner, marked with prijs_is_verwachting.
     plans = _cars_with_plan(hass)
@@ -568,7 +595,7 @@ def _all_in(hass: HomeAssistant):
     """(fn(price_eur, quarter_start) -> all-in ct/kWh, None, sources, used) or (None, missing, sources, used).
 
     Uses HESC's own contract settings and the contract rules copied 1-to-1 from Batterijplan Pro
-    (contract_config / contract package), so the price is what the user really pays (Koppelstandaard 4a).
+    (contract_config / contract package), so the price is what the user really pays (the shared price rule).
     """
     from .contract_store import _first
     s = _first(hass)
@@ -582,11 +609,28 @@ CALC = {"laadt": _calc_laadt, "laadbehoefte": _calc_laadbehoefte, "waarde_laden_
         "plan": _calc_plan, "laadplan": _calc_laadplan, "laadprijs_dag": _calc_laadprijs_dag, "prijs_verwachting": _calc_verwachting}
 
 
+def definitions(hass: HomeAssistant) -> dict[str, dict[str, Any]]:
+    """Every shared value there is now: the fixed ones and those of each car that is set up."""
+    out = dict(SHARED)
+    out["laadprijs_dag"] = {**SHARED["laadprijs_dag"], "optional": ["dagen_per_auto"]}
+    out["meldingen"] = sm.DEFINITION
+    out["controle"] = check.DEFINITION
+    out["rapport"] = sr.DEFINITION
+    for car in sc.cars(hass):
+        for kind in sc.CALC:
+            out[f"{kind}_{car}"] = sc.definition(kind, car)
+    return out
+
+
+def all_keys() -> list[str]:
+    return [*SHARED, "meldingen", "controle", "rapport", *(f"{kind}_{car}" for car in sc.CARS for kind in sc.CALC)]
+
+
 # ---------------------------------------------------------------- manager
 
 
 class EmsManager:
-    """Per config entry: switch state, the six shared sensors and the 30 s timer."""
+    """Per config entry: switch state, the shared sensors, the 30 s timer and the quarters kept of each car."""
 
     def __init__(self, hass: HomeAssistant, entry) -> None:
         self.hass = hass
@@ -601,7 +645,137 @@ class EmsManager:
         self.switch: SwitchEntity | None = None
         self._shown: dict[str, Any] | None = None
         self._unsub_ask = async_track_time_interval(hass, self._ask_tick, ASK_EVERY)
+        self.recorder = sc.Recorder()  # also with the connection off, so the past is there when it is turned on
+        self.notices = sm.Tracker()  # the same: "sinds" is right when the connection is turned on
+        self._looked = False
+        self.check_since = check.Since()
+        self.check_meta: dict[str, Any] | None = None
+        self._checked: tuple[dict, int] | None = None  # (rows per language, number of chosen phones)
+        self._report: dict[str, Any] | None = None  # {made (s), day, parts}
+        self._report_busy, self._report_tried = False, 0.0
+        self._loaded = False
+        self._unsub_record = async_track_time_interval(hass, self._record_tick, TICK)
+        self._unsub_cable = None
         entry.async_on_unload(self.stop)
+
+    def _file(self, name: str):
+        path = getattr(self.hass.config, "path", None)
+        return Path(path(DOMAIN, f"ems_{name}.json")) if path else None
+
+    async def async_load(self) -> None:
+        for car in sc.CARS:
+            f = self._file(f"kwartieren_{car}")
+            if f is not None:
+                self.recorder.merge(await self.hass.async_add_executor_job(sc.Recorder.read, f))
+        f = self._file("meldingen")
+        if f is not None:
+            self.notices.merge(await self.hass.async_add_executor_job(sc.Recorder.read, f))
+        f = self._file("controle")
+        if f is not None:
+            self.check_since.merge(await self.hass.async_add_executor_job(sc.Recorder.read, f))
+        if getattr(self.hass, "data", None) is not None:
+            self.check_meta = await check.meta_of(self.hass)
+        self._loaded = True
+
+    @callback
+    def _record_tick(self, _now=None) -> None:
+        try:
+            for car in sc.cars(self.hass):
+                if self.recorder.sample(self.hass, car, time.time()) and self._loaded:
+                    f = self._file(f"kwartieren_{car}")
+                    if f is not None:
+                        self.hass.async_add_executor_job(sc.Recorder.write, f, self.recorder.dump(car))
+        except Exception:  # noqa: BLE001 - keeping the past must never touch charging
+            _LOGGER.warning("EMS: the quarters of the car could not be kept", exc_info=True)
+        try:
+            self._look()
+        except Exception:  # noqa: BLE001 - looking at the notices must never touch charging
+            _LOGGER.warning("EMS: the notices could not be read", exc_info=True)
+        try:
+            self._check()
+        except Exception:  # noqa: BLE001 - the same
+            _LOGGER.warning("EMS: the check of the installation failed", exc_info=True)
+
+    def _check(self) -> None:
+        if self.check_meta is None:
+            return
+        found = check.now_of(self.hass, self.check_meta)
+        one = check.Check(check.getter(self.hass), self.check_meta["nl"], "nl", time.time())
+        phones = len({x for e in one.cars() for x in one.parts(f"{e}_notify_services")})
+        self._checked = (found, phones) if found["nl"] else None
+        f = self._file("controle")
+        if (self._loaded or f is None) and self.check_since.update(found["nl"], time.time()) and f is not None:
+            self.hass.async_add_executor_job(sc.Recorder.write, f, self.check_since.dump())
+
+    @callback
+    def _report_due(self) -> None:
+        """Once an hour and on a new day: the report is made again (the files are read outside the event loop)."""
+        c, now = getattr(self.entry, "runtime_data", None), time.time()
+        if c is None or self._report_busy or not hasattr(c, "async_ems_report") or now - self._report_tried < 300:
+            return
+        day = dt_util.as_local(dt_util.utcnow()).date().isoformat()
+        r = self._report
+        if r is None or r["day"] != day or now - r["made"] >= 3600:
+            self._report_busy, self._report_tried = True, now
+            self.hass.async_create_task(self._make_report(c, day))
+
+    async def _make_report(self, c, day: str) -> None:
+        try:
+            pages = await c.async_ems_report(sr.LANGS)
+            parts = await self.hass.async_add_executor_job(sr.parts, pages)
+            self._report, self._report_tried = {"made": time.time(), "day": day, "parts": parts}, 0.0
+        except Exception:  # noqa: BLE001 - tried again in five minutes; charging goes on
+            _LOGGER.warning("EMS: the report could not be made", exc_info=True)
+            self._report = {**self._report, "failed": True} if self._report else {"made": 0.0, "day": "", "parts": None, "failed": True}
+        finally:
+            self._report_busy = False
+
+    def _calc_rapport(self, hass: HomeAssistant) -> dict[str, Any]:
+        r = self._report
+        if r is None or r["parts"] is None:
+            return {"ok": False, "missing": "het rapport van EV-Control Pro" + ("" if r is None else " kon niet gemaakt worden"), "sources": [], "used": []}
+        return {"ok": True, "state": _iso(dt_util.utc_from_timestamp(r["made"])), "sources": [], "used": [], "extra": {"versie": VERSION, "delen": r["parts"]}}
+
+    def _calc_controle(self, hass: HomeAssistant) -> dict[str, Any]:
+        if self._checked is None:  # nothing loaded yet = no result
+            return {"ok": False, "missing": "EV-Control Pro is nog niet klaar met starten", "sources": [], "used": []}
+        found, phones = self._checked
+        rows = check.parts(found, phones, self.check_since.items, lambda t: _iso(dt_util.utc_from_timestamp(t)))
+        return {"ok": True, "state": sum(1 for r in rows if r["kleur"] in ("oranje", "rood")), "sources": [], "used": [], "extra": {"onderdelen": rows}}
+
+    def _look(self) -> None:
+        """The open notices; not before the kept ones are read back."""
+        c = getattr(self.entry, "runtime_data", None)
+        if c is None or (not self._loaded and self._file("meldingen") is not None):
+            return
+        now, cars = time.time(), sc.cars(self.hass)
+        changed = self.notices.keep(cars)
+        events = getattr(c, "ems_events", None)
+        while events:
+            car, rec, at = events.popleft()
+            changed |= self.notices.event(car, rec, at)
+        for car in cars:
+            changed |= self.notices.update(car, sm.seen(self.hass, c, car), now)
+        self._looked = True
+        f = self._file("meldingen")
+        if changed and f is not None:
+            self.hass.async_add_executor_job(sc.Recorder.write, f, self.notices.dump())
+
+    def _calc_meldingen(self, hass: HomeAssistant) -> dict[str, Any]:
+        if not self._looked:
+            return {"ok": False, "missing": "EV-Control Pro is nog niet klaar met starten", "sources": [], "used": []}
+        rows = self.notices.rows(lambda t: _iso(dt_util.utc_from_timestamp(t)))
+        return {"ok": True, "state": len(rows), "sources": [], "used": [], "extra": {"meldingen": rows}}
+
+    @callback
+    def _cable(self) -> None:
+        """A cable in or out shows at once."""
+        ids = [hesc_ids.real(self.hass, f"binary_sensor.hesc_v4_{car}_ev_connected") for car in sc.cars(self.hass)]
+        try:
+            from homeassistant.helpers.event import async_track_state_change_event
+            self._unsub_cable = async_track_state_change_event(self.hass, ids, callback(lambda _e: self._tick()))
+        except Exception:  # noqa: BLE001 - then the 30 s tick shows it
+            self._unsub_cable = None
 
     def uid(self, key: str, health: bool = False) -> str:
         return f"{self.entry_id}_ems_{key}{'_health' if health else ''}"
@@ -614,6 +788,12 @@ class EmsManager:
         if self._unsub_ask:
             self._unsub_ask()
             self._unsub_ask = None
+        if self._unsub_record:
+            self._unsub_record()
+            self._unsub_record = None
+        if self._unsub_cable:
+            self._unsub_cable()
+            self._unsub_cable = None
 
     def line_info(self) -> dict[str, Any]:
         """For the line "EMS connection" on the dashboard: the other SatScan apps that are set up, and whether HESC takes
@@ -647,26 +827,42 @@ class EmsManager:
             if self._unsub:
                 self._unsub()
                 self._unsub = None
-            reg = er.async_get(self.hass)
-            for key in SHARED:
-                for health in (False, True):
-                    eid = reg.async_get_entity_id("sensor", DOMAIN, self.uid(key, health))
-                    if eid:
-                        reg.async_remove(eid)
-            self.values.clear()
-            self.healths.clear()
+            if self._unsub_cable:
+                self._unsub_cable()
+                self._unsub_cable = None
+            self._remove(all_keys())
+
+    @callback
+    def _remove(self, keys) -> None:
+        reg = er.async_get(self.hass)
+        for key in keys:
+            for health in (False, True):
+                eid = reg.async_get_entity_id("sensor", DOMAIN, self.uid(key, health))
+                if eid:
+                    reg.async_remove(eid)
+            self.values.pop(key, None)
+            self.healths.pop(key, None)
 
     @callback
     def _add_entities(self) -> None:
-        if self.add_sensors is None or self.values:
+        if self.add_sensors is None:
             return
+        defs = definitions(self.hass)
+        gone = [k for k in self.values if k not in defs]
+        if gone:
+            self._remove(gone)
         new: list[SensorEntity] = []
-        for key in SHARED:
-            v = EmsValueSensor(self, key)
-            h = EmsHealthSensor(self, key)
+        for key, d in defs.items():
+            if key in self.values:
+                continue
+            v = EmsValueSensor(self, key, d)
+            h = EmsHealthSensor(self, key, d)
             self.values[key], self.healths[key] = v, h
             new += [v, h]
-        self.add_sensors(new)
+        if new:
+            self.add_sensors(new)
+            if self._unsub_cable is None:
+                self._cable()
 
     async def _first_tick(self) -> None:
         self._tick(dt_util.utcnow())
@@ -676,11 +872,14 @@ class EmsManager:
         if not self.enabled:
             return
         self.refresh_line()
+        self._report_due()
         from .contract_store import _first
         cs = _first(self.hass)
         if cs is not None and not cs.loaded:
             self.hass.async_create_task(cs.async_load())
-        for key, fn in CALC.items():
+        self._add_entities()  # a car added or removed
+        for key in list(self.values):
+            fn = self._calculation(key)
             v, h = self.values.get(key), self.healths.get(key)
             if v is None or h is None or v.hass is None:
                 continue
@@ -698,6 +897,18 @@ class EmsManager:
                 v.publish_blocked(res)
                 h.publish("geblokkeerd", time.monotonic() - start, f"bron ontbreekt: {res.get('missing')}",
                           success=False)
+
+    def _calculation(self, key: str):
+        if key in CALC:
+            return CALC[key]
+        if key == "meldingen":
+            return self._calc_meldingen
+        if key == "controle":
+            return self._calc_controle
+        if key == "rapport":
+            return self._calc_rapport
+        kind, car = key.rsplit("_", 1)
+        return lambda hass: sc.CALC[kind](hass, car, self.recorder)
 
     @callback
     def _ask_tick(self, _now=None) -> None:
@@ -717,7 +928,9 @@ def get_manager(hass: HomeAssistant, entry) -> EmsManager:
     store = hass.data.setdefault(f"{DOMAIN}_ems", {})
     if entry.entry_id not in store:
         store[entry.entry_id] = EmsManager(hass, entry)
-        def _drop() -> None:  # returns nothing: HA would try to run a returned value as a task (unload failed 21-11)
+        if hasattr(hass, "async_add_executor_job"):
+            hass.async_create_task(store[entry.entry_id].async_load())
+        def _drop() -> None:  # returns nothing: HA would try to run a returned value as a task
             store.pop(entry.entry_id, None)
         entry.async_on_unload(_drop)
     return store[entry.entry_id]
@@ -736,7 +949,7 @@ def register_sensor_platform(hass: HomeAssistant, entry, async_add_entities) -> 
 
 
 class EmsSwitch(SwitchEntity, RestoreEntity):
-    """Connect to EMS: off by default (Koppelstandaard 1.2)."""
+    """Connect to EMS: off by default."""
 
     _attr_should_poll = False
     _attr_icon = "mdi:lan-connect"
@@ -805,41 +1018,49 @@ class ExperimentAutoSwitch(SwitchEntity, RestoreEntity):
 class _EmsBase(RestoreEntity, SensorEntity):
     _attr_should_poll = False
     _attr_has_entity_name = False
-    # 23-11-2026: the per-quarter / per-day lists are read live; kept out of the recorder (16 KB limit)
-    _unrecorded_attributes = frozenset({"kwartieren", "dagen", "vrijgave"})
+    # The per-quarter / per-day lists are read live; kept out of the recorder (16 KB limit)
+    _unrecorded_attributes = frozenset({"kwartieren", "dagen", "vrijgave", "dagen_per_auto", "redenen", "meldingen", "onderdelen", "delen"})
 
-    def __init__(self, m: EmsManager, key: str, health: bool) -> None:
+    def __init__(self, m: EmsManager, key: str, health: bool, d: dict[str, Any] | None = None) -> None:
         self._m = m
         self._key = key
-        self._d = SHARED[key]
+        self._d = d or SHARED[key]
         self._attr_unique_id = m.uid(key, health)
         self._attr_device_info = device_info(m.entry_id)
         self.entity_id = f"sensor.hesc_ems_{key}{'_health' if health else ''}"
         self._last_write = 0.0
+        self._sent: tuple[Any, dict[str, Any], float] | None = None  # (state, attributes, time) of what went out last
         self._attrs: dict[str, Any] = {}
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         return self._attrs
 
+    @property
+    def _every(self) -> int:
+        return self._d["cad"]
+
     def _write(self, changed: bool) -> None:
         now = time.monotonic()
-        if changed or now - self._last_write >= self._d["cad"]:
+        if changed or self._sent is None or now - self._last_write >= self._every:
             self._last_write = now
+            self._sent = (self.native_value, self._attrs, time.time())
             self.async_write_ha_state()
 
 
 class EmsValueSensor(_EmsBase):
     """The shared value itself: no unit, device_class or state_class (contract 21)."""
 
-    def __init__(self, m: EmsManager, key: str) -> None:
-        super().__init__(m, key, False)
+    def __init__(self, m: EmsManager, key: str, d: dict[str, Any] | None = None) -> None:
+        super().__init__(m, key, False, d)
         self._attr_name = self._d["name"]
         self._attr_icon = "mdi:share-variant"
         self._value: Any = None
 
     @property
     def available(self) -> bool:
+        if self._d.get("null"):  # unknown is a value (state unknown), the attributes are there
+            return self._value is not None or self._attrs.get("kwaliteit") == "actueel"
         return self._value is not None  # never a valid value yet -> unavailable (contract 17)
 
     @property
@@ -883,20 +1104,22 @@ class EmsValueSensor(_EmsBase):
         bron_tot = _iso(max(used)) if used else "onbekend"
         attrs = self._base("actueel", "regulier", res, bron_tot)
         attrs.update(res.get("extra", {}))
-        changed = (res["state"] != self._value or attrs.get("kwaliteit") != self._attrs.get("kwaliteit")
-                   or any(attrs.get(k) != self._attrs.get(k) for k in self._d["extra"]))
+        optional = [k for k in self._d.get("optional", ()) if k in attrs]
+        attrs["uitbreidingen"] = [*attrs["uitbreidingen"], *optional]
+        names = [*self._d["extra"], *self._d.get("optional", ())]
+        changed = sn.news(self._key, names, self._sent, res["state"], attrs, time.time())
         self._value, self._attrs = res["state"], attrs
         self._write(changed)
 
     def publish_blocked(self, res: dict[str, Any]) -> None:
         used = [s.last_updated for s in res.get("used", []) if s is not None]
         bron_tot = _iso(max(used)) if used else "onbekend"
-        changed = self._attrs.get("kwaliteit") != "niet-actueel"
+        changed = self._sent is None or self._sent[1].get("kwaliteit") != "niet-actueel"
         self._attrs = self._base("niet-actueel", "regulier", res, bron_tot)
         self._write(changed)  # the last value stays (contract 4.3)
 
     def publish_fault(self) -> None:
-        changed = self._attrs.get("kwaliteit") != "niet-actueel"
+        changed = self._sent is None or self._sent[1].get("kwaliteit") != "niet-actueel"
         self._attrs = self._base("niet-actueel", "regulier", None, "onbekend")
         self._write(changed)
 
@@ -904,8 +1127,8 @@ class EmsValueSensor(_EmsBase):
 class EmsHealthSensor(_EmsBase):
     """Health of one shared value (contract 10/11)."""
 
-    def __init__(self, m: EmsManager, key: str) -> None:
-        super().__init__(m, key, True)
+    def __init__(self, m: EmsManager, key: str, d: dict[str, Any] | None = None) -> None:
+        super().__init__(m, key, True, d)
         self._attr_name = self._d["name"] + " health"
         self._attr_icon = "mdi:heart-pulse"
         self._state = "overgeslagen"
@@ -945,7 +1168,7 @@ class EmsHealthSensor(_EmsBase):
     def publish(self, state: str, duur: float, fout: str, success: bool) -> None:
         if success:
             self._success = _iso(dt_util.utcnow())
-        changed = state != self._state or fout != self._attrs.get("foutmelding")
+        changed = self._sent is None or state != self._sent[0] or fout != self._sent[1].get("foutmelding")
         self._state = state
         self._attrs = self._attrs_for("regulier", duur, fout)
         self._write(changed)

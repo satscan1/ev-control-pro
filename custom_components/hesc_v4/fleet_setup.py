@@ -1,7 +1,7 @@
-"""Removing a car or a charger, from the panel (decision 08-11-2026 08:43 / 08:50).
+"""Removing a car or a charger, from the panel.
 
 Only the second car (EV2) and the second charger can be removed: the entity ids keep EV1/EV2 and
-charger1/charger2 (decision 30-10 20:31), so EV1 stays EV1 and nothing is renumbered.
+charger1/charger2, so EV1 stays EV1 and nothing is renumbered.
 
 - Remove EV2: its settings, its entities and its HESC device go; its own charger (charger 2, when no other
   car is on it) goes with it. Its files (planning, charging costs, history, learned charging power) are
@@ -9,7 +9,7 @@ charger1/charger2 (decision 30-10 20:31), so EV1 stays EV1 and nothing is renumb
 - Remove charger 2: the car on it moves to charger 1 (the two cars share charger 1 then).
 
 `check_only` gives the consequences without changing anything (the panel shows them first; removing
-stays SatScan's decision). Afterwards HESC reloads and the entities that no longer belong to a car or
+stays SatScan's). Afterwards HESC reloads and the entities that no longer belong to a car or
 charger are removed from Home Assistant's entity registry.
 """
 from __future__ import annotations

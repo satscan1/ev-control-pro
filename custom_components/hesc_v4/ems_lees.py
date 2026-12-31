@@ -1,4 +1,4 @@
-"""Reading a shared EMS value of another app (Koppelstandaard sections 2 and 5).
+"""Reading a shared EMS value of another app.
 
 A shared value is found by its attribute ``ems_naam`` only: never by the name of a sensor, never by the internal keys of another app.
 This module only reads. EV-Control Pro changes nothing in another app.

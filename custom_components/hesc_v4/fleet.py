@@ -1,23 +1,23 @@
-"""Two cars on two chargers: who charges from the grid when (HESC v4 step 2, part C).
+"""Two cars on two chargers: who charges from the grid when.
 
-Pure functions, used by the coordinator (each car its own round, cars.py) and by the windtunnel
-(sim/hescsim/fleet.py). Decisions (project notes "HESC v4 — ..."):
+Pure functions, used by the coordinator (each car its own round, cars.py) and by a simulation that
+tries out many situations. The rules:
 
-* 4: with a plan, the car that must be ready first goes first; same time -> the car that needs the
+* With a plan, the car that must be ready first goes first; same time -> the car that needs the
   most kWh; sun without a plan -> most kWh; same time and kWh -> EV1.
-* 5: switching from one car to the other only on a quarter boundary.
-* 7 + 30-10 22:40: grid charging together or one after the other, chosen at EV2. Together never
+* Switching from one car to the other only on a quarter boundary.
+* Grid charging together or one after the other, chosen at EV2. Together never
   more than one charger on its own (the default), unless the user raises that number.
-* 31-10 07:45: one charger is one cable; a double charger with two cables counts as two chargers.
+* One charger is one cable; a double charger with two cables counts as two chargers.
 
 How the cars share the grid:
 
-* **Automatic** (the default, decision 31-10 07:49: "wat het goedkoopst is en op tijd geladen"):
+* **Automatic** (the default): what is cheapest and ready in time.
   HESC works out both ways below and takes the cheaper one in which both cars are ready in time.
-  It changes its choice only on a quarter boundary (decision 5).
+  It changes its choice only on a quarter boundary.
 * **One after the other**: the cars plan in priority order.
   A car's charge plan does not use the quarters the cars before it planned, nor a quarter another car
-  is charging in right now (so a car never loses its running quarter: decision 5).
+  is charging in right now (so a car never loses its running quarter).
 * **Together**: both plan as usual but each with at most an equal share of the "together" maximum,
   and the charging current of each charger is held to that share. Only when HESC can set the charging
   current of every charger involved; otherwise one after the other.
@@ -28,7 +28,7 @@ from the grid). Without that entity (one car) plan.py and current.py do exactly 
 """
 
 from __future__ import annotations
-from . import contract_price as cp  # contract price (21-11-2026)
+from . import contract_price as cp  # contract price
 
 import json
 import math
@@ -41,7 +41,7 @@ AUTO: Final = "automatic"
 AFTER: Final = "one_after_the_other"
 TOGETHER: Final = "together"
 MODES: Final = (AUTO, AFTER, TOGETHER)
-DEFAULT_MODE: Final = AUTO  # decision 31-10-2026 07:49
+DEFAULT_MODE: Final = AUTO
 
 
 @dataclass
@@ -49,7 +49,7 @@ class Car:
     """What the division needs to know about one car (from its last round)."""
 
     key: str                        # ev1 / ev2
-    index: int                      # 0 = EV1: the last tie-break (decision 4)
+    index: int                      # 0 = EV1: the last tie-break
     connected: bool = False
     plan: dict[str, Any] = field(default_factory=dict)  # the car's charge plan (plan.compute)
     can_set_current: bool = False   # its charger lets HESC set the charging current
@@ -97,7 +97,7 @@ def parse_plan(raw: Any) -> dict[str, Any]:
 
 
 def priority(cars: list[Car]) -> list[str]:
-    """The order the cars plan in (decision 4). Connected cars first; among them the cars with an
+    """The order the cars plan in. Connected cars first; among them the cars with an
     active plan by ready-by time, then most kWh, then EV1; then the cars without a plan by most kWh,
     then EV1. Cars that are not connected come last, in the same order."""
     def key(c: Car) -> tuple[Any, ...]:
@@ -126,7 +126,7 @@ def together_possible(cars: list[Car]) -> bool:
 
 
 def default_together_w(cars: list[Car]) -> float:
-    """Decision 22:40: together never more than one charger on its own. HESC knows a car's charging
+    """Together never more than one charger on its own. HESC knows a car's charging
     power (the plan's kW, per car), not the installer's value of the charger: the highest of them."""
     # the car's own kW: `kw` is already held to the share when the cars charge together (`kw_car` is
     # what the car can do), else the limit would shrink round after round
@@ -158,7 +158,7 @@ def view_for(key: str, cars: list[Car], mode: str, together_w: float | None,
         if other == key:
             break
         blocked += planned_now.get(other, [])
-    # Decision 5: no switch within a quarter. After the first round of a quarter, the quarter a car has
+    # No switch within a quarter. After the first round of a quarter, the quarter a car has
     # in its plan stays that car's (also when it stops early); when both have it, the order decides.
     # At the start of a quarter the order alone decides. A car that charges from the grid outside its
     # plan (e.g. left alone after plugging in while charging) always keeps the quarter: the grid sees
@@ -196,7 +196,7 @@ def _slots(prices: list[dict[str, Any]], now: datetime, deadline: datetime) -> l
     for p in prices:
         try:
             start, end = datetime.fromisoformat(str(p["start"])), datetime.fromisoformat(str(p["end"]))
-            value = float(cp.allin_or_raw(float(p["value"]), p["start"]))  # 21-11-2026: contract price
+            value = float(cp.allin_or_raw(float(p["value"]), p["start"]))  # Contract price
         except (KeyError, TypeError, ValueError):
             continue
         if end > now and end <= deadline:
@@ -236,7 +236,7 @@ def choose_mode(setting: str, cars: list[Car], prices: list[dict[str, Any]], now
     one after the other when HESC cannot hold the chargers to their share). Automatic: the cheaper
     way in which both are ready in time; it only changes when `may_change` (a quarter boundary)."""
     if prev in (AFTER, TOGETHER) and not may_change:
-        return prev  # decision 5: the way of sharing changes on a quarter boundary only
+        return prev  # the way of sharing changes on a quarter boundary only
     if setting == TOGETHER:
         return TOGETHER if together_possible(cars) else AFTER
     if setting == AFTER or not together_possible(cars):
@@ -273,7 +273,7 @@ def blocked_set(get: Any) -> tuple[set[str], float | None]:
     return out, (_num(mw) / 1000 if mw else None)
 
 
-# ---- the sun for two cars (decision 6) ----------------------------------------------------------
+# ---- the sun for two cars ----------------------------------------------------------
 # "Eerst krijgt één auto zijn volle stroom; de rest gaat naar de tweede auto als dat genoeg is om diens
 # laadpaal te laten starten (startniveau per laadpaal)." The chargers follow the sun themselves (Eco);
 # two of them watching one meter start together and then both take too little sun (the grid makes up
@@ -328,22 +328,22 @@ def _at_boundary(now: datetime) -> bool:
 
 def sun_division(cars: list[SunCar], grid_w: float | None, now: datetime, state: SunState,
                  pv_w: float | None = None) -> SunState:
-    """Which cars HESC holds back from the sun this round (decision 6, with 4 and 5).
+    """Which cars HESC holds back from the sun this round.
 
     * The leader takes the sun first. It is chosen among the cars on the sun by most kWh needed, then
-      EV1 (decision 4), and stays the leader until it is full, does not take the sun for a quarter
+      EV1, and stays the leader until it is full, does not take the sun for a quarter
       while there is clearly enough for it, or is unplugged (no swapping back and forth).
     * A follower that draws nothing is held while the leader does not charge yet, and while the sun
       the leader leaves (export) is below the follower charger's start level: that changes nothing on
       the grid and keeps two chargers from starting on the same sun. It is let go on a quarter
-      boundary once the leader charges and the export reaches the follower's start level (decision 5).
+      boundary once the leader charges and the export reaches the follower's start level.
     * A follower that charges while the house takes power from the grid is held again on a quarter
       boundary: the leader keeps its sun, the follower would only charge from the grid.
     * Without sun to share (``pv_w`` below every start level: night, dusk) nobody is held.
 
     The caller pauses the cars that became held and sends a car back to solar only when it was let go
     while it is still on the sun (not when HESC's plan took it over or it was unplugged).
-    """
+"""
     s = SunState(leader=state.leader, held=set(state.held), done=set(state.done), idle_since=state.idle_since,
                  ran_w=dict(state.ran_w))
     by_key = {c.key: c for c in cars}
@@ -363,7 +363,7 @@ def sun_division(cars: list[SunCar], grid_w: float | None, now: datetime, state:
         return SunState(leader=None, held=set(), done=s.done, idle_since=None, ran_w=s.ran_w)
     if len(sun) < 2 or grid_w is None:
         # one car (or none) wants the sun: nobody is held back. A car HESC held is let go on the next
-        # quarter boundary (decision 5); one that is no longer on the sun at once (nothing to hold).
+        # quarter boundary; one that is no longer on the sun at once (nothing to hold).
         s.held = {k for k in s.held if k in by_key and by_key[k].connected and by_key[k].solar
                   and k not in s.done and not _at_boundary(now)}
         s.leader = sun[0].key if sun else None
@@ -403,15 +403,15 @@ def sun_division(cars: list[SunCar], grid_w: float | None, now: datetime, state:
     return s
 
 
-# ---- comfort guard for the house connection (part D) --------------------------------------------
-# Decisions 31-10-2026 09:56-10:10: the first start asks the house connection and whether a load
+# ---- comfort guard for the house connection --------------------------------------------
+# The first start asks the house connection and whether a load
 # balancer takes the house into account. Without one ("No" or "Don't know") HESC keeps house + cars
-# under the connection by lowering only the normal charging current (hard rule 30-10 21:54 stays).
-# 09:59: "het is een comfortbewaking, meer niet ... de gebruiker blijft te allen tijde
-# verantwoordelijk dat er geen overbelasting komt." HESC promises nothing; protection stays with the
+# under the connection by lowering only the normal charging current.
+# This is a comfort guard only: the user stays responsible that there is
+# no overload. HESC promises nothing; protection stays with the
 # charger, the load balancer and the installer. Also with one car (there is no second car to wait).
 GUARD: Final = "sensor.hesc_v4_internal_house_guard"
-GUARD_MARGIN: Final = 0.10   # proposal 31-10 (not decided yet): 10 % below the connection
+GUARD_MARGIN: Final = 0.10   # 10 % below the connection
 GUARD_ROOM_W: Final = 300.0  # raise again only with this much room left (no up and down)
 VOLT: Final = 230.0
 
@@ -434,7 +434,7 @@ class GuardCar:
     key: str
     power_w: float = 0.0
     current_a: float | None = None   # the charging current set on the charger now
-    phases: int = 3                  # measured, else the house connection's (decision 22:02 a)
+    phases: int = 3                  # measured, else the house connection's
     can_set_current: bool = False
     min_a: float = 6.0
     max_a: float = 16.0              # the charger integration's maximum
@@ -456,9 +456,9 @@ def comfort_guard(cars: list[GuardCar], grid_w: float | None, connection: Any, l
                   state: GuardState) -> GuardState:
     """The most current each car may charge with, so house + cars stay under the connection.
 
-    ``cars`` in priority order (decision 4): the last one is lowered first and raised last. Only cars
+    ``cars`` in priority order: the last one is lowered first and raised last. Only cars
     whose charging current HESC can set; never below the charger's minimum (6 A) - HESC does not
-    pause for this (only the normal charging current, decision 09:58)."""
+    pause for this (only the normal charging current)."""
     limit = house_limit_w(connection)
     if limit is None or str(load_balancer or "") == "Yes" or grid_w is None:
         return GuardState()
@@ -501,10 +501,10 @@ def comfort_guard(cars: list[GuardCar], grid_w: float | None, connection: Any, l
     return GuardState(caps=caps)
 
 
-# ---- a car that charges by itself while the other car needs the grid (decision 31-10 13:55) -----
+# ---- a car that charges by itself while the other car needs the grid -----
 # v3 leaves a car alone that was already charging when it was plugged in ("EV already charging, left
-# alone"). With two cars that car takes the quarters the other car needs. Decision 31-10-2026
-# 13:55 ("1 ja", on the advice of 13:45): only with two cars, on a quarter boundary, only when the other
+# alone"). With two cars that car takes the quarters the other car needs.
+# So HESC pauses such a car: only with two cars, on a quarter boundary, only when the other
 # car would otherwise not be in time, never for HESC's own "charge now".
 @dataclass
 class OutsideState:
@@ -531,7 +531,7 @@ def outside_plan_pause(cars: list[Car], now: datetime, state: OutsideState) -> O
             continue  # charging again (its own plan, or someone switched it on): no longer HESC's pause
         done = cb is None or not cb.connected or not cb.has_plan or (cb.deadline is not None and now >= cb.deadline)
         if done and _at_boundary(now):
-            continue  # the other car is done: let this one go, on a quarter boundary (decision 5)
+            continue  # the other car is done: let this one go, on a quarter boundary
         paused[a] = b
         since[a] = at
     if _at_boundary(now):
@@ -553,11 +553,11 @@ def outside_released(before: OutsideState, after: OutsideState, cars: list[Car])
                   and by_key[k].connected and not by_key[k].grid_now)
 
 
-# ---- two cars on one charger, taking turns (step 3, decisions 26 and 30-32) ----------------------
-# 31: one cable swap time ("kabel omzetten uiterlijk om ..."); the first car charges before it, the
+# ---- two cars on one charger, taking turns ----------------------
+# One cable swap time ("move the cable at the latest at ..."); the first car charges before it, the
 # second after it. The car on the charger before that time is ready by it (its own ready-by time
 # when that is earlier); the car that is not on the charger sees the charger as not connected.
-DEFAULT_SWAP: Final = "22:30"  # proposal 31-10 14:35 ("tussen 10 en 11 uur", decision 30-10 23:56)
+DEFAULT_SWAP: Final = "22:30"  # default time to move the cable
 
 
 def next_swap(now: datetime, hhmm: Any) -> datetime | None:
@@ -570,12 +570,12 @@ def next_swap(now: datetime, hhmm: Any) -> datetime | None:
     return t if t > now else t + timedelta(days=1)
 
 
-SWAP_MARGIN: Final = timedelta(minutes=30)  # decision 31-10-2026 15:09
+SWAP_MARGIN: Final = timedelta(minutes=30)
 
 
 def swap_ready_by(now: datetime, hhmm: Any) -> datetime | None:
     """When the car on a shared charger must be ready: half an hour before the cable swap time, because
-    people often move the cable before "at the latest" (windtunnel 22:07). Within that half hour the
+    people often move the cable before "at the latest". Within that half hour the
     swap time itself, so the car does not fall back to its own (later) ready-by."""
     sw = next_swap(now, hhmm)
     if sw is None:
@@ -589,7 +589,7 @@ SAME_EVENING: Final = timedelta(minutes=60)  # unplugged shorter than this: the 
 
 @dataclass
 class Turn:
-    """Whose turn it is on a shared charger (24-12-2026): was the cable moved to the second car already?"""
+    """Whose turn it is on a shared charger: was the cable moved to the second car already?"""
 
     since: datetime | None = None        # the charger was plugged in at
     last_on: datetime | None = None      # last seen plugged in

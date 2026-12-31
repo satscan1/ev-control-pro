@@ -1,10 +1,10 @@
 """HESC v4 data model: two cars, each on its own charger or sharing one, with one shared dashboard.
 
-Decisions (project notes, "HESC v4 — ..." files):
-- 27-10 (decision 9): v3 settings become EV1 + the shared settings; EV1's name is the car's name in HA.
-- 27-10 (decision 8): with one car there is no EV2.
-- 28-10 (decision 25): every setting is one of three kinds: only this car / charger / shared.
-- 30-10 20:31: start thresholds and timing per charger; kickstart "minimum kWh for the car" per car;
+Decisions:
+- V3 settings become EV1 + the shared settings; EV1's name is the car's name in HA.
+- With one car there is no EV2.
+- Every setting is one of three kinds: only this car / charger / shared.
+- Start thresholds and timing per charger; kickstart "minimum kWh for the car" per car;
   cheap chance + price limit shared; vacation per car; fixed ids EV1/EV2 in entity ids.
 
 Storage (config entry VERSION 2) - the setup choices of the config entry, nested:
@@ -18,7 +18,7 @@ values kept by entities follow the same three kinds.
 
 The decision logic still reads one flat dict for one car (`flatten`): the shared settings, the car's
 own settings and those of the charger it is on. With one car this is exactly v3's dict, so v4 with one
-car does what v3 does (meetlat: tests/baseline_v3).
+car does what v3 does.
 """
 
 from __future__ import annotations
@@ -45,7 +45,7 @@ CHARGER2: Final = "charger2"
 CHARGERS: Final = (CHARGER1, CHARGER2)
 
 # keys of a car that only exist in v4
-EV_NAME: Final = "name"  # shown name; the entity ids keep ev1/ev2 (decision 30-10 20:31)
+EV_NAME: Final = "name"  # shown name; the entity ids keep ev1/ev2
 EV_CHARGER: Final = "charger"  # which charger the car is on (two cars may share one)
 
 ENTRY_VERSION: Final = 2  # 1 = v3's flat dict
@@ -58,27 +58,27 @@ EV_KEYS: Final[frozenset[str]] = frozenset({
     c.CONF_EV_SOC,
     "ev_full_soc",  # tuning: "full at %"
     "ev_battery_kwh",
-    "car_setup",  # v4 08-11: sensor.hesc_v4_evN_setup, the sources of the car and its charger
-    "car_controlled",  # v4 08-11: HESC controls this car (and its own charger) on/off
+    "car_setup",  # Sensor.hesc_v4_evN_setup, the sources of the car and its charger
+    "car_controlled",  # HESC controls this car (and its own charger) on/off
     "colour",  # v4 first start: the car's colour on the cards
-    "car_plug_sensor",  # v4 step 3: the car's own "plugged in" sensor (decision 30)
+    "car_plug_sensor",  # the car's own "plugged in" sensor
     "min_charge_enabled", "min_charge_soc", "min_charge_hours",
     "plan_final_check_min",
     "rep_enabled", "rep_time", "rep_goal", *(f"rep_{d}" for d in DAYS),
     *(f"rep_{d}_time" for d in DAYS), *(f"rep_{d}_goal" for d in DAYS),
-    "kick_min_ev_kwh",  # decision 30-10 20:31: per car
-    # Charging power the plan reckons with. Provisional: per car, because the car's onboard charger
-    # decides the phases (decision 17-10). To be confirmed by SatScan.
+    "kick_min_ev_kwh",  # Per car
+    # Charging power the plan reckons with. Per car, because the car's onboard charger
+    # decides the phases.
     "plan_charge_kw", "plan_charge_kw_learn", "no_soc_kwh", "soc_entered",
-    "plug_reminder", "plug_reminder_time",  # v4 step 6 (decision 33: per car)
+    "plug_reminder", "plug_reminder_time",
     "charge_now",  # the "charge now to ...%" choice
-    # morning summary per car, each to its own phones (decision 31-10-2026 06:51: "beide apart
-    # en dus in te stellen op 2 phone"); the phones are the car's notification phones
+    # morning summary per car, each to its own phones (each car is set
+    # separately, so two phones are possible); the phones are the car's notification phones
     "morning_summary", "morning_summary_time", "notify_services",
 })
 
 # Entities that show one car (not settings): status texts, the car's plan, battery level, costs and
-# what its charger reports (step 2, part B: each car its own round and its own sensors).
+# what its charger reports (each car its own round and its own sensors).
 EV_ENTITY_KEYS: Final[frozenset[str]] = frozenset({
     "state", "reason", "last_action", "insight_today", "insight_accuracy", "insight_now",
     "plan_status", "kick_status", "current_status",
@@ -86,7 +86,7 @@ EV_ENTITY_KEYS: Final[frozenset[str]] = frozenset({
     "ev_power", "ev_soc", "charger_mode", "missing_inputs", "summary",
     "inputs_valid", "ev_connected", "charger_solar_mode", "diag_ev_connected",
     "notify_pick",
-    # decision 31-10-2026 20:34: phone buttons and the costs export per car too
+    # Phone buttons and the costs export per car too
     "costs_export", "costs_export_info",
     "charge_now_plan_goal", "charge_now_stop", "skip_next_day", "undo_skip_day", "plan_off",
 })
@@ -98,13 +98,13 @@ CHARGER_KEYS: Final[frozenset[str]] = frozenset({
     # read from the charger, not from the car (v3 names them ev_*)
     c.CONF_EV_CONNECTED, c.CONF_EV_DISCONNECTED_VALUES, c.CONF_EV_POWER, c.CONF_EV_GREEN_ENERGY,
     "charger_grid_mode_value",
-    # start thresholds and timing: per charger (decision 30-10 20:31)
+    # start thresholds and timing: per charger
     "p_start", "p_hold", "irr_start", "irr_hold",
     "t_stable", "t_start", "t_dip", "t_stop", "t_max", "cooldown", "max_attempts", "ev_active_w",
-    "charger_max_a",  # v4 part D: the installer's maximum (decision 31-10 09:58, question 3)
-    "swap_time",  # v4 step 3: cable swap time when two cars share this charger (decision 31)
-    "charger_car",  # v4 step 3: which car is on this charger, chosen yourself (decision 30)
-    "swap_reminder",  # v4 first start: the cable swap reminder on/off (decision 32)
+    "charger_max_a",  # the installer's maximum
+    "swap_time",  # cable swap time when two cars share this charger
+    "charger_car",  # which car is on this charger, chosen yourself
+    "swap_reminder",  # v4 first start: the cable swap reminder on/off
 })
 
 # Everything else is shared: sun, grid, prices and cheap chance, home battery and kickstart, HPVC,
@@ -125,7 +125,7 @@ def is_nested(settings: Mapping[str, Any]) -> bool:
 
 
 def nest(flat: Mapping[str, Any], *, name: str | None = None) -> dict[str, Any]:
-    """v3's flat dict -> v4: EV1 on charger 1 plus the shared settings (decision 9)."""
+    """v3's flat dict -> v4: EV1 on charger 1 plus the shared settings."""
     out: dict[str, Any] = {"shared": {}, "evs": {EV1: {EV_NAME: name or "EV1", EV_CHARGER: CHARGER1}},
                            "chargers": {CHARGER1: {}}}
     for key, value in flat.items():
@@ -144,12 +144,12 @@ def ensure_nested(settings: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def ev_ids(nested: Mapping[str, Any]) -> list[str]:
-    """The cars set up, EV1 first. With one car there is no EV2 (decision 8)."""
+    """The cars set up, EV1 first. With one car there is no EV2."""
     evs = nested.get("evs") or {}
     return [e for e in EVS if e in evs]
 
 
-# Settings that only mean something when two cars share one charger (step 3, decisions 30-31)
+# Settings that only mean something when two cars share one charger
 SHARED_ONLY: Final = frozenset({"swap_time", "charger_car", "car_plug_sensor", "swap_reminder"})
 
 
@@ -158,7 +158,7 @@ def entity_cars(nested: Mapping[str, Any], key: str) -> list[str]:
     (made for the first car on it) for a charger's key, else only one (EV1, shared)."""
     evs = ev_ids(nested) or [EV1]
     part = scope_of(key)
-    if key in SHARED_ONLY:  # step 3: only where two cars share one charger
+    if key in SHARED_ONLY:  # only where two cars share one charger
         on: dict[str, list[str]] = {}
         for ev in evs:
             on.setdefault(charger_of(nested, ev), []).append(ev)
@@ -249,7 +249,7 @@ def owner(key: str, ev: str = EV1, charger: str = CHARGER1) -> str | None:
 
 # ---- the car's name in Home Assistant ---------------------------------------------------------------
 def car_name(hass: Any, soc_entity: str | None) -> str | None:
-    """Decision 9: EV1 is named after the car in HA. Taken from the device of the car's battery-level
+    """EV1 is named after the car in HA. Taken from the device of the car's battery-level
     sensor (e.g. "My car"); None when there is no such sensor or device (then "EV1")."""
     if not soc_entity:
         return None
@@ -267,7 +267,7 @@ def car_name(hass: Any, soc_entity: str | None) -> str | None:
 def unique_id(entry_id: str, key: str, ev: str = EV1, charger: str = CHARGER1) -> str:
     """Unique id of an entity setting: `<entry>_<key>` when shared, `<entry>_ev1_<key>` for a car,
     `<entry>_charger1_<key>` for a charger. The entity ids follow from the device name:
-    `hesc_v4_<name>`, `hesc_v4_ev1_<name>`, `hesc_v4_charger1_<name>` (fixed ids, decision 30-10 20:31)."""
+    `hesc_v4_<name>`, `hesc_v4_ev1_<name>`, `hesc_v4_charger1_<name>` (fixed ids)."""
     part = owner(key, ev, charger)
     return f"{entry_id}_{part}_{key}" if part else f"{entry_id}_{key}"
 
